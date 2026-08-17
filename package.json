@@ -6,6 +6,9 @@
   "author": "Kwame Opare Asiedu",
   "license": "MIT",
   "private": true,
+  "scripts": {
+    "dev": "turbo dev"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.8.1",
