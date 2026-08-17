@@ -1,0 +1,8 @@
+{
+  "name": "gamekit-engine",
+  "version": "0.1.0",
+  "description": "A compact webgl-powered game engine for creating simple games fast",
+  "main": "index.js",
+  "author": "Kwame Opare Asiedu",
+  "license": "MIT"
+}

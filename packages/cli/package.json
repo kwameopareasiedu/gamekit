@@ -1,0 +1,8 @@
+{
+  "name": "gamekit-cli",
+  "version": "0.1.0",
+  "description": "CLI for the gamekit game engine",
+  "main": "index.js",
+  "author": "Kwame Opare Asiedu",
+  "license": "MIT"
+}
