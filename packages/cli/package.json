@@ -2,7 +2,39 @@
   "name": "gamekit-cli",
   "version": "0.1.0",
   "description": "CLI for the gamekit game engine",
-  "main": "index.js",
   "author": "Kwame Opare Asiedu",
-  "license": "MIT"
+  "license": "MIT",
+  "bin": {
+    "gamekit": "bin/index.js"
+  },
+  "files": [
+    "bin/index.js",
+    "package.json",
+    "README.md",
+    "yarn.lock"
+  ],
+  "scripts": {
+    "dev": "rollup -c -w --no-watch.clearScreen",
+    "build": "rollup -c",
+    "cli": "node --env-file=.env.local bin/index.js",
+    "test": "ava --fail-fast --timeout 30s"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "@types/fs-extra": "^11.0.4",
+    "fs-extra": "^11.4.0",
+    "rollup": "^4.62.4",
+    "rollup-plugin-dts": "^6.5.1",
+    "rollup-plugin-typescript-paths": "^1.5.0",
+    "tslib": "^2.8.1",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.5.2",
+    "chalk": "^4.1.2",
+    "commander": "^15.0.0",
+    "prettier": "^3.9.6"
+  }
 }
