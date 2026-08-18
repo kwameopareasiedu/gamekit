@@ -16,7 +16,6 @@
   "scripts": {
     "dev": "rollup -c -w --no-watch.clearScreen",
     "build": "rollup -c",
-    "cli": "node --env-file=.env.local bin/index.js",
     "test": "ava --fail-fast --timeout 30s"
   },
   "devDependencies": {

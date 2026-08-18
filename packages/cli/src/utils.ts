@@ -17,6 +17,13 @@ export const packageManagers: Record<PackageManagerName, PackageManager> = {
   },
 };
 
+/** Ensures that the given `dir` is a GameKit project or throws an error */
+export function assertGameKitRootDir(dir: string) {
+  const { configFile } = getProjectPaths(dir);
+
+  if (!fs.existsSync(configFile)) throw `${dir}: directory is not a gamekit project`;
+}
+
 /** Returns relevant file paths of a GameKit project */
 export function getProjectPaths(rootDir: string) {
   // prettier-ignore
@@ -25,6 +32,7 @@ export function getProjectPaths(rootDir: string) {
     envFile: resolve(rootDir, ".env"),
     configFile: resolve(rootDir, "gamekit.config.ts"),
     srcDir: resolve(rootDir, "src"),
+    htmlFile: resolve(rootDir, "src/index.html"),
     workspaceDir: resolve(rootDir, "gamekit"),
     workspaceEnvTypesFile: resolve(rootDir, "gamekit/env.d.ts"),
     getWorkspaceConfigFile: () => resolve(rootDir, `gamekit/gamekit.config.${Math.random().toString().split(".")[1]}.mjs`),

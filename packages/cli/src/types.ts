@@ -1,3 +1,5 @@
+import { GameKitConfig } from "shared/gamekit-config";
+
 export type FileNode = { content: string; extension?: string | null };
 export type FileTree = { [path: string]: FileNode };
 
@@ -13,4 +15,10 @@ export interface PackageManager {
     version: string;
   };
   postInitSteps: string[];
+}
+
+export interface ProjectInfo {
+  env: string;
+  html: string;
+  config: GameKitConfig
 }

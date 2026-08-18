@@ -171,7 +171,10 @@ function generateNewProjectFileTree(args: {
       import {defineConfig} from "gamekit-engine";
       
       export default defineConfig({
-        packageManager: "${args.packageManagerVersion}",
+        packageManager: {
+          name: "${args.packageManagerName}",
+          version: "${args.packageManagerVersion}",
+        },
       });`,
     },
 
