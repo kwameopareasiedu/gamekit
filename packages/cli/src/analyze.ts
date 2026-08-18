@@ -12,7 +12,7 @@ import { ProjectInfo } from "@/types";
 export async function analyze(rootDir: string) {
   assertGameKitRootDir(rootDir);
 
-  const { packageJsonFile, envFile, configFile, htmlFile, getWorkspaceConfigFile } =
+  const { packageJsonFile, envFile, configFile, htmlFile, publicDir, getWorkspaceConfigFile } =
     getProjectPaths(rootDir);
   const workspaceConfigFile = getWorkspaceConfigFile();
 
@@ -47,9 +47,20 @@ export async function analyze(rootDir: string) {
     .then((bundle) => bundle.close())
     .then(() => import(workspaceConfigFile).then((e) => e.default as GameKitConfig));
 
+  fs.removeSync(workspaceConfigFile);
+
+  const publicDirFiles = fs
+    .readdirSync(publicDir, { recursive: true, encoding: "utf-8" })
+    .map((path) => resolve(publicDir, path));
+
+  const publicDirMTimeMs = publicDirFiles.reduce((lastChangeTime, path) => {
+    return Math.max(fs.lstatSync(path).mtimeMs, lastChangeTime);
+  }, 0);
+
   const projectInfo: ProjectInfo = {
     env: envContent,
     html: htmlContent,
+    publicDirMTimeMs,
     config,
   };
 

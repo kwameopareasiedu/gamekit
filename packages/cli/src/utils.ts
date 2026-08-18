@@ -33,10 +33,14 @@ export function getProjectPaths(rootDir: string) {
     configFile: resolve(rootDir, "gamekit.config.ts"),
     srcDir: resolve(rootDir, "src"),
     htmlFile: resolve(rootDir, "src/index.html"),
+    publicDir: resolve(rootDir, "src/public"),
     workspaceDir: resolve(rootDir, "gamekit"),
     workspaceEnvTypesFile: resolve(rootDir, "gamekit/env.d.ts"),
     getWorkspaceConfigFile: () => resolve(rootDir, `gamekit/gamekit.config.${Math.random().toString().split(".")[1]}.mjs`),
     runtimeDir: resolve(rootDir, "gamekit/runtime"),
+    runtimeEnvFile: resolve(rootDir, "gamekit/runtime/.env"),
+    runtimeHtmlFile: resolve(rootDir, "gamekit/runtime/index.html"),
+    runtimePublicDir: resolve(rootDir, "gamekit/runtime/public"),
   };
 }
 

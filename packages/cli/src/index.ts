@@ -8,6 +8,7 @@ import { input, select } from "@inquirer/prompts";
 import { PackageManagerName } from "@/types";
 import { init } from "@/init";
 import { analyze } from "@/analyze";
+import { update } from "@/update";
 
 const packageInfo = JSON.parse(
   fs.readFileSync(resolve(__dirname, "../package.json"), { encoding: "utf-8" }),
@@ -74,6 +75,19 @@ cli
     try {
       const info = await analyze(process.cwd())
       console.log(info);
+    } catch (err) {
+      error(parseErrorMessage(err));
+      process.exit(-1);
+    }
+  });
+
+cli
+  .command("update")
+  .description("Run an update pass on a GameKit project")
+  .action(async () => {
+    try {
+      const info = await analyze(process.cwd());
+      await update(process.cwd(), info);
     } catch (err) {
       error(parseErrorMessage(err));
       process.exit(-1);

@@ -1,0 +1,164 @@
+import { FileTree, ProjectInfo, ProjectUpdate } from "@/types";
+import { assertGameKitRootDir, getProjectPaths, writeFileTree } from "@/utils";
+import fs from "fs-extra";
+
+/**
+ * Compares a current {@link ProjectInfo} to previous one, and modifies the project to match the
+ * current {@link ProjectInfo}
+ */
+export async function update(
+  rootDir: string,
+  projectInfo: ProjectInfo,
+  prevProjectInfo?: ProjectInfo,
+) {
+  assertGameKitRootDir(rootDir);
+
+  const updates: ProjectUpdate[] = [];
+
+  if (!prevProjectInfo) updates.push({ type: "create-runtime" });
+  if (projectInfo.env !== prevProjectInfo?.env) updates.push({ type: "update-env" });
+  if (projectInfo.html !== prevProjectInfo?.html) updates.push({ type: "update-html" });
+  if (JSON.stringify(projectInfo.config) !== JSON.stringify(prevProjectInfo?.config))
+    updates.push({ type: "update-config" });
+  if (projectInfo.publicDirMTimeMs !== prevProjectInfo?.publicDirMTimeMs)
+    updates.push({ type: "update-public-dir" });
+
+  for (const update of updates) {
+    switch (update.type) {
+      case "create-runtime":
+        await createRuntime(rootDir);
+        break;
+      case "update-config":
+        /* No-op */
+        break;
+      case "update-env":
+        updateEnv(rootDir);
+        break;
+      case "update-html":
+        updateHtml(rootDir);
+        break;
+      case "update-public-dir":
+        updatePublicDir(rootDir);
+        break;
+    }
+  }
+
+  return updates;
+}
+
+async function createRuntime(rootDir: string) {
+  const fileTree: FileTree = {
+    "package.json": {
+      content: `
+      {
+        "name": "runtime",
+        "private": true,
+        "version": "0.0.0",
+        "type": "module",
+        "scripts": {
+          "dev": "../../node_modules/.bin/vite",
+          "build": "../../node_modules/.bin/tsc && ../../node_modules/.bin/vite build",
+          "preview": "../../node_modules/.bin/vite preview"
+        },
+        "devDependencies": {
+          "typescript": "~6.0.2",
+          "vite": "^8.2.0"
+        }
+      }`,
+    },
+
+    "tsconfig.json": {
+      content: `
+      {
+        "compilerOptions": {
+          "target": "es2023",
+          "module": "esnext",
+          "lib": ["ES2023", "DOM"],
+          "allowArbitraryExtensions": true,
+          "skipLibCheck": true,
+          "moduleResolution": "bundler",
+          "allowImportingTsExtensions": true,
+          "verbatimModuleSyntax": true,
+          "moduleDetection": "force",
+          "noEmit": true,
+          "noUnusedLocals": true,
+          "noUnusedParameters": true,
+          "erasableSyntaxOnly": true,
+          "noFallthroughCasesInSwitch": true,
+          "rootDir": "../../",
+          "paths": {
+            "@/*": ["../../src/*"]
+          }
+        },
+        "include": ["src", "../../src"]
+      }`,
+    },
+
+    "vite.config.ts": {
+      content: `
+      import { defineConfig } from "vite";
+      import { resolve } from "node:path";
+      import tailwindcss from "@tailwindcss/vite";
+
+      const __dirname = import.meta.dirname;
+
+      export default defineConfig({
+        plugins: [tailwindcss()],
+        resolve: {
+          alias: {
+            "@": resolve(__dirname, "../../src"),
+          },
+        }
+      });`,
+    },
+
+    "index.html": {
+      content: `
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+          <link rel="stylesheet" href="__style.css" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>GameKit Project</title>
+        </head>
+        <body>
+          <div id="__root"></div>
+          <script type="module" src="__start.ts"></script>
+        </body>
+      </html>`,
+    },
+
+    "__start.ts": {
+      content: `
+      import "@/index";`,
+    },
+
+    "__style.css": {
+      content: `
+      @import "tailwindcss";
+      @import "../../src/index.css";`,
+    },
+  };
+
+  const { runtimeDir } = getProjectPaths(rootDir);
+  fs.removeSync(runtimeDir);
+
+  await writeFileTree(runtimeDir, fileTree);
+}
+
+function updateEnv(rootDir: string) {
+  const { envFile, runtimeEnvFile } = getProjectPaths(rootDir);
+  fs.copyFileSync(envFile, runtimeEnvFile);
+}
+
+function updateHtml(rootDir: string) {
+  const { htmlFile, runtimeHtmlFile } = getProjectPaths(rootDir);
+  fs.copyFileSync(htmlFile, runtimeHtmlFile);
+}
+
+function updatePublicDir(rootDir: string) {
+  const { publicDir, runtimePublicDir } = getProjectPaths(rootDir);
+  fs.copySync(publicDir, runtimePublicDir);
+}
