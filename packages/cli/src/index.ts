@@ -39,14 +39,6 @@ cli
         choices: Object.values(PackageManagerName).map((name) => ({ name, value: name })),
       });
 
-      console.log({
-        projectName,
-        projectDescription,
-        projectVersion,
-        projectAuthor,
-        packageManagerName,
-      });
-
       await init(rootDir, {
         projectName,
         projectDescription,
