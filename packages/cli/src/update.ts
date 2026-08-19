@@ -120,7 +120,7 @@ async function createRuntime(rootDir: string) {
         <head>
           <meta charset="UTF-8" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="_style.css" />
+          <link rel="stylesheet" href="_start.css" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>GameKit Project</title>
         </head>
@@ -152,7 +152,7 @@ async function createRuntime(rootDir: string) {
       import "@/main";`,
     },
 
-    "_style.css": {
+    "_start.css": {
       content: `
       @import "tailwindcss";
       @import "../../src/main.css";

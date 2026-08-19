@@ -78,7 +78,7 @@ function generateNewProjectFileTree(args: {
           "@tailwindcss/vite": "^4.3.0",
           "@types/node": "^24.13.2",
           "eslint": "^10.7.0",
-          
+          "gamekit-engine": "^0.1.0",
           "fs-extra": "^11.3.6",
           "globals": "^17.7.0",
           "kill-port": "^2.0.1",
@@ -200,7 +200,7 @@ function generateNewProjectFileTree(args: {
         <head>
           <meta charset="UTF-8" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="_style.css" />
+          <link rel="stylesheet" href="_start.css" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>${args.projectName}</title>
         </head>
