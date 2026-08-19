@@ -120,26 +120,60 @@ async function createRuntime(rootDir: string) {
         <head>
           <meta charset="UTF-8" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="__style.css" />
+          <link rel="stylesheet" href="_style.css" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>GameKit Project</title>
         </head>
         <body>
           <div id="__root"></div>
-          <script type="module" src="__start.ts"></script>
+          <script type="module" src="_start.ts"></script>
         </body>
       </html>`,
     },
 
-    "__start.ts": {
+    "_start.ts": {
       content: `
-      import "@/index";`,
+      const root = document.getElementById("__root")!;
+      const canvas = document.createElement("canvas");
+      const uiRoot = document.createElement("div");
+      uiRoot.id = "__uiRoot";
+      
+      root.appendChild(canvas);
+      root.appendChild(uiRoot);
+      
+      function handleCanvasResize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      
+      window.addEventListener("resize", handleCanvasResize);
+      window.addEventListener("load", handleCanvasResize);
+      
+      import "@/main";`,
     },
 
-    "__style.css": {
+    "_style.css": {
       content: `
       @import "tailwindcss";
-      @import "../../src/index.css";`,
+      @import "../../src/main.css";
+      
+      html {
+        width: 100vw;
+        height: 100vh;
+        
+        #__root{
+          position: relative;
+          
+          #__uiRoot {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 10;
+          }
+        }
+      }`,
     },
   };
 

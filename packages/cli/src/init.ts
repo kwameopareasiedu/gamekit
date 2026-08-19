@@ -200,29 +200,27 @@ function generateNewProjectFileTree(args: {
         <head>
           <meta charset="UTF-8" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="__style.css" />
+          <link rel="stylesheet" href="_style.css" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>${args.projectName}</title>
         </head>
         <body>
           <div id="__root"></div>
-          <script type="module" src="__start.ts"></script>
+          <script type="module" src="_start.ts"></script>
         </body>
       </html>`,
     },
 
-    "src/index.ts": {
+    "src/main.ts": {
       content: `
-      import { launchApplication } from "gamekit-engine/helpers";
       import { App } from "@/app";
       
-      launchApplication(
-        new App(),
-        document.getElementById("root")!
-      );`,
+      const app = new App();
+      // app.loadScene();
+      app.run();`,
     },
 
-    "src/index.css": {
+    "src/main.css": {
       content: "",
     },
 
@@ -233,10 +231,6 @@ function generateNewProjectFileTree(args: {
       export class App extends Application {
         constructor() {
           super("${args.projectName}");
-        }
-    
-        run() {
-          // Load a new scene here
         }
       }`,
     },
