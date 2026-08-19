@@ -1,6 +1,7 @@
 import { FileTree, ProjectInfo, ProjectUpdate } from "@/types";
 import { assertGameKitRootDir, getProjectPaths, writeFileTree } from "@/utils";
 import fs from "fs-extra";
+import { relative } from "node:path";
 
 /**
  * Compares a current {@link ProjectInfo} to previous one, and modifies the project to match the
@@ -32,7 +33,7 @@ export async function update(
         /* No-op */
         break;
       case "update-env":
-        updateEnv(rootDir);
+        await updateEnv(rootDir);
         break;
       case "update-html":
         updateHtml(rootDir);
@@ -148,9 +149,36 @@ async function createRuntime(rootDir: string) {
   await writeFileTree(runtimeDir, fileTree);
 }
 
-function updateEnv(rootDir: string) {
-  const { envFile, runtimeEnvFile } = getProjectPaths(rootDir);
+async function updateEnv(rootDir: string) {
+  const { envFile, runtimeEnvFile, workspaceEnvTypesFile } = getProjectPaths(rootDir);
   fs.copyFileSync(envFile, runtimeEnvFile);
+
+  const envLines = fs
+    .readFileSync(envFile, { encoding: "utf-8" })
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .reduce((lines, line) => {
+      const [key, value] = line.split("=").map((part) => part.trim());
+      return `${lines}\n${key}: "${value}"`;
+    }, "");
+
+  await writeFileTree(rootDir, {
+    [`${relative(rootDir, workspaceEnvTypesFile)}`]: {
+      content: `
+      interface ViteTypeOptions {
+        strictImportMetaEnv: unknown;
+      }
+    
+      interface ImportMetaEnv {
+      ${envLines}
+      }
+      
+      interface ImportMeta {
+        readonly env: ImportMetaEnv;
+      }`,
+    },
+  });
 }
 
 function updateHtml(rootDir: string) {

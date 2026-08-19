@@ -2,7 +2,8 @@ import { format, Options } from "prettier";
 import { extname, resolve } from "node:path";
 import fs from "fs-extra";
 import chalk from "chalk";
-import { FileTree, PackageManager, PackageManagerName } from "@/types";
+import { FileTree } from "@/types";
+import { PackageManager, PackageManagerName } from "shared/package-manager";
 
 export const packageManagers: Record<PackageManagerName, PackageManager> = {
   [PackageManagerName.YARN]: {

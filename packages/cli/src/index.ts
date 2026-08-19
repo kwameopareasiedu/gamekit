@@ -5,10 +5,10 @@ import { basename, isAbsolute, relative, resolve } from "node:path";
 import { Command } from "commander";
 import fs from "fs-extra";
 import { input, select } from "@inquirer/prompts";
-import { PackageManagerName } from "@/types";
+import { PackageManagerName } from "shared/package-manager";
 import { init } from "@/init";
-import { analyze } from "@/analyze";
-import { update } from "@/update";
+import { compile } from "@/compile";
+import { run } from "@/run";
 
 const packageInfo = JSON.parse(
   fs.readFileSync(resolve(__dirname, "../package.json"), { encoding: "utf-8" }),
@@ -69,12 +69,11 @@ cli
   });
 
 cli
-  .command("analyze")
-  .description("Analyzes a GameKit project")
+  .command("compile")
+  .description("Compile a GameKit project")
   .action(async () => {
     try {
-      const info = await analyze(process.cwd())
-      console.log(info);
+      await compile(process.cwd());
     } catch (err) {
       error(parseErrorMessage(err));
       process.exit(-1);
@@ -82,12 +81,11 @@ cli
   });
 
 cli
-  .command("update")
-  .description("Run an update pass on a GameKit project")
+  .command("run")
+  .description("Run the dev server of a GameKit project")
   .action(async () => {
     try {
-      const info = await analyze(process.cwd());
-      await update(process.cwd(), info);
+      await run(process.cwd());
     } catch (err) {
       error(parseErrorMessage(err));
       process.exit(-1);
