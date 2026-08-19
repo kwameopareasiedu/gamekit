@@ -2,7 +2,29 @@
   "name": "gamekit-engine",
   "version": "0.1.0",
   "description": "A compact webgl-powered game engine for creating simple games fast",
-  "main": "index.js",
   "author": "Kwame Opare Asiedu",
-  "license": "MIT"
+  "license": "MIT",
+  "files": [
+    "dist/*"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "dev": "rollup -c -w --no-watch.clearScreen",
+    "build": "rollup -c"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "rollup": "^4.62.4",
+    "rollup-plugin-dts": "^6.5.1",
+    "rollup-plugin-typescript-paths": "^1.5.0",
+    "typescript": "^6.0.3"
+  }
 }

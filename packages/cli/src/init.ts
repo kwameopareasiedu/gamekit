@@ -169,7 +169,7 @@ function generateNewProjectFileTree(args: {
 
     "gamekit.config.ts": {
       content: `
-      import {defineConfig} from "gamekit-engine";
+      import {defineConfig} from "gamekit-engine/helpers";
       
       export default defineConfig({
         packageManager: {
@@ -213,7 +213,7 @@ function generateNewProjectFileTree(args: {
 
     "src/index.ts": {
       content: `
-      import { launchApplication } from "gamekit-engine";
+      import { launchApplication } from "gamekit-engine/helpers";
       import { App } from "@/app";
       
       launchApplication(
@@ -228,7 +228,7 @@ function generateNewProjectFileTree(args: {
 
     "src/app.ts": {
       content: `
-      import { Application } from "gamekit-engine";
+      import { Application } from "gamekit-engine/application";
       
       export class App extends Application {
         constructor() {

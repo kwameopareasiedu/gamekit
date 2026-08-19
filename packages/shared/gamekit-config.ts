@@ -2,7 +2,7 @@ import { PackageManagerName } from "./package-manager";
 
 export interface GameKitConfig {
   packageManager: {
-    name: PackageManagerName;
+    name: `${PackageManagerName}`;
     version: string;
   };
 }
