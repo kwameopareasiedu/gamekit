@@ -1,14 +1,14 @@
 /** Logs a message to the browser console */
 export function info(...data: unknown[]) {
-  console.log(...data);
+  console.log("gamekit:", ...data);
 }
 
 /** Logs a warning message to the browser console */
 export function warn(...data: unknown[]) {
-  console.warn(...data);
+  console.warn("gamekit:", ...data);
 }
 
 /** Logs an error message to the browser console */
 export function error(...data: unknown[]) {
-  console.error(...data);
+  console.error("gamekit:", ...data);
 }
