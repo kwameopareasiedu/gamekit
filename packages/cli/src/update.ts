@@ -57,7 +57,7 @@ async function createRuntime(rootDir: string) {
         "version": "0.0.0",
         "type": "module",
         "scripts": {
-          "dev": "../../node_modules/.bin/vite",
+          "dev": "../../node_modules/.bin/vite --debug hmr",
           "build": "../../node_modules/.bin/tsc && ../../node_modules/.bin/vite build",
           "preview": "../../node_modules/.bin/vite preview"
         },
@@ -133,6 +133,9 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
+      import { handleHmr } from "gamekit-engine/core/app";
+      import launch from "@/main";
+
       const root = document.getElementById("__root")!;
       const canvas = document.createElement("canvas");
       const uiRoot = document.createElement("div");
@@ -149,7 +152,18 @@ async function createRuntime(rootDir: string) {
       window.addEventListener("resize", handleCanvasResize);
       window.addEventListener("load", handleCanvasResize);
       
-      import "@/main";`,
+      if (import.meta.hot) {
+        const userModules = import.meta.glob("../../src/**/*.ts", { eager: true });
+        const userModulePaths = Object.keys(userModules);
+        import.meta.hot.accept(userModulePaths, handleHmr);
+      }
+      
+      if (typeof launch !== "function") {
+        throw "main.ts: no default function export";
+      }
+      
+      await launch();
+      `,
     },
 
     "_start.css": {

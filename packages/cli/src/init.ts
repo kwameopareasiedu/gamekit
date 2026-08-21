@@ -169,7 +169,7 @@ function generateNewProjectFileTree(args: {
 
     "gamekit.config.ts": {
       content: `
-      import {defineConfig} from "gamekit-engine/helpers";
+      import {defineConfig} from "gamekit-engine/utils/helpers";
       
       export default defineConfig({
         packageManager: {
@@ -213,26 +213,15 @@ function generateNewProjectFileTree(args: {
 
     "src/main.ts": {
       content: `
-      import { App } from "@/app";
+      import { init } from "gamekit-engine/core/app";
       
-      const app = new App();
-      // app.loadScene();
-      app.run();`,
+      export default function() {
+        init();
+      }`,
     },
 
     "src/main.css": {
       content: "",
-    },
-
-    "src/app.ts": {
-      content: `
-      import { Application } from "gamekit-engine/application";
-      
-      export class App extends Application {
-        constructor() {
-          super("${args.projectName}");
-        }
-      }`,
     },
 
     "src/public/favicon.svg": {
