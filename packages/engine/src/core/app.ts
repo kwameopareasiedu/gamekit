@@ -1,16 +1,17 @@
-import { info, warn } from "@/utils";
 import { Scene } from "@/core/scene";
+import { FRAME_INTERVAL_MS, info, warn } from "@/utils/helpers";
+import { Timeout } from "@/utils/timeout";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
-
-const FRAME_INTERVAL_MS = (1000 / 240) | 0;
 
 let appIsRunning = false;
 let lastFrameTime: number = 0;
 let frameTimeAccumulator: number = 0;
 let currentScene: Scene | null = null;
-let nextScene: Scene | null = null;
+let stagedScene: Scene | null = null;
+let newTimeouts: Timeout[] = [];
+let timeouts: Timeout[] = [];
 
 /** Initializes GameKit and starts the fixed-step game loop */
 export function init(args?: { initialScene?: Scene }) {
@@ -19,11 +20,11 @@ export function init(args?: { initialScene?: Scene }) {
     return;
   }
 
-  nextScene = args?.initialScene ?? null;
+  stagedScene = args?.initialScene ?? null;
   appIsRunning = true;
 
   info("created application");
-  currentScene?._start();
+  currentScene?.__start();
 
   requestAnimationFrame(processFrame);
   info("application started");
@@ -31,15 +32,30 @@ export function init(args?: { initialScene?: Scene }) {
 
 /** Stages a scene to be loaded in after the current frame */
 export function loadScene(scene: Scene) {
-  nextScene = scene;
+  stagedScene = scene;
 }
 
-/**
- * Sets the running flag of the application to `false`,
- * triggering shutdown at the end of the current frame.
- */
+/** Notifies the application to begin shutdown at the end of the current frame */
 export function quit() {
   appIsRunning = false;
+}
+
+/** Schedules a task to be executed immediately after the end of the current frame */
+export function scheduleTask(task: () => void): void;
+
+/**
+ * Schedules a task to be executed after a specified number of milliseconds has elapsed.
+ * If `timeoutMs` is zero, `task` is executed immediately after the current frame
+ */
+export function scheduleTask(timeoutMs: number, task: () => void): void;
+
+export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () => void) {
+  if (typeof taskOrTimeoutMs === "function") {
+    newTimeouts.push(new Timeout(0, taskOrTimeoutMs));
+  } else {
+    if (!task) throw "cannot schedule an undefined task";
+    newTimeouts.push(new Timeout(taskOrTimeoutMs, task));
+  }
 }
 
 /** Engine-level handler for Vite HMR to be called in import.meta.hot.accept */
@@ -55,20 +71,29 @@ function processFrame() {
 
     while (frameTimeAccumulator >= FRAME_INTERVAL_MS && appIsRunning) {
       frameTimeAccumulator -= FRAME_INTERVAL_MS;
-      currentScene?._update();
+
+      for (const timeout of timeouts) timeout.__update();
+
+      currentScene?.__update();
+
+      timeouts = timeouts.filter((timeout) => !timeout.completed);
     }
 
-    currentScene?._render();
-    currentScene?._disposeFrame();
+    // To prevent concurrent modification bugs, we add new timeouts generated during this
+    // frame after the update phase is completed
+    timeouts = [...timeouts, ...newTimeouts];
+    newTimeouts = [];
 
-    if (nextScene) {
-      currentScene?._stop();
-      currentScene?._dispose();
+    currentScene?.__render();
+    currentScene?.__flush();
 
-      currentScene = nextScene;
-      currentScene._start();
+    if (stagedScene) {
+      currentScene?.__dispose();
 
-      nextScene = null;
+      currentScene = stagedScene;
+      currentScene.__start();
+
+      stagedScene = null;
     }
   } catch (err) {
     console.error(err);
@@ -77,7 +102,7 @@ function processFrame() {
       requestAnimationFrame(processFrame);
     } else {
       info("disposing application");
-      currentScene?._dispose();
+      //      currentScene?._dispose();
       info("application disposed");
     }
   }

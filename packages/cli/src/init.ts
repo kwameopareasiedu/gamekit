@@ -169,7 +169,7 @@ function generateNewProjectFileTree(args: {
 
     "gamekit.config.ts": {
       content: `
-      import {defineConfig} from "gamekit-engine/helpers";
+      import {defineConfig} from "gamekit-engine/utils/helpers";
       
       export default defineConfig({
         packageManager: {
