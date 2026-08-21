@@ -1,6 +1,7 @@
 import { Scene } from "@/core/scene";
 import { FRAME_INTERVAL_MS, info, warn } from "@/utils/helpers";
 import { Timeout } from "@/utils/timeout";
+import { __freezeInputState, __resetInputState, __unfreezeInputState } from "@/core/input";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
@@ -72,11 +73,16 @@ function processFrame() {
     while (frameTimeAccumulator >= FRAME_INTERVAL_MS && appIsRunning) {
       frameTimeAccumulator -= FRAME_INTERVAL_MS;
 
+      __freezeInputState();
+
       for (const timeout of timeouts) timeout.__update();
 
       currentScene?.__update();
 
       timeouts = timeouts.filter((timeout) => !timeout.completed);
+
+      __unfreezeInputState();
+      __resetInputState();
     }
 
     // To prevent concurrent modification bugs, we add new timeouts generated during this
