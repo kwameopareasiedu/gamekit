@@ -1,3 +1,5 @@
+import { error, info } from "@/utils/helpers";
+
 /** Components are plain objects of properties for some behaviour with the `__id` field */
 export type Component<C extends object> = C & { readonly __id: string };
 
@@ -42,6 +44,7 @@ export function defineComponent<A, C extends object>(id: string, factory: Compon
   );
 
   ComponentFactoryRegistry.instance.register(id, wrappedFactory as never);
+  info(`registered "${id}" component`);
   return wrappedFactory;
 }
 
@@ -75,7 +78,8 @@ function isSerializable(value: unknown) {
 
     JSON.parse(serialized);
     return true;
-  } catch (_) {
+  } catch (err) {
+    error(err);
     return false;
   }
 }
