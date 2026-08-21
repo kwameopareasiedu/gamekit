@@ -3,7 +3,7 @@ import { Entity } from "@/core/entity";
 
 export type SystemLifecycleFn<S> = (scene: Scene, state: S, entities: Array<Entity>) => void;
 
-/** Systems are processors for component data, essentially representing behaviour */
+/** Systems are processors for component data. Systems are essentially behaviour functions */
 export interface System<S> {
   /** Unique id of this system */
   readonly id: string;
@@ -30,10 +30,7 @@ export interface System<S> {
   readonly dispose?: SystemLifecycleFn<S>;
 }
 
-/**
- * Creates and registers a system object, returning it. The returned system object can be
- * registered to a {@link Scene} to activate it.
- */
+/** Creates and returns a system */
 export function defineSystem<S = unknown>(config: System<S>) {
-  return Object.freeze({ ...config, priority: config.priority ?? 0 });
+  return { ...config, priority: config.priority ?? 0 };
 }

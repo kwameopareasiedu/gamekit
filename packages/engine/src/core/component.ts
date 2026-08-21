@@ -26,8 +26,11 @@ export class ComponentFactoryRegistry {
   }
 }
 
-/** Creates and registers a component factory function, returning it */
-export function defineComponent<A, C extends object>(id: string, factory: ComponentFactory<A, C>) {
+/** Registers a component factory function which is used to create component instances */
+export function defineComponentFactory<A, C extends object>(
+  id: string,
+  factory: ComponentFactory<A, C>,
+) {
   const wrappedFactory = Object.assign(
     (...[init]: A extends void ? [] : [init: A]) => {
       const data = factory(init as never);
@@ -52,13 +55,13 @@ export function defineComponent<A, C extends object>(id: string, factory: Compon
  * A component which adds identifying information to an entity. Instantiation requires an `id`
  * string and optional `description`, `tags` and `categories` fields
  */
-export const metadata = defineComponent(
-  "__gamekit-metadata",
+export const metadata = defineComponentFactory(
+  "__gamekit_metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
 );
 
 /** A component which adds a (x,y) position data and (r) rotation data to an entity */
-export const transform = defineComponent(
+export const transform = defineComponentFactory(
   "__gamekit_transform",
   (data?: { x?: number; y?: number; r?: number }) => ({
     x: data?.x ?? 0,
