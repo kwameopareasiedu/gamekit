@@ -1,3 +1,5 @@
+import { info } from "@/utils/helpers";
+
 export const KEY_ENTER = "Enter";
 export const KEY_TAB = "Tab";
 export const KEY_SPACE = " ";
@@ -139,6 +141,21 @@ export function keyReleased(key: string) {
   return keyStates[key]?.up;
 }
 
+/** Returns `true` if a mouse button has just been pressed, else `false` */
+export function buttonDown(button: number) {
+  return buttonStates[button]?.down;
+}
+
+/** Returns `true` if a mouse button is being held down, else `false` */
+export function buttonHeld(button: number) {
+  return buttonStates[button]?.hold;
+}
+
+/** Returns `true` if a mouse button has just been released, else `false` */
+export function buttonReleased(button: number) {
+  return buttonStates[button]?.up;
+}
+
 // **INTERNAL CALL**: Prevents window input events from affecting the current input state
 export function __freezeInputState() {
   frozen = true;
@@ -204,7 +221,18 @@ function handleMouseEvent(e: MouseEvent) {
   }
 }
 
-window.addEventListener("keydown", handleKeyEvent, true);
-window.addEventListener("keyup", handleKeyEvent, true);
-window.addEventListener("mousedown", handleMouseEvent, true);
-window.addEventListener("mouseup", handleMouseEvent, true);
+function resetInputEventHandlers() {
+  window.removeEventListener("keydown", handleKeyEvent, true);
+  window.removeEventListener("keyup", handleKeyEvent, true);
+  window.removeEventListener("mousedown", handleMouseEvent, true);
+  window.removeEventListener("mouseup", handleMouseEvent, true);
+
+  window.addEventListener("keydown", handleKeyEvent, true);
+  window.addEventListener("keyup", handleKeyEvent, true);
+  window.addEventListener("mousedown", handleMouseEvent, true);
+  window.addEventListener("mouseup", handleMouseEvent, true);
+
+  info("registered input event handlers");
+}
+
+resetInputEventHandlers();
