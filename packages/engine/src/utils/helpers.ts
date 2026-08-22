@@ -1,6 +1,7 @@
 import { GameKitConfig } from "shared/gamekit-config";
 
 export const FRAME_INTERVAL_MS = (1000 / 240) | 0;
+export const MAX_FRAME_TIME_MS = 250;
 export const EPSILON = 1e-6;
 
 /** Type-helper function for defining the GameKit config object */

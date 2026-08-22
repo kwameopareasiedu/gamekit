@@ -1,14 +1,14 @@
 import { Scene } from "@/core/scene";
-import { FRAME_INTERVAL_MS, info, warn } from "@/utils/helpers";
+import { FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
 import { Timeout } from "@/utils/timeout";
-import { __freezeInputState, __resetInputState, __unfreezeInputState } from "@/core/input";
+import { __freezeInputState, __resetInputState } from "@/core/input";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
 
 let appIsRunning = false;
 let lastFrameTime: number = 0;
-let frameTimeAccumulator: number = 0;
+let frameTimeAcc: number = 0;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let newTimeouts: Timeout[] = [];
@@ -66,22 +66,25 @@ export function handleHmr(modules: Array<ModuleNamespace | undefined>) {}
 function processFrame() {
   try {
     const currentFrameTime = performance.now();
-    const timeDiff = currentFrameTime - lastFrameTime;
+    const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
     lastFrameTime = currentFrameTime;
-    frameTimeAccumulator += timeDiff;
+    frameTimeAcc += elapsedTime;
 
-    while (frameTimeAccumulator >= FRAME_INTERVAL_MS && appIsRunning) {
-      frameTimeAccumulator -= FRAME_INTERVAL_MS;
+    while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
+      frameTimeAcc -= FRAME_INTERVAL_MS;
 
       __freezeInputState();
 
-      for (const timeout of timeouts) timeout.__update();
+      for (const timeout of timeouts) {
+        timeout.__update();
+      }
 
       currentScene?.__update();
 
-      timeouts = timeouts.filter((timeout) => !timeout.completed);
+      timeouts = timeouts.filter((timeout) => {
+        return !timeout.completed;
+      });
 
-      __unfreezeInputState();
       __resetInputState();
     }
 
