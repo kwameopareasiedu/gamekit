@@ -6,7 +6,7 @@ import {
   __internal__updateScene,
   Scene,
 } from "@/core/scene";
-import { FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
+import { error, FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
 import { __internal__createTimeout } from "@/utils/timeout";
 import { __internal__freezeInputState, __internal__resetInputState } from "@/core/input";
 
@@ -111,13 +111,18 @@ function __internal__processFrame() {
 
     hmrAvailable = false;
   } catch (err) {
-    console.error(err);
+    error("uncaught exception", err);
+    throw err;
   } finally {
     if (appIsRunning) {
       requestAnimationFrame(__internal__processFrame);
     } else {
       info("disposing application");
-      //      currentScene?._dispose();
+
+      if (currentScene) {
+        __internal__disposeScene(currentScene);
+      }
+
       info("application disposed");
     }
   }
