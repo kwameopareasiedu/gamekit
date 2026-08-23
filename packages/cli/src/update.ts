@@ -133,8 +133,6 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
-      import { launch } from "./_hmr";
-
       const root = document.getElementById("__root")!;
       const canvas = document.createElement("canvas");
       const uiRoot = document.createElement("div");
@@ -158,7 +156,7 @@ async function createRuntime(rootDir: string) {
         throw "main.ts: no default function export";
       }
       
-      await launch();
+      await mod.launch();
 
       export {};`,
     },
