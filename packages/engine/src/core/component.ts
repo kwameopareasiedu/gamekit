@@ -37,13 +37,13 @@ export function createComponentFactory<A, C extends object>(type: string, factor
  * string and optional `description`, `tags` and `categories` fields
  */
 export const metadata = createComponentFactory(
-  "__internal__metadata",
+  "metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
 );
 
 /** A component which adds a position (x,y) and rotation (r) data to an entity */
 export const transform = createComponentFactory(
-  "__internal__transform",
+  "transform",
   (data?: { x?: number; y?: number; r?: number }) => ({
     x: data?.x ?? 0,
     y: data?.y ?? 0,

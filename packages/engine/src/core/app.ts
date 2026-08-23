@@ -7,7 +7,7 @@ import {
   Scene,
 } from "@/core/scene";
 import { FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
-import { __internal__createTimeout, __internal__updateTimeout, Timeout } from "@/utils/timeout";
+import { __internal__createTimeout } from "@/utils/timeout";
 import { __internal__freezeInputState, __internal__resetInputState } from "@/core/input";
 
 let appIsRunning = false;
@@ -15,8 +15,7 @@ let lastFrameTime = 0;
 let frameTimeAcc = 0;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
-let newTimeouts: Timeout[] = [];
-let timeouts: Timeout[] = [];
+
 let hmrAvailable = false;
 
 /** Initializes GameKit and starts the fixed-step game loop */
@@ -57,11 +56,13 @@ export function scheduleTask(task: () => void): void;
 export function scheduleTask(timeoutMs: number, task: () => void): void;
 
 export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () => void) {
+  if (!currentScene) throw "no current scene";
+
   if (typeof taskOrTimeoutMs === "function") {
-    newTimeouts.push(__internal__createTimeout(0, taskOrTimeoutMs));
+    currentScene.newTimeouts.push(__internal__createTimeout(0, taskOrTimeoutMs));
   } else {
     if (!task) throw "cannot schedule an undefined task";
-    newTimeouts.push(__internal__createTimeout(taskOrTimeoutMs, task));
+    currentScene.newTimeouts.push(__internal__createTimeout(taskOrTimeoutMs, task));
   }
 }
 
@@ -84,25 +85,12 @@ function __internal__processFrame() {
 
       __internal__freezeInputState();
 
-      for (const timeout of timeouts) {
-        __internal__updateTimeout(timeout);
-      }
-
       if (currentScene) {
         __internal__updateScene(currentScene);
       }
 
-      timeouts = timeouts.filter((timeout) => {
-        return !timeout.completed;
-      });
-
       __internal__resetInputState();
     }
-
-    // To prevent concurrent modification errors, we add new timeouts
-    // generated during this frame here, after the update phase
-    timeouts = [...timeouts, ...newTimeouts];
-    newTimeouts = [];
 
     if (currentScene) {
       __internal__renderScene(currentScene);

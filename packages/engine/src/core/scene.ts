@@ -2,6 +2,7 @@ import { __internal__getSystemComponentArchetype, System } from "@/core/system";
 import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { info } from "@/utils/helpers";
+import { __internal__updateTimeout, Timeout } from "@/utils/timeout";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -10,6 +11,8 @@ export interface Scene {
   readonly systems: Record<string, System<object>>;
   systemStates: Record<string, object>;
   archetypeEntities: Record<string, Entity[]>;
+  newTimeouts: Timeout[];
+  timeouts: Timeout[];
 }
 
 /** Registry to track scene objects. Used during HMR reconciliation */
@@ -39,6 +42,8 @@ export function createScene(id: string, entities: Entity[], systems: System<obje
     systems: uniqueSystems,
     systemStates: systemStates,
     archetypeEntities: {},
+    newTimeouts: [],
+    timeouts: [],
   };
 
   __internal__updateSceneArchetypeEntities(scene);
@@ -85,11 +90,19 @@ export function __internal__startScene(scene: Scene) {
 
 /** Updates a scene's systems */
 export function __internal__updateScene(scene: Scene) {
+  for (const timeout of scene.timeouts) {
+    __internal__updateTimeout(timeout);
+  }
+
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
     const [state, entities] = __internal__getSystemSceneData(system, scene);
     system.__internal__update?.(state, entities);
   }
+
+  scene.timeouts = scene.timeouts.filter((timeout) => {
+    return !timeout.completed;
+  });
 }
 
 /** Renders a scene's systems */
@@ -108,6 +121,11 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
     const [state, entities] = __internal__getSystemSceneData(system, scene);
     system.__internal__flush?.(state, entities);
   }
+
+  // To prevent concurrent modification errors, we add new timeouts
+  // generated during this frame here, after the update phase
+  scene.timeouts = [...scene.timeouts, ...scene.newTimeouts];
+  scene.newTimeouts = [];
 
   if (hmrAvailable) {
     const newSceneSchema = __internal_sceneRegistry[scene.id];
