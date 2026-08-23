@@ -7,7 +7,8 @@ export interface ProjectInfo {
   env: string;
   html: string;
   config: GameKitConfig
-  publicDirMTimeMs: number
+  publicDirMTimeMs: number,
+  moduleGraph: string[]
 }
 
 export type ProjectUpdate =
@@ -15,4 +16,5 @@ export type ProjectUpdate =
   | { type: "update-config" }
   | { type: "update-env" }
   | { type: "update-html" }
-  | { type: "update-public-dir" };
+  | { type: "update-public-dir" }
+  | { type: "update-hmr-config" };

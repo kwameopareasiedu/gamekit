@@ -34,6 +34,7 @@ export function getProjectPaths(rootDir: string) {
     configFile: resolve(rootDir, "gamekit.config.ts"),
     srcDir: resolve(rootDir, "src"),
     htmlFile: resolve(rootDir, "src/index.html"),
+    mainFile: resolve(rootDir, "src/main.ts"),
     publicDir: resolve(rootDir, "src/public"),
     workspaceDir: resolve(rootDir, "gamekit"),
     workspaceEnvTypesFile: resolve(rootDir, "gamekit/env.d.ts"),

@@ -11,7 +11,7 @@ export async function compile(rootDir: string, prevProjectInfo?: ProjectInfo) {
   const { runtimeDir } = getProjectPaths(rootDir);
   const projectInfo = await analyze(rootDir);
   const projectUpdates = await update(rootDir, projectInfo, prevProjectInfo);
-  info(`compiled project to ${relative(rootDir, runtimeDir)}`);
+  info(`compiled project to ${relative(rootDir, runtimeDir)} in ${projectUpdates.length} steps`);
 
   return [projectInfo, projectUpdates] as const;
 }

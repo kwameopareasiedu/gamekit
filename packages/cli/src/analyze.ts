@@ -1,19 +1,29 @@
 import { assertGameKitRootDir, getProjectPaths } from "@/utils";
 import fs from "fs-extra";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
 import typescript from "@rollup/plugin-typescript";
 import { rollup } from "rollup";
 import { GameKitConfig } from "shared/gamekit-config";
 import { ProjectInfo } from "@/types";
+import { build } from "esbuild";
 
 /** Analyzes the current gamekit project and returns a {@link ProjectInfo} representation */
 export async function analyze(rootDir: string) {
   assertGameKitRootDir(rootDir);
 
-  const { packageJsonFile, envFile, configFile, htmlFile, publicDir, getWorkspaceConfigFile } =
-    getProjectPaths(rootDir);
+  const {
+    packageJsonFile,
+    envFile,
+    configFile,
+    htmlFile,
+    mainFile,
+    publicDir,
+    getWorkspaceConfigFile,
+    runtimeDir,
+  } = getProjectPaths(rootDir);
+
   const workspaceConfigFile = getWorkspaceConfigFile();
 
   if (!fs.existsSync(resolve(envFile))) throw `.env: file is missing`;
@@ -57,10 +67,22 @@ export async function analyze(rootDir: string) {
     return Math.max(fs.lstatSync(path).mtimeMs, lastChangeTime);
   }, 0);
 
+  const moduleGraph = await build({
+    entryPoints: [mainFile],
+    bundle: true,
+    write: false,
+    metafile: true,
+  });
+
+  const importGraph = Object.keys(moduleGraph.metafile!.inputs)
+    .filter((path) => !path.includes("node_modules") && !path.includes("../"))
+    .map((path) => relative(runtimeDir, resolve(rootDir, path)));
+
   const projectInfo: ProjectInfo = {
     env: envContent,
     html: htmlContent,
     publicDirMTimeMs,
+    moduleGraph: importGraph,
     config,
   };
 

@@ -23,6 +23,8 @@ export async function update(
     updates.push({ type: "update-config" });
   if (projectInfo.publicDirMTimeMs !== prevProjectInfo?.publicDirMTimeMs)
     updates.push({ type: "update-public-dir" });
+  if (JSON.stringify(projectInfo.moduleGraph) !== JSON.stringify(prevProjectInfo?.moduleGraph))
+    updates.push({ type: "update-hmr-config" });
 
   for (const update of updates) {
     switch (update.type) {
@@ -30,7 +32,7 @@ export async function update(
         await createRuntime(rootDir);
         break;
       case "update-config":
-        /* No-op */
+        updateConfig(rootDir);
         break;
       case "update-env":
         await updateEnv(rootDir);
@@ -40,6 +42,9 @@ export async function update(
         break;
       case "update-public-dir":
         updatePublicDir(rootDir);
+        break;
+      case "update-hmr-config":
+        await updateHmrConfig(rootDir, projectInfo.moduleGraph);
         break;
     }
   }
@@ -57,7 +62,7 @@ async function createRuntime(rootDir: string) {
         "version": "0.0.0",
         "type": "module",
         "scripts": {
-          "dev": "../../node_modules/.bin/vite --debug hmr",
+          "dev": "../../node_modules/.bin/vite",
           "build": "../../node_modules/.bin/tsc && ../../node_modules/.bin/vite build",
           "preview": "../../node_modules/.bin/vite preview"
         },
@@ -133,13 +138,12 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
-      import { handleHmr } from "gamekit-engine/core/app";
-      import launch from "@/main";
+      import { launch } from "./_hmr";
 
       const root = document.getElementById("__root")!;
       const canvas = document.createElement("canvas");
       const uiRoot = document.createElement("div");
-      uiRoot.id = "__uiRoot";
+      uiRoot.id = "__ui-root";
       
       root.appendChild(canvas);
       root.appendChild(uiRoot);
@@ -152,17 +156,24 @@ async function createRuntime(rootDir: string) {
       window.addEventListener("resize", handleCanvasResize);
       window.addEventListener("load", handleCanvasResize);
       
-      if (import.meta.hot) {
-        const userModules = import.meta.glob("../../src/**/*.ts", { eager: true });
-        const userModulePaths = Object.keys(userModules);
-        import.meta.hot.accept(userModulePaths, handleHmr);
-      }
-      
       if (typeof launch !== "function") {
         throw "main.ts: no default function export";
       }
       
       await launch();
+      `,
+    },
+
+    "_hmr.ts": {
+      content: `
+      import { handleHmr } from "gamekit-engine/core/app";
+      import launch from "@/main";
+      
+      if (import.meta.hot) {
+        import.meta.hot.accept([], handleHmr);
+      }
+      
+      export { launch };
       `,
     },
 
@@ -178,7 +189,7 @@ async function createRuntime(rootDir: string) {
         #__root{
           position: relative;
           
-          #__uiRoot {
+          #__ui-root {
             position: absolute;
             width: 100%;
             height: 100%;
@@ -196,6 +207,9 @@ async function createRuntime(rootDir: string) {
 
   await writeFileTree(runtimeDir, fileTree);
 }
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function updateConfig(_: string) {}
 
 async function updateEnv(rootDir: string) {
   const { envFile, runtimeEnvFile, workspaceEnvTypesFile } = getProjectPaths(rootDir);
@@ -237,4 +251,27 @@ function updateHtml(rootDir: string) {
 function updatePublicDir(rootDir: string) {
   const { publicDir, runtimePublicDir } = getProjectPaths(rootDir);
   fs.copySync(publicDir, runtimePublicDir);
+}
+
+async function updateHmrConfig(rootDir: string, moduleGraph: string[]) {
+  const fileTree: FileTree = {
+    "_hmr.ts": {
+      content: `
+      import { handleHmr } from "gamekit-engine/core/app";
+      import launch from "@/main";
+      
+      if (import.meta.hot) {
+        import.meta.hot.accept(
+          [${moduleGraph.map((path) => `"${path}"`).join(",")}],
+          handleHmr
+        );
+      }
+      
+      export { launch };
+      `,
+    },
+  };
+
+  const { runtimeDir } = getProjectPaths(rootDir);
+  await writeFileTree(runtimeDir, fileTree);
 }

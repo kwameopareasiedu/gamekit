@@ -13,7 +13,7 @@ export async function run(rootDir: string) {
   assertGameKitRootDir(rootDir);
 
   let [projectInfo] = await compile(rootDir);
-  const { configFile, srcDir, runtimeDir } = getProjectPaths(rootDir);
+  const { configFile, srcDir, envFile, runtimeDir } = getProjectPaths(rootDir);
   const packageManager = packageManagers[projectInfo.config.packageManager.name];
   const cmd = `${packageManager.commands.run} dev`;
   const cmdName = cmd.split(" ")[0];
@@ -34,9 +34,7 @@ export async function run(rootDir: string) {
         projectInfo = newProjectInfo;
 
         const restartRuntimeDevProc = projectUpdates.some((update) => {
-          return (
-            ["create-runtime", "update-config", "update-env"] as ProjectUpdateType[]
-          ).includes(update.type);
+          return (["update-config", "update-env"] as ProjectUpdateType[]).includes(update.type);
         });
 
         if (restartRuntimeDevProc) {
@@ -53,11 +51,11 @@ export async function run(rootDir: string) {
   };
 
   const fileWatcher = chokidar
-    .watch([configFile, srcDir], {
+    .watch([configFile, envFile, srcDir], {
       persistent: true,
       awaitWriteFinish: { stabilityThreshold: 100 },
     })
-    .on("ready", () => info("watching ./src"))
+    .on("ready", () => info("watching [gamekit.config.ts, .env, ./src/*]"))
     .on("error", (err) => error(`error: ${err}`))
     .on("add", async (path) => await handleChange(path, "new-file"))
     .on("change", async (path) => await handleChange(path, "change"))
@@ -70,8 +68,7 @@ export async function run(rootDir: string) {
       kill(runtimeDevProc.pid!);
       await fileWatcher.close();
       await new Promise((resolve) => setTimeout(resolve, 500));
-      info("terminated dev server")
-
+      info("terminated dev server");
     } else info("SIGINT received; terminating dev server");
   });
 
