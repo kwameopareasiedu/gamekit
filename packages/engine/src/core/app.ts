@@ -11,12 +11,13 @@ import { __internal__createTimeout, __internal__updateTimeout, Timeout } from "@
 import { __internal__freezeInputState, __internal__resetInputState } from "@/core/input";
 
 let appIsRunning = false;
-let lastFrameTime: number = 0;
-let frameTimeAcc: number = 0;
+let lastFrameTime = 0;
+let frameTimeAcc = 0;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let newTimeouts: Timeout[] = [];
 let timeouts: Timeout[] = [];
+let hmrAvailable = false;
 
 /** Initializes GameKit and starts the fixed-step game loop */
 export function init(args: { initialScene: Scene }) {
@@ -31,7 +32,7 @@ export function init(args: { initialScene: Scene }) {
   appIsRunning = true;
 
   __internal__startScene(currentScene);
-  requestAnimationFrame(processFrame);
+  requestAnimationFrame(__internal__processFrame);
 
   info("application started");
 }
@@ -65,12 +66,13 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
 }
 
 /** Engine-level handler for Vite HMR to be called in import.meta.hot.accept */
-export async function handleHmr() {
+export async function __internal__handleHmr() {
   info("HMR Detected");
+  hmrAvailable = true;
 }
 
 /** Processes a frame in the game loop */
-function processFrame() {
+function __internal__processFrame() {
   try {
     const currentFrameTime = performance.now();
     const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
@@ -97,14 +99,14 @@ function processFrame() {
       __internal__resetInputState();
     }
 
-    // To prevent concurrent modification bugs, we add new timeouts generated during this
-    // frame after the update phase is completed
+    // To prevent concurrent modification errors, we add new timeouts
+    // generated during this frame here, after the update phase
     timeouts = [...timeouts, ...newTimeouts];
     newTimeouts = [];
 
     if (currentScene) {
       __internal__renderScene(currentScene);
-      __internal__flushScene(currentScene);
+      __internal__flushScene(currentScene, hmrAvailable);
     }
 
     if (stagedScene) {
@@ -118,11 +120,13 @@ function processFrame() {
 
       stagedScene = null;
     }
+
+    hmrAvailable = false;
   } catch (err) {
     console.error(err);
   } finally {
     if (appIsRunning) {
-      requestAnimationFrame(processFrame);
+      requestAnimationFrame(__internal__processFrame);
     } else {
       info("disposing application");
       //      currentScene?._dispose();

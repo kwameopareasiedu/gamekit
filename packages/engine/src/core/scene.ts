@@ -1,161 +1,205 @@
-import { System, SystemLifecycleFn } from "@/core/system";
+import { __internal__getSystemComponentArchetype, System } from "@/core/system";
 import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { info } from "@/utils/helpers";
-import { Registry } from "@/utils/registry";
 
-/**
- * {@link Scene} represents a logical part of your game.
- *
- * This can be a main menu, or a level within your game.
- */
+/** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
-  readonly label: string;
+  readonly id: string;
   readonly entities: Entity[];
-  readonly systems: System<unknown>[];
-  readonly systemStates: Record<string, unknown>;
-  entityArchetypes: Record<string, Entity[]>;
+  readonly systems: Record<string, System<object>>;
+  systemStates: Record<string, object>;
+  archetypeEntities: Record<string, Entity[]>;
 }
 
-/** Registry to track scene objects. Used during HMR */
-export const __internal_sceneRegistry = new Registry<Scene>();
+/** Registry to track scene objects. Used during HMR reconciliation */
+export const __internal_sceneRegistry: Record<string, Scene> = {};
 
 /** Creates and returns a scene */
-export function createScene(
-  label: string,
-  entities: Entity[],
-  systems: System<unknown>[],
-  systemStates?: Record<string, unknown>,
-) {
+export function createScene(id: string, entities: Entity[], systems: System<object>[]) {
+  const uniqueSystems: Record<string, System<object>> = {};
+
+  for (const system of systems) {
+    if (uniqueSystems[system.__id]) {
+      throw `duplicated system: "${system.__id}" in scene: ${id}`;
+    } else uniqueSystems[system.__id] = system;
+  }
+
+  const systemStates = systems.reduce(
+    (states, system) => {
+      const state = system.__internal__createState?.() ?? {};
+      return { ...states, [system.__id]: state };
+    },
+    {} as Scene["systemStates"],
+  );
+
   const scene: Scene = {
-    label: label,
+    id: id,
     entities: entities,
-    systems: systems,
-    systemStates: systemStates ?? createSystemStates(systems),
-    entityArchetypes: createEntityArchetypes(entities, systems),
+    systems: uniqueSystems,
+    systemStates: systemStates,
+    archetypeEntities: {},
   };
 
-  __internal_sceneRegistry.register(label, scene);
+  __internal__updateSceneArchetypeEntities(scene);
+
+  __internal_sceneRegistry[id] = scene;
 
   return scene;
 }
 
 /** Adds a new entity to the scene */
 export function addEntityToScene(scene: Scene, entity: Entity) {
+  info(`adding entity: ${entity.__id} from scene: ${scene.id}`);
+
   scheduleTask(() => {
     scene.entities.push(entity);
-    scene.entityArchetypes = createEntityArchetypes(scene.entities, scene.systems);
+    __internal__updateSceneArchetypeEntities(scene);
+    info(`added entity: ${entity.__id} from scene: ${scene.id}`);
   });
 }
 
 /** Removes an entity from the scene */
 export function removeEntityFromScene(scene: Scene, entity: Entity) {
+  info(`removing entity: ${entity.__id} from scene: ${scene.id}`);
+
   scheduleTask(() => {
     scene.entities.splice(scene.entities.indexOf(entity, 1));
-    scene.entityArchetypes = createEntityArchetypes(scene.entities, scene.systems);
+    __internal__updateSceneArchetypeEntities(scene);
+    info(`removed entity: ${entity.__id} from scene: ${scene.id}`);
   });
 }
 
 /** Initializes a scene's systems */
 export function __internal__startScene(scene: Scene) {
-  info(`starting ${scene.label} scene`);
+  info(`starting scene: ${scene.id}`);
 
-  for (const system of scene.systems) {
-    executeSystemLifecycle(scene, system, scene.systemStates, scene.entityArchetypes, system.start);
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+    const [state, entities] = __internal__getSystemSceneData(system, scene);
+    system.__internal__start?.(state, entities);
   }
 
-  info(`started ${scene.label} scene`);
+  info(`started scene: ${scene.id}`);
 }
 
 /** Updates a scene's systems */
 export function __internal__updateScene(scene: Scene) {
-  for (const system of scene.systems) {
-    executeSystemLifecycle(
-      scene,
-      system,
-      scene.systemStates,
-      scene.entityArchetypes,
-      system.update,
-    );
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+    const [state, entities] = __internal__getSystemSceneData(system, scene);
+    system.__internal__update?.(state, entities);
   }
 }
 
 /** Renders a scene's systems */
 export function __internal__renderScene(scene: Scene) {
-  for (const system of scene.systems) {
-    executeSystemLifecycle(
-      scene,
-      system,
-      scene.systemStates,
-      scene.entityArchetypes,
-      system.render,
-    );
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+    const [state, entities] = __internal__getSystemSceneData(system, scene);
+    system.__internal__render?.(state, entities);
   }
 }
 
 /** Flushes a scene's systems at the end of a frame */
-export function __internal__flushScene(scene: Scene) {
-  for (const system of scene.systems) {
-    executeSystemLifecycle(scene, system, scene.systemStates, scene.entityArchetypes, system.flush);
+export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+    const [state, entities] = __internal__getSystemSceneData(system, scene);
+    system.__internal__flush?.(state, entities);
+  }
+
+  if (hmrAvailable) {
+    const newSceneSchema = __internal_sceneRegistry[scene.id];
+
+    if (newSceneSchema) {
+      const currentSystems = Object.values(scene.systems);
+      const newSystems = Object.values(newSceneSchema.systems);
+
+      for (const currentSystem of currentSystems) {
+        if (newSystems.every((sys) => sys.__id !== currentSystem.__id)) {
+          info(`removing system: ${currentSystem.__id} from scene: ${scene.id}`);
+
+          const [state, entities] = __internal__getSystemSceneData(currentSystem, scene);
+          currentSystem.__internal__dispose?.(state, entities);
+          delete scene.systemStates[currentSystem.__id];
+          delete scene.systems[currentSystem.__id];
+        }
+      }
+
+      for (const newSystem of newSystems) {
+        if (currentSystems.every((sys) => sys.__id !== newSystem.__id)) {
+          info(`adding system: ${newSystem.__id} to scene: ${scene.id}`);
+
+          scene.systems[newSystem.__id] = newSystem;
+          scene.systemStates[newSystem.__id] = newSystem.__internal__createState?.() ?? {};
+          __internal__updateSceneArchetypeEntities(scene);
+
+          const [state, entities] = __internal__getSystemSceneData(newSystem, scene);
+          newSystem.__internal__start?.(state, entities);
+        }
+      }
+
+      for (const currentSystem of currentSystems) {
+        for (const newSystem of newSystems) {
+          if (
+            currentSystem.__id === newSystem.__id &&
+            currentSystem.__version !== newSystem.__version
+          ) {
+            info(`updating system: ${newSystem.__id} in scene: ${scene.id}`);
+
+            const currentState = scene.systemStates[currentSystem.__id];
+            const newState = newSystem.__internal__createState?.() ?? {};
+            const mergedState = { ...newState, ...currentState };
+
+            scene.systems[newSystem.__id] = newSystem;
+            scene.systemStates[newSystem.__id] = mergedState;
+            __internal__updateSceneArchetypeEntities(scene);
+          }
+        }
+      }
+    }
   }
 }
 
 /** Disposes of a scene's systems */
 export function __internal__disposeScene(scene: Scene) {
-  info(`disposing ${scene.label} scene`);
+  info(`disposing scene: ${scene.id}`);
 
-  for (const system of scene.systems) {
-    executeSystemLifecycle(
-      scene,
-      system,
-      scene.systemStates,
-      scene.entityArchetypes,
-      system.dispose,
-    );
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+    const [state, entities] = __internal__getSystemSceneData(system, scene);
+    system.__internal__dispose?.(state, entities);
   }
 
-  info(`disposed ${scene.label} scene`);
+  info(`disposed scene: ${scene.id}`);
 }
 
-/** Returns a map of system id to states by calling `createState` on the system object */
-function createSystemStates(systems: System<unknown>[]) {
-  return systems.reduce(
-    (states, sys) => (sys.createState ? { ...states, [sys.id]: sys.createState() } : states),
-    {} as Scene["systemStates"],
-  );
-}
+/** Updates the archetype-to-entities map of a scene */
+function __internal__updateSceneArchetypeEntities(scene: Scene) {
+  scene.archetypeEntities = Object.values(scene.systems).reduce(
+    (map, system) => {
+      const componentArchetype = __internal__getSystemComponentArchetype(system);
+      if (map[componentArchetype]) return map;
 
-/** Returns a map of component archetypes to entity sub lists */
-function createEntityArchetypes(entities: Entity[], systems: System<unknown>[]) {
-  return systems.reduce(
-    (archetypes, system) => {
-      const key = system.componentIds?.join(":") ?? "";
-
-      const matchingEntities = entities.filter((entity) => {
-        return system.componentIds && system.componentIds.length > 0
-          ? system.componentIds.every((componentId) => componentId in entity.components)
+      const systemComponentIds = system.componentFactories?.map((factory) => factory.__id);
+      const matchingEntities = scene.entities.filter((entity) => {
+        return systemComponentIds && systemComponentIds.length > 0
+          ? systemComponentIds.every((componentId) => componentId in entity.components)
           : true;
       });
 
-      return { ...archetypes, [key]: [...matchingEntities] };
+      return { ...map, [componentArchetype]: matchingEntities };
     },
-    {} as Scene["entityArchetypes"],
+    {} as Scene["archetypeEntities"],
   );
 }
 
-/** Executes a system lifecycle function */
-function executeSystemLifecycle<S>(
-  scene: Scene,
-  system: System<S>,
-  systemStates: Record<string, S>,
-  entityArchetypes: Record<string, Entity[]>,
-  lifecycleFn?: SystemLifecycleFn<unknown>,
-) {
-  if (!lifecycleFn) return;
+/** Returns the system's state and entities from the given scene */
+function __internal__getSystemSceneData(system: System<object>, scene: Scene) {
+  const state = scene.systemStates[system.__id];
+  const archetypeKey = __internal__getSystemComponentArchetype(system);
+  const entities = scene.archetypeEntities[archetypeKey];
 
-  const state = systemStates[system.id];
-  const archetypeKey = system.componentIds?.join(":") ?? "";
-  const entities = entityArchetypes[archetypeKey];
-
-  lifecycleFn(scene, state, entities);
+  return [state, entities] as const;
 }

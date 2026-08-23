@@ -177,13 +177,13 @@ export function __internal__resetInputState() {
 }
 
 /** Updates an input state depending on whether its corresponding key/button is being pressed */
-function updateInputState(state: InputState, inputPressed: boolean) {
+function __internal__updateInputState(state: InputState, inputPressed: boolean) {
   state.down = !state.hold && inputPressed;
   state.up = state.hold && !inputPressed;
   state.hold = inputPressed;
 }
 
-function handleKeyEvent(e: KeyboardEvent) {
+function __internal__handleKeyEvent(e: KeyboardEvent) {
   if (frozen) return;
 
   const key = e.key.toUpperCase();
@@ -194,15 +194,15 @@ function handleKeyEvent(e: KeyboardEvent) {
 
   switch (e.type) {
     case "keydown":
-      updateInputState(keyStates[key], true);
+      __internal__updateInputState(keyStates[key], true);
       break;
     case "keyup":
-      updateInputState(keyStates[key], false);
+      __internal__updateInputState(keyStates[key], false);
       break;
   }
 }
 
-function handleMouseEvent(e: MouseEvent) {
+function __internal__handleMouseEvent(e: MouseEvent) {
   if (frozen) return;
 
   const button = e.button;
@@ -213,26 +213,26 @@ function handleMouseEvent(e: MouseEvent) {
 
   switch (e.type) {
     case "mousedown":
-      updateInputState(buttonStates[button], true);
+      __internal__updateInputState(buttonStates[button], true);
       break;
     case "mouseup":
-      updateInputState(buttonStates[button], false);
+      __internal__updateInputState(buttonStates[button], false);
       break;
   }
 }
 
-function resetInputEventHandlers() {
-  window.removeEventListener("keydown", handleKeyEvent, true);
-  window.removeEventListener("keyup", handleKeyEvent, true);
-  window.removeEventListener("mousedown", handleMouseEvent, true);
-  window.removeEventListener("mouseup", handleMouseEvent, true);
+function __internal__resetInputEventHandlers() {
+  window.removeEventListener("keydown", __internal__handleKeyEvent, true);
+  window.removeEventListener("keyup", __internal__handleKeyEvent, true);
+  window.removeEventListener("mousedown", __internal__handleMouseEvent, true);
+  window.removeEventListener("mouseup", __internal__handleMouseEvent, true);
 
-  window.addEventListener("keydown", handleKeyEvent, true);
-  window.addEventListener("keyup", handleKeyEvent, true);
-  window.addEventListener("mousedown", handleMouseEvent, true);
-  window.addEventListener("mouseup", handleMouseEvent, true);
+  window.addEventListener("keydown", __internal__handleKeyEvent, true);
+  window.addEventListener("keyup", __internal__handleKeyEvent, true);
+  window.addEventListener("mousedown", __internal__handleMouseEvent, true);
+  window.addEventListener("mouseup", __internal__handleMouseEvent, true);
 
   info("registered input event handlers");
 }
 
-resetInputEventHandlers();
+__internal__resetInputEventHandlers();
