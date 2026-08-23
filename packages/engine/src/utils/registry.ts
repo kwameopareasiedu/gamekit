@@ -6,12 +6,12 @@ export class Registry<T> {
     this.values = {};
   }
 
-  /** Registers a component factory method */
-  public register(id: string, factory: T) {
-    this.values[id] = factory as never;
+  /** Registers a unique value */
+  public register(id: string, value: T) {
+    this.values[id] = value as never;
   }
 
-  /** Returns a component factory method matching the given component id */
+  /** Returns a value matching the given id */
   public get(id: string) {
     return this.values[id] as T;
   }

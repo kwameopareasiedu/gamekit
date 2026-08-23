@@ -34,7 +34,7 @@ export interface System<S> extends HmrAware {
 }
 
 /** Registry to track system objects. Used during HMR */
-export const __internal__componentFactoryRegistry = new Registry<System<unknown>>();
+export const __internal__systemRegistry = new Registry<System<unknown>>();
 
 /** Creates and returns a system */
 export function createSystem<S = unknown>(config: Omit<System<S>, keyof HmrAware>) {
@@ -46,6 +46,6 @@ export function createSystem<S = unknown>(config: Omit<System<S>, keyof HmrAware
     __version: Date.now(),
   };
 
-  __internal__componentFactoryRegistry.register(config.id, system as never);
+  __internal__systemRegistry.register(config.id, system as never);
   return system;
 }
