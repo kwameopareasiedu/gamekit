@@ -7,22 +7,18 @@ export const EPSILON = 1e-6;
 /** Type-helper function for defining the GameKit config object */
 export function defineConfig(config: GameKitConfig) {
   return config;
-
 }
 /** Logs a message to the browser console */
 export function info(...data: unknown[]) {
   console.log("gamekit:", ...data);
-
 }
 /** Logs a warning message to the browser console */
 export function warn(...data: unknown[]) {
   console.warn("gamekit:", ...data);
-
 }
 /** Logs an error message to the browser console */
 export function error(...data: unknown[]) {
   console.error("gamekit:", ...data);
-
 }
 /** Returns `true` if the given value is less than the engine's epsilon, else `false` */
 export function isPracticallyZero(value: number) {

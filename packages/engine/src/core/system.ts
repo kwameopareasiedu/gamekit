@@ -1,10 +1,13 @@
 import { Scene } from "@/core/scene";
 import { Entity } from "@/core/entity";
+import { Registry } from "@/utils/registry";
+import { HmrAware } from "@/utils/types";
 
 export type SystemLifecycleFn<S> = (scene: Scene, state: S, entities: Array<Entity>) => void;
 
 /** Systems are processors for component data. Systems are essentially behaviour functions */
-export interface System<S> {
+export interface System<S> extends HmrAware {
+  readonly __type: "system";
   /** Unique id of this system */
   readonly id: string;
   /** Priority index, determining order of execution. Lower means higher priority */
@@ -30,7 +33,19 @@ export interface System<S> {
   readonly dispose?: SystemLifecycleFn<S>;
 }
 
+/** Registry to track system objects. Used during HMR */
+export const __internal__componentFactoryRegistry = new Registry<System<unknown>>();
+
 /** Creates and returns a system */
-export function defineSystem<S = unknown>(config: System<S>) {
-  return { ...config, priority: config.priority ?? 0 };
+export function createSystem<S = unknown>(config: Omit<System<S>, keyof HmrAware>) {
+  const system: System<S> = {
+    ...config,
+    priority: config.priority ?? 0,
+    __id: config.id,
+    __type: "system",
+    __version: Date.now(),
+  };
+
+  __internal__componentFactoryRegistry.register(config.id, system as never);
+  return system;
 }

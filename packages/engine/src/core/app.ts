@@ -1,10 +1,14 @@
-import { Scene } from "@/core/scene";
+import {
+  __internal__disposeScene,
+  __internal__flushScene,
+  __internal__renderScene,
+  __internal__startScene,
+  __internal__updateScene,
+  Scene,
+} from "@/core/scene";
 import { FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
-import { Timeout } from "@/utils/timeout";
-import { __freezeInputState, __resetInputState } from "@/core/input";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
+import { __internal__createTimeout, __internal__updateTimeout, Timeout } from "@/utils/timeout";
+import { __internal__freezeInputState, __internal__resetInputState } from "@/core/input";
 
 let appIsRunning = false;
 let lastFrameTime: number = 0;
@@ -15,19 +19,20 @@ let newTimeouts: Timeout[] = [];
 let timeouts: Timeout[] = [];
 
 /** Initializes GameKit and starts the fixed-step game loop */
-export function init(args?: { initialScene?: Scene }) {
+export function init(args: { initialScene: Scene }) {
   if (appIsRunning) {
     warn("already initialized, skipping...");
     return;
   }
 
-  stagedScene = args?.initialScene ?? null;
+  info("created application");
+
+  currentScene = args.initialScene;
   appIsRunning = true;
 
-  info("created application");
-  currentScene?.__start();
-
+  __internal__startScene(currentScene);
   requestAnimationFrame(processFrame);
+
   info("application started");
 }
 
@@ -52,15 +57,17 @@ export function scheduleTask(timeoutMs: number, task: () => void): void;
 
 export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () => void) {
   if (typeof taskOrTimeoutMs === "function") {
-    newTimeouts.push(new Timeout(0, taskOrTimeoutMs));
+    newTimeouts.push(__internal__createTimeout(0, taskOrTimeoutMs));
   } else {
     if (!task) throw "cannot schedule an undefined task";
-    newTimeouts.push(new Timeout(taskOrTimeoutMs, task));
+    newTimeouts.push(__internal__createTimeout(taskOrTimeoutMs, task));
   }
 }
 
 /** Engine-level handler for Vite HMR to be called in import.meta.hot.accept */
-export function handleHmr(modules: Array<ModuleNamespace | undefined>) {}
+export async function handleHmr() {
+  info("HMR Detected");
+}
 
 /** Processes a frame in the game loop */
 function processFrame() {
@@ -73,19 +80,21 @@ function processFrame() {
     while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
       frameTimeAcc -= FRAME_INTERVAL_MS;
 
-      __freezeInputState();
+      __internal__freezeInputState();
 
       for (const timeout of timeouts) {
-        timeout.__update();
+        __internal__updateTimeout(timeout);
       }
 
-      currentScene?.__update();
+      if (currentScene) {
+        __internal__updateScene(currentScene);
+      }
 
       timeouts = timeouts.filter((timeout) => {
         return !timeout.completed;
       });
 
-      __resetInputState();
+      __internal__resetInputState();
     }
 
     // To prevent concurrent modification bugs, we add new timeouts generated during this
@@ -93,14 +102,19 @@ function processFrame() {
     timeouts = [...timeouts, ...newTimeouts];
     newTimeouts = [];
 
-    currentScene?.__render();
-    currentScene?.__flush();
+    if (currentScene) {
+      __internal__renderScene(currentScene);
+      __internal__flushScene(currentScene);
+    }
 
     if (stagedScene) {
-      currentScene?.__dispose();
+      if (currentScene) {
+        __internal__disposeScene(currentScene);
+      }
 
       currentScene = stagedScene;
-      currentScene.__start();
+
+      __internal__startScene(currentScene);
 
       stagedScene = null;
     }

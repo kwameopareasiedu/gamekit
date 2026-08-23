@@ -12,7 +12,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "shared/*": ["../shared/*"]
-    }
+    },
+    "types": ["./global"]
   },
   "include": ["./src", "../shared"]
 }

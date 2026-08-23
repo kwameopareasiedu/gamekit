@@ -1,53 +1,34 @@
-import { error, info } from "@/utils/helpers";
+import { info } from "@/utils/helpers";
+import { Registry } from "@/utils/registry";
+import { HmrAware } from "@/utils/types";
+import { isEqual } from "lodash";
 
 /** Components are plain objects of properties for some behaviour with the `__id` field */
-export type Component<C extends object> = C & { readonly __id: string };
+export type Component<C extends object> = C & HmrAware;
 
 /** Represents a component factory function */
-export type ComponentFactory<A, R extends object> = (init: A) => R;
+export type ComponentFactory<A, R extends object> = ((init: A) => R) & HmrAware;
 
-/** Store for component creation functions for adding components to entities during HMR */
-export class ComponentFactoryRegistry {
-  public static readonly instance = new ComponentFactoryRegistry();
-  private readonly factories: Record<string, ComponentFactory<unknown, object>>;
-
-  private constructor() {
-    this.factories = {};
-  }
-
-  /** Registers a component factory method */
-  register<A, R extends object>(componentId: string, factory: ComponentFactory<A, R>) {
-    this.factories[componentId] = factory as never;
-  }
-
-  /** Returns a component factory method matching the given component id */
-  get<C extends object>(componentId: string) {
-    return this.factories[componentId] as ComponentFactory<unknown, C>;
-  }
-}
+/** Registry to track component factory functions. Used during HMR */
+export const __internal__componentFactoryRegistry = new Registry<
+  ComponentFactory<unknown, object>
+>();
 
 /** Registers a component factory function which is used to create component instances */
-export function defineComponentFactory<A, C extends object>(
-  id: string,
-  factory: ComponentFactory<A, C>,
-) {
-  const wrappedFactory = Object.assign(
-    (...[init]: A extends void ? [] : [init: A]) => {
-      const data = factory(init as never);
+export function createComponentFactory<A, C extends object>(type: string, factory: (init: A) => C) {
+  const hmrProps: HmrAware = { __id: type, __type: "component", __version: Date.now() };
 
-      for (const [key, val] of Object.entries(data)) {
-        if (!isSerializable(val)) {
-          throw `"${id}" component: invalid value: ${key}`;
-        }
-      }
+  const wrappedFactory = Object.assign((...[init]: A extends void ? [] : [A]) => {
+    const data = factory(init as never);
 
-      return { ...data, __id: id };
-    },
-    { __id: id },
-  );
+    if (!isEqual(data, JSON.parse(JSON.stringify(data))))
+      throw `"${type}" component data must be serializable`;
 
-  ComponentFactoryRegistry.instance.register(id, wrappedFactory as never);
-  info(`registered "${id}" component`);
+    return { ...data, ...hmrProps };
+  }, hmrProps);
+
+  __internal__componentFactoryRegistry.register(type, wrappedFactory as never);
+  info(`registered "${type}" component`);
   return wrappedFactory;
 }
 
@@ -55,34 +36,17 @@ export function defineComponentFactory<A, C extends object>(
  * A component which adds identifying information to an entity. Instantiation requires an `id`
  * string and optional `description`, `tags` and `categories` fields
  */
-export const metadata = defineComponentFactory(
-  "__gamekit_metadata",
+export const metadata = createComponentFactory(
+  "__internal__metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
 );
 
-/** A component which adds a (x,y) position data and (r) rotation data to an entity */
-export const transform = defineComponentFactory(
-  "__gamekit_transform",
+/** A component which adds a position (x,y) and rotation (r) data to an entity */
+export const transform = createComponentFactory(
+  "__internal__transform",
   (data?: { x?: number; y?: number; r?: number }) => ({
     x: data?.x ?? 0,
     y: data?.y ?? 0,
     r: data?.r ?? 0,
   }),
 );
-
-function isSerializable(value: unknown) {
-  if (value === undefined || typeof value === "function" || typeof value === "symbol") {
-    return false;
-  }
-
-  try {
-    const serialized = JSON.stringify(value);
-    if (serialized === undefined) return false;
-
-    JSON.parse(serialized);
-    return true;
-  } catch (err) {
-    error(err);
-    return false;
-  }
-}

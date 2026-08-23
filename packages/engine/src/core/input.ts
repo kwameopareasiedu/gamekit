@@ -156,13 +156,13 @@ export function buttonReleased(button: number) {
   return buttonStates[button]?.up;
 }
 
-// **INTERNAL CALL**: Prevents window input events from affecting the current input state
-export function __freezeInputState() {
+/** Prevents window input events from affecting the current input state*/
+export function __internal__freezeInputState() {
   frozen = true;
 }
 
-// **INTERNAL CALL**: Resets all input states
-export function __resetInputState() {
+/** Resets all input states*/
+export function __internal__resetInputState() {
   for (const key in keyStates) {
     const state = keyStates[key];
     state.down = state.up = false;
