@@ -152,12 +152,15 @@ async function createRuntime(rootDir: string) {
       window.addEventListener("load", handleCanvasResize);
       handleCanvasResize();
       
-      if (typeof launch !== "function") {
+      const mod = await import("./_hmr")
+
+      if (typeof mod.launch !== "function") {
         throw "main.ts: no default function export";
       }
       
       await launch();
-      `,
+
+      export {};`,
     },
 
     "_hmr.ts": {
