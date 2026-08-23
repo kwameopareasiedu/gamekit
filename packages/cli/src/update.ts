@@ -23,8 +23,6 @@ export async function update(
     updates.push({ type: "update-config" });
   if (projectInfo.publicDirMTimeMs !== prevProjectInfo?.publicDirMTimeMs)
     updates.push({ type: "update-public-dir" });
-  if (JSON.stringify(projectInfo.moduleGraph) !== JSON.stringify(prevProjectInfo?.moduleGraph))
-    updates.push({ type: "update-hmr-config" });
 
   for (const update of updates) {
     switch (update.type) {
@@ -42,9 +40,6 @@ export async function update(
         break;
       case "update-public-dir":
         updatePublicDir(rootDir);
-        break;
-      case "update-hmr-config":
-        await updateHmrConfig(rootDir, projectInfo.moduleGraph);
         break;
     }
   }
@@ -155,6 +150,7 @@ async function createRuntime(rootDir: string) {
       
       window.addEventListener("resize", handleCanvasResize);
       window.addEventListener("load", handleCanvasResize);
+      handleCanvasResize();
       
       if (typeof launch !== "function") {
         throw "main.ts: no default function export";
@@ -166,11 +162,22 @@ async function createRuntime(rootDir: string) {
 
     "_hmr.ts": {
       content: `
-      import { handleHmr } from "gamekit-engine/core/app";
+      import { __internal__handleHmr } from "gamekit-engine/core/app";
       import launch from "@/main";
       
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
+
       if (import.meta.hot) {
-        import.meta.hot.accept([], handleHmr);
+        import.meta.hot.accept(
+          "../../src/main.ts",
+          (mod: ModuleNamespace | undefined) => {
+            if (mod && "default" in mod) {
+              mod.default();
+              __internal__handleHmr();
+            }
+          }
+        );
       }
       
       export { launch };
@@ -251,27 +258,4 @@ function updateHtml(rootDir: string) {
 function updatePublicDir(rootDir: string) {
   const { publicDir, runtimePublicDir } = getProjectPaths(rootDir);
   fs.copySync(publicDir, runtimePublicDir);
-}
-
-async function updateHmrConfig(rootDir: string, moduleGraph: string[]) {
-  const fileTree: FileTree = {
-    "_hmr.ts": {
-      content: `
-      import { handleHmr } from "gamekit-engine/core/app";
-      import launch from "@/main";
-      
-      if (import.meta.hot) {
-        import.meta.hot.accept(
-          [${moduleGraph.map((path) => `"${path}"`).join(",")}],
-          handleHmr
-        );
-      }
-      
-      export { launch };
-      `,
-    },
-  };
-
-  const { runtimeDir } = getProjectPaths(rootDir);
-  await writeFileTree(runtimeDir, fileTree);
 }

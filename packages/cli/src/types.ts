@@ -6,9 +6,8 @@ export type FileTree = { [path: string]: FileNode };
 export interface ProjectInfo {
   env: string;
   html: string;
-  config: GameKitConfig
-  publicDirMTimeMs: number,
-  moduleGraph: string[]
+  config: GameKitConfig;
+  publicDirMTimeMs: number;
 }
 
 export type ProjectUpdate =
@@ -16,5 +15,4 @@ export type ProjectUpdate =
   | { type: "update-config" }
   | { type: "update-env" }
   | { type: "update-html" }
-  | { type: "update-public-dir" }
-  | { type: "update-hmr-config" };
+  | { type: "update-public-dir" };
