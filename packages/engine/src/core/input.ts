@@ -221,18 +221,14 @@ function __internal__handleMouseEvent(e: MouseEvent) {
   }
 }
 
-function __internal__resetInputEventHandlers() {
-  window.removeEventListener("keydown", __internal__handleKeyEvent, true);
-  window.removeEventListener("keyup", __internal__handleKeyEvent, true);
-  window.removeEventListener("mousedown", __internal__handleMouseEvent, true);
-  window.removeEventListener("mouseup", __internal__handleMouseEvent, true);
+window.removeEventListener("keydown", __internal__handleKeyEvent, true);
+window.removeEventListener("keyup", __internal__handleKeyEvent, true);
+window.removeEventListener("mousedown", __internal__handleMouseEvent, true);
+window.removeEventListener("mouseup", __internal__handleMouseEvent, true);
 
-  window.addEventListener("keydown", __internal__handleKeyEvent, true);
-  window.addEventListener("keyup", __internal__handleKeyEvent, true);
-  window.addEventListener("mousedown", __internal__handleMouseEvent, true);
-  window.addEventListener("mouseup", __internal__handleMouseEvent, true);
+window.addEventListener("keydown", __internal__handleKeyEvent, true);
+window.addEventListener("keyup", __internal__handleKeyEvent, true);
+window.addEventListener("mousedown", __internal__handleMouseEvent, true);
+window.addEventListener("mouseup", __internal__handleMouseEvent, true);
 
-  info("registered input event handlers");
-}
-
-__internal__resetInputEventHandlers();
+info("registered input event handlers");
