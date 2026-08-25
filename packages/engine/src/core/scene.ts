@@ -3,6 +3,7 @@ import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { info } from "@/utils/helpers";
 import { __internal__updateTimeout, Timeout } from "@/utils/timeout";
+import { __internal__applyDrawCalls } from "@/rendering/renderer";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -16,7 +17,7 @@ export interface Scene {
 }
 
 /** Registry to track scene objects. Used during HMR reconciliation */
-export const __internal_sceneRegistry: Record<string, Scene> = {};
+export const __internal__sceneRegistry: Record<string, Scene> = {};
 
 /** Creates and returns a scene */
 export function createScene(id: string, entities: Entity[], systems: System<object>[]) {
@@ -48,7 +49,7 @@ export function createScene(id: string, entities: Entity[], systems: System<obje
 
   __internal__updateSceneArchetypeEntities(scene);
 
-  __internal_sceneRegistry[id] = scene;
+  __internal__sceneRegistry[id] = scene;
 
   return scene;
 }
@@ -112,6 +113,8 @@ export function __internal__renderScene(scene: Scene) {
     const [state, entities] = __internal__getSystemSceneData(system, scene);
     system.__internal__render?.(state, entities);
   }
+
+  __internal__applyDrawCalls();
 }
 
 /** Flushes a scene's systems at the end of a frame */
@@ -128,7 +131,7 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
   scene.newTimeouts = [];
 
   if (hmrAvailable) {
-    const newSceneSchema = __internal_sceneRegistry[scene.id];
+    const newSceneSchema = __internal__sceneRegistry[scene.id];
 
     if (newSceneSchema) {
       const currentSystems = Object.values(scene.systems);
@@ -176,6 +179,8 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
           }
         }
       }
+
+      // TODO: Process HMR for entities and components
     }
   }
 }
