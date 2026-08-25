@@ -235,5 +235,11 @@ function generateNewProjectFileTree(args: {
       </svg>`,
       extension: "html",
     },
+
+    "src/assets/ignore": {
+      content: "",
+      extension: null,
+      temp: true,
+    },
   };
 }

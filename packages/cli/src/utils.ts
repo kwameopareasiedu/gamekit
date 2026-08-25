@@ -79,6 +79,8 @@ export async function writeFileTree(rootDir: string, tree: FileTree) {
 
     fs.ensureFileSync(absPath);
     fs.writeFileSync(absPath, Buffer.from(formattedContent, "utf-8"));
+
+    if (output.temp) fs.rmSync(absPath);
   }
 }
 
