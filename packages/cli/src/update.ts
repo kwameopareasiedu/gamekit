@@ -142,12 +142,11 @@ async function createRuntime(rootDir: string) {
       root.appendChild(uiRoot);
       
       function handleCanvasResize() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        canvas.width = Math.floor(window.innerWidth);
+        canvas.height = Math.floor(window.innerHeight);
       }
       
       window.addEventListener("resize", handleCanvasResize);
-      window.addEventListener("load", handleCanvasResize);
       handleCanvasResize();
       
       const mod = await import("./_hmr")
@@ -193,14 +192,17 @@ async function createRuntime(rootDir: string) {
       html {
         width: 100vw;
         height: 100vh;
-        
-        #__root{
+
+        #__root {
           position: relative;
-          
+          width: 100vw;
+          height: 100vh;
+          overflow: hidden;
+
           #__ui-root {
             position: absolute;
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             top: 0;
             left: 0;
             z-index: 10;
