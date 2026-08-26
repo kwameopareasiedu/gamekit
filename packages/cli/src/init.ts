@@ -204,19 +204,60 @@ function generateNewProjectFileTree(args: {
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>${args.projectName}</title>
         </head>
+
         <body>
-          <div id="__root"></div>
+          <canvas id="__canvas" class="fixed top-0 left-0 w-screen h-screen z-10"></canvas>
+          <div id="__ui" class="fixed top-0 left-0 w-screen h-screen z-20"></div>
+          <div id="__loader" class="fixed top-0 left-0 w-screen h-screen z-30 flex flex-col items-center justify-center gap-2 bg-black">
+            <div class="size-16">
+              <img src="/favicon.svg" class="size-full object-contain" alt="Gamekit">
+            </div>
+    
+            <div class="size-8">
+              <img src="/loader.svg" class="size-full object-contain" alt="Loader">
+            </div>
+          </div>
+
           <script type="module" src="_start.ts"></script>
         </body>
       </html>`,
     },
 
+    "src/assets/manifest.ts": {
+      content: `
+      export default import.meta.glob("@/assets/**/*.*", { 
+        import: "default",
+        query: "?url",
+        eager: true
+      });`
+    },
+
     "src/main.ts": {
       content: `
       import { init } from "gamekit-engine/core/app";
+      import { createScene } from "gamekit-engine/core/scene";
+      import { createSystem } from "gamekit-engine/core/system";
+      import { KEY_SPACE, keyDown, keyHeld, keyReleased } from "gamekit-engine/core/input";
+      import { info } from "gamekit-engine/utils/helpers";
       
       export default function() {
-        init();
+        init({
+          initialScene: createScene({
+            id: "first-scene",
+            entities: [],
+            systems: [
+              createSystem({
+                id: "first-system",
+                update: () => {
+                  // Detects if the spacebar has been pressed, held and released
+                  if (keyDown(KEY_SPACE)) info("Spacebar down");
+                  if (keyHeld(KEY_SPACE)) info("Spacebar held");
+                  if (keyReleased(KEY_SPACE)) info("Spacebar released");
+                }
+              })
+            ]
+          })
+        });
       }`,
     },
 
@@ -236,10 +277,9 @@ function generateNewProjectFileTree(args: {
       extension: "html",
     },
 
-    "src/assets/ignore": {
-      content: "",
-      extension: null,
-      temp: true,
+    "src/public/loader.svg": {
+      content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><g fill="#FF156D" stroke="#FF156D" stroke-width="15"><circle r="15" cx="50" cy="150"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;0 -100" keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle><circle r="15" cx="50" cy="50"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;100 0" keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle><circle r="15" cx="150" cy="50"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;0 100 " keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle><circle r="15" cx="150" cy="150"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;-100 0" keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle></g></svg>`,
+      extension: "html",
     },
   };
 }

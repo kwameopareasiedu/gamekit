@@ -51,7 +51,7 @@ export function getPrettierConfig(args: { filePath: string }): Options {
     filepath: args.filePath,
     tabWidth: 2,
     useTabs: false,
-    printWidth: 80,
+    printWidth: 100,
     singleQuote: false,
     jsxSingleQuote: false,
     trailingComma: "all",

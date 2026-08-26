@@ -89,7 +89,8 @@ async function createRuntime(rootDir: string) {
           "rootDir": "../../",
           "paths": {
             "@/*": ["../../src/*"]
-          }
+          },
+          "types": ["vite/client"]
         },
         "include": ["src", "../../src"]
       }`,
@@ -124,8 +125,8 @@ async function createRuntime(rootDir: string) {
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>GameKit Project</title>
         </head>
+
         <body>
-          <div id="__root"></div>
           <script type="module" src="_start.ts"></script>
         </body>
       </html>`,
@@ -133,38 +134,10 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
-      const root = document.getElementById("__root")!;
-      const canvas = document.createElement("canvas");
-      const uiRoot = document.createElement("div");
-      uiRoot.id = "__ui-root";
-      
-      root.appendChild(canvas);
-      root.appendChild(uiRoot);
-      
-      function handleCanvasResize() {
-        canvas.width = Math.floor(window.innerWidth);
-        canvas.height = Math.floor(window.innerHeight);
-      }
-      
-      window.addEventListener("resize", handleCanvasResize);
-      handleCanvasResize();
-      
-      const mod = await import("./_hmr")
-
-      if (typeof mod.launch !== "function") {
-        throw "main.ts: no default function export";
-      }
-      
-      await mod.launch();
-
-      export {};`,
-    },
-
-    "_hmr.ts": {
-      content: `
       import { __internal__handleHmr } from "gamekit-engine/core/app";
-      import launch from "@/main";
-      
+      import { __internal__loadAssetUrls } from "gamekit-engine/core/assets";
+      import assetUrls from "@/assets/manifest";
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
 
@@ -180,35 +153,21 @@ async function createRuntime(rootDir: string) {
         );
       }
       
-      export { launch };
-      `,
+      await __internal__loadAssetUrls(assetUrls);
+      
+      const { default: launch } = await import("@/main"); 
+
+      if (typeof launch !== "function") {
+        throw "main.ts: no default function export";
+      }
+      
+      await launch();`,
     },
 
     "_start.css": {
       content: `
       @import "tailwindcss";
-      @import "../../src/main.css";
-      
-      html {
-        width: 100vw;
-        height: 100vh;
-
-        #__root {
-          position: relative;
-          width: 100vw;
-          height: 100vh;
-          overflow: hidden;
-
-          #__ui-root {
-            position: absolute;
-            width: 100vw;
-            height: 100vh;
-            top: 0;
-            left: 0;
-            z-index: 10;
-          }
-        }
-      }`,
+      @import "../../src/main.css";`,
     },
   };
 
