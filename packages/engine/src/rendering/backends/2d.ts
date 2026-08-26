@@ -59,6 +59,16 @@ export const __internal__2dBackend: Backend = {
   __internal__drawLineV(x, y1, y2, attrs) {
     this.__internal__drawLine(x, y1, x, y2, attrs);
   },
+  __internal__drawImage(image, x, y) {
+    __internal__saveAndResetContext();
+
+    const c = __internal__ensureContext();
+
+    c.drawImage(image, x, y);
+
+    __internal__restoreContext();
+
+  }
 };
 
 function __internal__ensureContext() {

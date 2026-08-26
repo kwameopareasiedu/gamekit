@@ -6,7 +6,8 @@ export type DrawCall =
   | { type: "clear-screen"; args: Parameters<Backend["__internal__clearScreen"]> }
   | { type: "draw-line"; args: Parameters<Backend["__internal__drawLine"]> }
   | { type: "draw-line-h"; args: Parameters<Backend["__internal__drawLineH"]> }
-  | { type: "draw-line-v"; args: Parameters<Backend["__internal__drawLineV"]> };
+  | { type: "draw-line-v"; args: Parameters<Backend["__internal__drawLineV"]> }
+  | { type: "draw-image"; args: Parameters<Backend["__internal__drawImage"]> };
 
 const MAX_LAYERS = 64;
 
@@ -47,6 +48,11 @@ export function drawLineV(...args: Parameters<Backend["__internal__drawLineV"]>)
   drawCalls[selectedLayer].push({ type: "draw-line-v", args });
 }
 
+/** Draws a vertical line from `(x, y1)` to `(x, y2)` */
+export function drawImage(...args: Parameters<Backend["__internal__drawImage"]>) {
+  drawCalls[selectedLayer].push({ type: "draw-image", args });
+}
+
 /** Applies all draw calls to the window */
 export function __internal__applyDrawCalls() {
   for (const layer of drawCalls) {
@@ -63,6 +69,9 @@ export function __internal__applyDrawCalls() {
           break;
         case "draw-line-v":
           backend.__internal__drawLineV(...call.args);
+          break;
+        case "draw-image":
+          backend.__internal__drawImage(...call.args);
           break;
       }
     }

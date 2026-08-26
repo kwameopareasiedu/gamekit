@@ -15,16 +15,13 @@ import {
 } from "@/core/input";
 import { __internal__initRenderer } from "@/rendering/renderer";
 
-const loader = document.getElementById("__loader")!;
 let appIsRunning = false;
-let lastFrameTime = 0;
-let frameTimeAcc = 0;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
 
 /** Initializes GameKit and starts the fixed-step game loop */
-export function init(args: { initialScene: Scene }) {
+export async function init(args: { initialScene: Scene }) {
   if (appIsRunning) {
     warn("already initialized, skipping...");
     return;
@@ -39,8 +36,7 @@ export function init(args: { initialScene: Scene }) {
   currentScene = args.initialScene;
   appIsRunning = true;
 
-  __internal__startScene(currentScene);
-  requestAnimationFrame(__internal__processFrame);
+  await __internal__beginGameLoop();
 
   info("application started");
 }
@@ -93,63 +89,86 @@ function __internal__initRoot() {
   window.addEventListener("resize", handleCanvasResize);
   handleCanvasResize();
 
-  //  loader.hidden = true;
-
   info("initialized html root");
 }
 
 /** Processes a frame in the game loop */
-function __internal__processFrame() {
+async function __internal__beginGameLoop() {
   try {
-    const currentFrameTime = performance.now();
-    const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
-    lastFrameTime = currentFrameTime;
-    frameTimeAcc += elapsedTime;
+    const nextFrame = () => {
+      return new Promise((resolve) => requestAnimationFrame(resolve));
+    };
 
-    while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
-      frameTimeAcc -= FRAME_INTERVAL_MS;
-
-      __internal__freezeInputState();
-
-      if (currentScene) {
-        __internal__updateScene(currentScene);
-      }
-
-      __internal__resetInputState();
-    }
+    let lastFrameTime = 0;
+    let frameTimeAcc = 0;
 
     if (currentScene) {
-      __internal__renderScene(currentScene);
-      __internal__flushScene(currentScene, hmrAvailable);
+      __internal__toggleLoader(true);
+
+      await __internal__startScene(currentScene);
+
+      __internal__toggleLoader(false);
     }
 
-    if (stagedScene) {
-      if (currentScene) {
-        __internal__disposeScene(currentScene);
+    while (appIsRunning) {
+      const currentFrameTime = performance.now();
+      const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
+      lastFrameTime = currentFrameTime;
+      frameTimeAcc += elapsedTime;
+
+      while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
+        frameTimeAcc -= FRAME_INTERVAL_MS;
+
+        __internal__freezeInputState();
+
+        if (currentScene) {
+          await __internal__updateScene(currentScene);
+        }
+
+        __internal__resetInputState();
       }
 
-      currentScene = stagedScene;
+      if (currentScene) {
+        await __internal__renderScene(currentScene);
+        await __internal__flushScene(currentScene, hmrAvailable);
+      }
 
-      __internal__startScene(currentScene);
+      if (stagedScene) {
+        __internal__toggleLoader(true);
 
-      stagedScene = null;
+        if (currentScene) {
+          await __internal__disposeScene(currentScene);
+        }
+
+        currentScene = stagedScene;
+
+        await __internal__startScene(currentScene);
+
+        stagedScene = null;
+
+        __internal__toggleLoader(false);
+      }
+
+      hmrAvailable = false;
+
+      await nextFrame();
     }
-
-    hmrAvailable = false;
   } catch (err) {
     error("uncaught exception", err);
     throw err;
   } finally {
-    if (appIsRunning) {
-      requestAnimationFrame(__internal__processFrame);
-    } else {
-      info("disposing application");
+    info("disposing application");
 
-      if (currentScene) {
-        __internal__disposeScene(currentScene);
-      }
-
-      info("application disposed");
+    if (currentScene) {
+      await __internal__disposeScene(currentScene);
     }
+
+    info("application disposed");
   }
+}
+
+/** Toggles the visibility of the loading div */
+function __internal__toggleLoader(visible: boolean) {
+  const loader = document.getElementById("__loader")!;
+  loader.hidden = !visible;
 }

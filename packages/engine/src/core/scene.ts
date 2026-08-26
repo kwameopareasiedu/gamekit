@@ -1,18 +1,20 @@
-import { __internal__getSystemComponentArchetype, System } from "@/core/system";
+import { __internal__getSystemComponentArchetype, BaseSystemState, System } from "@/core/system";
 import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { info } from "@/utils/helpers";
 import { __internal__updateTimeout, Timeout } from "@/utils/timeout";
 import { __internal__applyDrawCalls } from "@/rendering/renderer";
+import { fetchAsset } from "@/core/assets";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
   readonly id: string;
   readonly entities: Entity[];
-  readonly systems: Record<string, System<object>>;
-  readonly assets?: Record<string, string>;
-  systemStates: Record<string, object>;
+  readonly systems: Record<string, System<BaseSystemState>>;
+  readonly assetPaths?: string[];
+  readonly systemStates: Record<string, BaseSystemState>;
   archetypeEntities: Record<string, Entity[]>;
+  assets: Record<string, string>;
   newTimeouts: Timeout[];
   timeouts: Timeout[];
 }
@@ -24,10 +26,10 @@ export const __internal__sceneRegistry: Record<string, Scene> = {};
 export function createScene(args: {
   id: string;
   entities: Entity[];
-  systems: System<object>[];
-  assets?: Record<string, string>;
+  systems: System<BaseSystemState>[];
+  assetPaths?: string[];
 }) {
-  const uniqueSystems: Record<string, System<object>> = {};
+  const uniqueSystems: Record<string, System<BaseSystemState>> = {};
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
@@ -35,11 +37,9 @@ export function createScene(args: {
     } else uniqueSystems[system.__id] = system;
   }
 
+  // Initialize all system states to empty objects
   const systemStates = args.systems.reduce(
-    (states, system) => {
-      const state = system.__internal__createState?.() ?? {};
-      return { ...states, [system.__id]: state };
-    },
+    (states, system) => ({ ...states, [system.__id]: {} }),
     {} as Scene["systemStates"],
   );
 
@@ -48,10 +48,11 @@ export function createScene(args: {
     entities: args.entities,
     systems: uniqueSystems,
     systemStates: systemStates,
-    assets: args.assets,
+    assetPaths: args.assetPaths,
     archetypeEntities: {},
     newTimeouts: [],
     timeouts: [],
+    assets: {},
   };
 
   __internal__updateSceneArchetypeEntities(scene);
@@ -84,28 +85,44 @@ export function removeEntityFromScene(scene: Scene, entity: Entity) {
 }
 
 /** Initializes a scene's systems */
-export function __internal__startScene(scene: Scene) {
+export async function __internal__startScene(scene: Scene) {
   info(`starting scene: ${scene.id}`);
+
+  if (scene.assetPaths) {
+    await Promise.all(scene.assetPaths.map(fetchAsset));
+    info(`fetched assets for scene: ${scene.id}`);
+  }
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
-    const [state, entities] = __internal__getSystemSceneData(system, scene);
-    system.__internal__start?.(state, entities);
+
+    // Populate system state with initial data from createState
+    scene.systemStates[system.__id] = system.createState
+      ? ((await system.createState()) ?? {})
+      : {};
+
+    if (system.start) {
+      const [state, entities] = __internal__getSystemSceneData(system, scene);
+      await system.start(state, entities);
+    }
   }
 
   info(`started scene: ${scene.id}`);
 }
 
 /** Updates a scene's systems */
-export function __internal__updateScene(scene: Scene) {
+export async function __internal__updateScene(scene: Scene) {
   for (const timeout of scene.timeouts) {
     __internal__updateTimeout(timeout);
   }
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
-    const [state, entities] = __internal__getSystemSceneData(system, scene);
-    system.__internal__update?.(state, entities);
+
+    if (system.update) {
+      const [state, entities] = __internal__getSystemSceneData(system, scene);
+      await system.update(state, entities);
+    }
   }
 
   scene.timeouts = scene.timeouts.filter((timeout) => {
@@ -114,22 +131,28 @@ export function __internal__updateScene(scene: Scene) {
 }
 
 /** Renders a scene's systems */
-export function __internal__renderScene(scene: Scene) {
+export async function __internal__renderScene(scene: Scene) {
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
-    const [state, entities] = __internal__getSystemSceneData(system, scene);
-    system.__internal__render?.(state, entities);
+
+    if (system.render) {
+      const [state, entities] = __internal__getSystemSceneData(system, scene);
+      await system.render(state, entities);
+    }
   }
 
   __internal__applyDrawCalls();
 }
 
 /** Flushes a scene's systems at the end of a frame */
-export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
+export async function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
-    const [state, entities] = __internal__getSystemSceneData(system, scene);
-    system.__internal__flush?.(state, entities);
+
+    if (system.flush) {
+      const [state, entities] = __internal__getSystemSceneData(system, scene);
+      await system.flush(state, entities);
+    }
   }
 
   // To prevent concurrent modification errors, we add new timeouts
@@ -149,7 +172,7 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
           info(`removing system: ${currentSystem.__id} from scene: ${scene.id}`);
 
           const [state, entities] = __internal__getSystemSceneData(currentSystem, scene);
-          currentSystem.__internal__dispose?.(state, entities);
+          currentSystem.dispose?.(state, entities);
           delete scene.systemStates[currentSystem.__id];
           delete scene.systems[currentSystem.__id];
         }
@@ -160,11 +183,11 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
           info(`adding system: ${newSystem.__id} to scene: ${scene.id}`);
 
           scene.systems[newSystem.__id] = newSystem;
-          scene.systemStates[newSystem.__id] = newSystem.__internal__createState?.() ?? {};
+          scene.systemStates[newSystem.__id] = newSystem.createState?.() ?? {};
           __internal__updateSceneArchetypeEntities(scene);
 
           const [state, entities] = __internal__getSystemSceneData(newSystem, scene);
-          newSystem.__internal__start?.(state, entities);
+          newSystem.start?.(state, entities);
         }
       }
 
@@ -177,7 +200,7 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
             info(`updating system: ${newSystem.__id} in scene: ${scene.id}`);
 
             const currentState = scene.systemStates[currentSystem.__id];
-            const newState = newSystem.__internal__createState?.() ?? {};
+            const newState = newSystem.createState?.() ?? {};
             const mergedState = { ...newState, ...currentState };
 
             scene.systems[newSystem.__id] = newSystem;
@@ -193,13 +216,16 @@ export function __internal__flushScene(scene: Scene, hmrAvailable: boolean) {
 }
 
 /** Disposes of a scene's systems */
-export function __internal__disposeScene(scene: Scene) {
+export async function __internal__disposeScene(scene: Scene) {
   info(`disposing scene: ${scene.id}`);
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
-    const [state, entities] = __internal__getSystemSceneData(system, scene);
-    system.__internal__dispose?.(state, entities);
+
+    if (system.dispose) {
+      const [state, entities] = __internal__getSystemSceneData(system, scene);
+      await system.dispose(state, entities);
+    }
   }
 
   info(`disposed scene: ${scene.id}`);
@@ -226,7 +252,7 @@ function __internal__updateSceneArchetypeEntities(scene: Scene) {
 }
 
 /** Returns the system's state and entities from the given scene */
-function __internal__getSystemSceneData(system: System<object>, scene: Scene) {
+function __internal__getSystemSceneData(system: System<BaseSystemState>, scene: Scene) {
   const state = scene.systemStates[system.__id];
   const archetypeKey = __internal__getSystemComponentArchetype(system);
   const entities = scene.archetypeEntities[archetypeKey];
