@@ -10,6 +10,7 @@ export interface Scene {
   readonly id: string;
   readonly entities: Entity[];
   readonly systems: Record<string, System<object>>;
+  readonly assets?: Record<string, string>;
   systemStates: Record<string, object>;
   archetypeEntities: Record<string, Entity[]>;
   newTimeouts: Timeout[];
@@ -20,16 +21,21 @@ export interface Scene {
 export const __internal__sceneRegistry: Record<string, Scene> = {};
 
 /** Creates and returns a scene */
-export function createScene(id: string, entities: Entity[], systems: System<object>[]) {
+export function createScene(args: {
+  id: string;
+  entities: Entity[];
+  systems: System<object>[];
+  assets?: Record<string, string>;
+}) {
   const uniqueSystems: Record<string, System<object>> = {};
 
-  for (const system of systems) {
+  for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
-      throw `duplicated system: "${system.__id}" in scene: ${id}`;
+      throw `duplicated system: "${system.__id}" in scene: ${args.id}`;
     } else uniqueSystems[system.__id] = system;
   }
 
-  const systemStates = systems.reduce(
+  const systemStates = args.systems.reduce(
     (states, system) => {
       const state = system.__internal__createState?.() ?? {};
       return { ...states, [system.__id]: state };
@@ -38,10 +44,11 @@ export function createScene(id: string, entities: Entity[], systems: System<obje
   );
 
   const scene: Scene = {
-    id: id,
-    entities: entities,
+    id: args.id,
+    entities: args.entities,
     systems: uniqueSystems,
     systemStates: systemStates,
+    assets: args.assets,
     archetypeEntities: {},
     newTimeouts: [],
     timeouts: [],
@@ -49,7 +56,7 @@ export function createScene(id: string, entities: Entity[], systems: System<obje
 
   __internal__updateSceneArchetypeEntities(scene);
 
-  __internal__sceneRegistry[id] = scene;
+  __internal__sceneRegistry[args.id] = scene;
 
   return scene;
 }

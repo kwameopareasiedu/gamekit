@@ -5,32 +5,36 @@ type ContextState = Pick<
   "fillStyle" | "strokeStyle" | "lineWidth" | "lineCap" | "lineJoin"
 >;
 
-const root = document.getElementById("__root")!;
-const canvas = root.querySelector("canvas") as HTMLCanvasElement;
-const c = canvas.getContext("2d");
-
-if (!c) throw "unable to acquire canvas 2d context";
-
-let canvasWidth = canvas.width;
-let canvasHeight = canvas.height;
+let canvasWidth = 0;
+let canvasHeight = 0;
+let c: CanvasRenderingContext2D | null = null;
 let state: ContextState | null = null;
 
-function __internal__updateCanvasDimensions() {
-  canvasWidth = canvas.width;
-  canvasHeight = canvas.height;
-}
+export const __internal__2dBackend: Backend = {
+  __internal__init(): void {
+    const canvas = document.getElementById("__canvas") as HTMLCanvasElement;
+    c = canvas.getContext("2d");
 
-window.addEventListener("resize", __internal__updateCanvasDimensions);
+    function __internal__updateCanvasDimensions() {
+      canvasWidth = canvas.width;
+      canvasHeight = canvas.height;
+    }
 
-export const _2dBackend: Backend = {
+    window.addEventListener("resize", __internal__updateCanvasDimensions);
+  },
   __internal__clearScreen(color: string) {
-    saveAndResetContext();
+    __internal__saveAndResetContext();
+
+    const c = __internal__ensureContext();
     c.fillStyle = color;
     c.fillRect(0, 0, canvasWidth, canvasHeight);
-    restoreContext();
+
+    __internal__restoreContext();
   },
   __internal__drawLine(x1, y1, x2, y2, attrs) {
-    saveAndResetContext();
+    __internal__saveAndResetContext();
+
+    const c = __internal__ensureContext();
     const _x1 = __internal__transformCoordinate(x1, "x");
     const _y1 = __internal__transformCoordinate(y1, "y");
     const _x2 = __internal__transformCoordinate(x2, "x");
@@ -46,7 +50,8 @@ export const _2dBackend: Backend = {
     c.lineTo(_x2, _y2);
     c.closePath();
     c.stroke();
-    restoreContext();
+
+    __internal__restoreContext();
   },
   __internal__drawLineH(x1, x2, y, attrs) {
     this.__internal__drawLine(x1, y, x2, y, attrs);
@@ -55,6 +60,11 @@ export const _2dBackend: Backend = {
     this.__internal__drawLine(x, y1, x, y2, attrs);
   },
 };
+
+function __internal__ensureContext() {
+  if (!c) throw "unable to acquire canvas 2d context";
+  return c;
+}
 
 /**
  * Transform a value into a coordinate system with origin is in the center of the screen,
@@ -67,7 +77,7 @@ function __internal__transformCoordinate(val: number, axis: "x" | "y") {
 }
 
 /** Saves the drawing state of the canvas context object and reset it */
-function saveAndResetContext() {
+function __internal__saveAndResetContext() {
   if (!c) return;
 
   state = {
@@ -79,7 +89,7 @@ function saveAndResetContext() {
   };
 }
 
-function restoreContext() {
+function __internal__restoreContext() {
   if (!c || !state) return;
 
   c.fillStyle = state.fillStyle;

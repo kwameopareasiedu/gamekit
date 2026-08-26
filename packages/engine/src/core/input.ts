@@ -176,13 +176,22 @@ export function __internal__resetInputState() {
   frozen = false;
 }
 
-/** Updates an input state depending on whether its corresponding key/button is being pressed */
-function __internal__updateInputState(state: InputState, inputPressed: boolean) {
-  state.down = !state.hold && inputPressed;
-  state.up = state.hold && !inputPressed;
-  state.hold = inputPressed;
+/** Initializes the input module */
+export function __internal__initInput() {
+  window.removeEventListener("keydown", __internal__handleKeyEvent, true);
+  window.removeEventListener("keyup", __internal__handleKeyEvent, true);
+  window.removeEventListener("mousedown", __internal__handleMouseEvent, true);
+  window.removeEventListener("mouseup", __internal__handleMouseEvent, true);
+
+  window.addEventListener("keydown", __internal__handleKeyEvent, true);
+  window.addEventListener("keyup", __internal__handleKeyEvent, true);
+  window.addEventListener("mousedown", __internal__handleMouseEvent, true);
+  window.addEventListener("mouseup", __internal__handleMouseEvent, true);
+
+  info("initialized input module");
 }
 
+/** Window listener to handle keydown/keyup events */
 function __internal__handleKeyEvent(e: KeyboardEvent) {
   if (frozen) return;
 
@@ -202,6 +211,7 @@ function __internal__handleKeyEvent(e: KeyboardEvent) {
   }
 }
 
+/** Window listener to handle mousedown/mouseup events */
 function __internal__handleMouseEvent(e: MouseEvent) {
   if (frozen) return;
 
@@ -221,14 +231,9 @@ function __internal__handleMouseEvent(e: MouseEvent) {
   }
 }
 
-window.removeEventListener("keydown", __internal__handleKeyEvent, true);
-window.removeEventListener("keyup", __internal__handleKeyEvent, true);
-window.removeEventListener("mousedown", __internal__handleMouseEvent, true);
-window.removeEventListener("mouseup", __internal__handleMouseEvent, true);
-
-window.addEventListener("keydown", __internal__handleKeyEvent, true);
-window.addEventListener("keyup", __internal__handleKeyEvent, true);
-window.addEventListener("mousedown", __internal__handleMouseEvent, true);
-window.addEventListener("mouseup", __internal__handleMouseEvent, true);
-
-info("registered input event handlers");
+/** Updates an input state depending on whether its corresponding key/button is being pressed */
+function __internal__updateInputState(state: InputState, inputPressed: boolean) {
+  state.down = !state.hold && inputPressed;
+  state.up = state.hold && !inputPressed;
+  state.hold = inputPressed;
+}

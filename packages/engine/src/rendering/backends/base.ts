@@ -10,6 +10,8 @@ export interface StrokeAttrs extends BaseAttrs {
 }
 
 export interface Backend {
+  /** Executes initialization code for the backend */
+  readonly __internal__init: () => void;
   /** Clears the screen with a color */
   readonly __internal__clearScreen: (color: string) => void;
   /** Draws a line from `(x1, y1)` to `(x2, y2)` */

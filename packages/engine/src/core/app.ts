@@ -8,14 +8,19 @@ import {
 } from "@/core/scene";
 import { error, FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
 import { __internal__createTimeout } from "@/utils/timeout";
-import { __internal__freezeInputState, __internal__resetInputState } from "@/core/input";
+import {
+  __internal__freezeInputState,
+  __internal__initInput,
+  __internal__resetInputState,
+} from "@/core/input";
+import { __internal__initRenderer } from "@/rendering/renderer";
 
+const loader = document.getElementById("__loader")!;
 let appIsRunning = false;
 let lastFrameTime = 0;
 let frameTimeAcc = 0;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
-
 let hmrAvailable = false;
 
 /** Initializes GameKit and starts the fixed-step game loop */
@@ -24,6 +29,10 @@ export function init(args: { initialScene: Scene }) {
     warn("already initialized, skipping...");
     return;
   }
+
+  __internal__initRoot();
+  __internal__initInput();
+  __internal__initRenderer();
 
   info("created application");
 
@@ -41,7 +50,7 @@ export function loadScene(scene: Scene) {
   stagedScene = scene;
 }
 
-/** Notifies the application to begin shutdown at the end of the current frame */
+/** Notifies the application to quit */
 export function quit() {
   appIsRunning = false;
 }
@@ -66,10 +75,27 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
   }
 }
 
-/** Engine-level handler for Vite HMR to be called in import.meta.hot.accept */
+/** Engine-level HMR handler (Called in _start.ts) */
 export async function __internal__handleHmr() {
   info("HMR Detected");
   hmrAvailable = true;
+}
+
+// Creates the canvas and UI root container
+function __internal__initRoot() {
+  const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
+
+  function handleCanvasResize() {
+    canvas.width = Math.floor(window.innerWidth);
+    canvas.height = Math.floor(window.innerHeight);
+  }
+
+  window.addEventListener("resize", handleCanvasResize);
+  handleCanvasResize();
+
+  //  loader.hidden = true;
+
+  info("initialized html root");
 }
 
 /** Processes a frame in the game loop */

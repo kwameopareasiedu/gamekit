@@ -1,6 +1,6 @@
 import { Backend } from "@/rendering/backends/base";
-import { _2dBackend } from "@/rendering/backends/2d";
-import { clamp } from "@/utils/helpers";
+import { __internal__2dBackend } from "@/rendering/backends/2d";
+import { clamp, info } from "@/utils/helpers";
 
 export type DrawCall =
   | { type: "clear-screen"; args: Parameters<Backend["__internal__clearScreen"]> }
@@ -10,7 +10,7 @@ export type DrawCall =
 
 const MAX_LAYERS = 64;
 
-const backend: Backend = _2dBackend;
+const backend: Backend = __internal__2dBackend;
 const drawCalls: DrawCall[][] = Array(MAX_LAYERS)
   .fill(null)
   .map(() => []);
@@ -69,4 +69,10 @@ export function __internal__applyDrawCalls() {
 
     layer.splice(0, layer.length);
   }
+}
+
+/** Initialized the renderer module */
+export function __internal__initRenderer() {
+  backend.__internal__init();
+  info("initialized renderer backend");
 }
