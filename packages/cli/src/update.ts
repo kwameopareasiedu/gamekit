@@ -136,7 +136,6 @@ async function createRuntime(rootDir: string) {
       content: `
       import { __internal__handleHmr } from "gamekit-engine/core/app";
       import { __internal__loadAssetUrls } from "gamekit-engine/core/assets";
-      import assetUrls from "@/assets/manifest";
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
@@ -153,7 +152,13 @@ async function createRuntime(rootDir: string) {
         );
       }
       
-      await __internal__loadAssetUrls(assetUrls);
+      await __internal__loadAssetUrls(
+        import.meta.glob("@/assets/**/*.*", {
+          import: "default",
+          query: "?url",
+          eager: true,
+        }),
+      );
       
       const { default: launch } = await import("@/main"); 
 
