@@ -1,4 +1,4 @@
-import { Backend } from "@/rendering/backends/base";
+import { Backend } from "@/rendering/backend";
 
 type ContextState = Pick<
   CanvasRenderingContext2D,

@@ -1,5 +1,5 @@
-import { Backend } from "@/rendering/backends/base";
-import { __internal__2dBackend } from "@/rendering/backends/2d";
+import { Backend } from "@/rendering/backend";
+import { __internal__2dBackend } from "@/rendering/backend-2d";
 import { clamp, info } from "@/utils/helpers";
 
 export type DrawCall =
