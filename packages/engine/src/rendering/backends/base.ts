@@ -26,6 +26,12 @@ export interface Backend {
   readonly __internal__drawLineH: (x1: number, x2: number, y: number, attrs?: StrokeAttrs) => void;
   /** Draws a vertical line from `(x, y1)` to `(x, y2)` */
   readonly __internal__drawLineV: (x: number, y1: number, y2: number, attrs?: StrokeAttrs) => void;
-  /** Draws a center-origin images */
-  readonly __internal__drawImage: (image: ImageBitmap, x: number, y: number) => void;
+  /** Draws a center-origin image at (x, y) with the specified width and height */
+  readonly __internal__drawImage: (
+    image: ImageBitmap,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) => void;
 }

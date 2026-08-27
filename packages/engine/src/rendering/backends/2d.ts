@@ -21,6 +21,7 @@ export const __internal__2dBackend: Backend = {
     }
 
     window.addEventListener("resize", __internal__updateCanvasDimensions);
+    __internal__updateCanvasDimensions();
   },
   __internal__clearScreen(color: string) {
     __internal__saveAndResetContext();
@@ -59,16 +60,25 @@ export const __internal__2dBackend: Backend = {
   __internal__drawLineV(x, y1, y2, attrs) {
     this.__internal__drawLine(x, y1, x, y2, attrs);
   },
-  __internal__drawImage(image, x, y) {
+  __internal__drawImage(image, x, y, w, h) {
     __internal__saveAndResetContext();
 
     const c = __internal__ensureContext();
 
-    c.drawImage(image, x, y);
+    c.drawImage(
+      image,
+      0,
+      0,
+      image.width,
+      image.height,
+      __internal__transformCoordinate(x, "x") - 0.5 * w,
+      __internal__transformCoordinate(y, "y") - 0.5 * h,
+      w,
+      h,
+    );
 
     __internal__restoreContext();
-
-  }
+  },
 };
 
 function __internal__ensureContext() {
@@ -86,7 +96,7 @@ function __internal__transformCoordinate(val: number, axis: "x" | "y") {
   throw `invalid axis: "${axis}"`;
 }
 
-/** Saves the drawing state of the canvas context object and reset it */
+/** Saves the drawing state of the canvas context object and resets it */
 function __internal__saveAndResetContext() {
   if (!c) return;
 

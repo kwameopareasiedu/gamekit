@@ -48,7 +48,7 @@ export function drawLineV(...args: Parameters<Backend["__internal__drawLineV"]>)
   drawCalls[selectedLayer].push({ type: "draw-line-v", args });
 }
 
-/** Draws a vertical line from `(x, y1)` to `(x, y2)` */
+/** Draws a center-origin image at (x, y) with the specified width and height */
 export function drawImage(...args: Parameters<Backend["__internal__drawImage"]>) {
   drawCalls[selectedLayer].push({ type: "draw-image", args });
 }
