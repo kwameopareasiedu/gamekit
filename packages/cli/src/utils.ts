@@ -51,7 +51,7 @@ export function getPrettierConfig(args: { filePath: string }): Options {
     filepath: args.filePath,
     tabWidth: 2,
     useTabs: false,
-    printWidth: 80,
+    printWidth: 100,
     singleQuote: false,
     jsxSingleQuote: false,
     trailingComma: "all",
@@ -79,6 +79,8 @@ export async function writeFileTree(rootDir: string, tree: FileTree) {
 
     fs.ensureFileSync(absPath);
     fs.writeFileSync(absPath, Buffer.from(formattedContent, "utf-8"));
+
+    if (output.temp) fs.rmSync(absPath);
   }
 }
 

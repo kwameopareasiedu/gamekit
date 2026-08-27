@@ -6,6 +6,10 @@
   "author": "Kwame Opare Asiedu",
   "license": "MIT",
   "private": true,
+  "packageManager": "yarn@1.22.22",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo dev"
   },
@@ -16,10 +20,7 @@
     "jiti": "^2.7.0",
     "prettier": "3.9.6",
     "turbo": "^2.10.10",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.67.0"
-  },
-  "packageManager": "yarn@1.22.22",
-  "workspaces": [
-    "packages/*"
-  ]
+  }
 }

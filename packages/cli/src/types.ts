@@ -1,6 +1,6 @@
 import { GameKitConfig } from "shared/gamekit-config";
 
-export type FileNode = { content: string; extension?: string | null };
+export type FileNode = { content: string; extension?: string | null; temp?: boolean };
 export type FileTree = { [path: string]: FileNode };
 
 export interface ProjectInfo {

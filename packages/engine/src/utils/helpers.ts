@@ -28,3 +28,8 @@ export function error(...data: unknown[]) {
 export function isPracticallyZero(value: number) {
   return Math.abs(value) < EPSILON;
 }
+
+/** Clamps the `value` to a range if the `min` and `max */
+export function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}

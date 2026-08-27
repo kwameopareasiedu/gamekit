@@ -8,30 +8,35 @@ import {
 } from "@/core/scene";
 import { error, FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
 import { __internal__createTimeout } from "@/utils/timeout";
-import { __internal__freezeInputState, __internal__resetInputState } from "@/core/input";
+import {
+  __internal__freezeInputState,
+  __internal__initInput,
+  __internal__resetInputState,
+} from "@/core/input";
+import { __internal__initRenderer } from "@/rendering/renderer";
 
 let appIsRunning = false;
-let lastFrameTime = 0;
-let frameTimeAcc = 0;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
-
 let hmrAvailable = false;
 
 /** Initializes GameKit and starts the fixed-step game loop */
-export function init(args: { initialScene: Scene }) {
+export async function init(args: { initialScene: Scene }) {
   if (appIsRunning) {
     warn("already initialized, skipping...");
     return;
   }
+
+  __internal__initRoot();
+  __internal__initInput();
+  __internal__initRenderer();
 
   info("created application");
 
   currentScene = args.initialScene;
   appIsRunning = true;
 
-  __internal__startScene(currentScene);
-  requestAnimationFrame(__internal__processFrame);
+  await __internal__beginGameLoop();
 
   info("application started");
 }
@@ -41,7 +46,7 @@ export function loadScene(scene: Scene) {
   stagedScene = scene;
 }
 
-/** Notifies the application to begin shutdown at the end of the current frame */
+/** Notifies the application to quit */
 export function quit() {
   appIsRunning = false;
 }
@@ -66,64 +71,104 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
   }
 }
 
-/** Engine-level handler for Vite HMR to be called in import.meta.hot.accept */
+/** Engine-level HMR handler (Called in _start.ts) */
 export async function __internal__handleHmr() {
   info("HMR Detected");
   hmrAvailable = true;
 }
 
+// Creates the canvas and UI root container
+function __internal__initRoot() {
+  const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
+
+  function handleCanvasResize() {
+    canvas.width = Math.floor(window.innerWidth);
+    canvas.height = Math.floor(window.innerHeight);
+  }
+
+  window.addEventListener("resize", handleCanvasResize);
+  handleCanvasResize();
+
+  info("initialized html root");
+}
+
 /** Processes a frame in the game loop */
-function __internal__processFrame() {
+async function __internal__beginGameLoop() {
   try {
-    const currentFrameTime = performance.now();
-    const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
-    lastFrameTime = currentFrameTime;
-    frameTimeAcc += elapsedTime;
+    const nextFrame = () => {
+      return new Promise((resolve) => requestAnimationFrame(resolve));
+    };
 
-    while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
-      frameTimeAcc -= FRAME_INTERVAL_MS;
-
-      __internal__freezeInputState();
-
-      if (currentScene) {
-        __internal__updateScene(currentScene);
-      }
-
-      __internal__resetInputState();
-    }
+    let lastFrameTime = 0;
+    let frameTimeAcc = 0;
 
     if (currentScene) {
-      __internal__renderScene(currentScene);
-      __internal__flushScene(currentScene, hmrAvailable);
+      __internal__toggleLoader(true);
+
+      await __internal__startScene(currentScene);
+
+      __internal__toggleLoader(false);
     }
 
-    if (stagedScene) {
-      if (currentScene) {
-        __internal__disposeScene(currentScene);
+    while (appIsRunning) {
+      const currentFrameTime = performance.now();
+      const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
+      lastFrameTime = currentFrameTime;
+      frameTimeAcc += elapsedTime;
+
+      while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
+        frameTimeAcc -= FRAME_INTERVAL_MS;
+
+        __internal__freezeInputState();
+
+        if (currentScene) {
+          await __internal__updateScene(currentScene);
+        }
+
+        __internal__resetInputState();
       }
 
-      currentScene = stagedScene;
+      if (currentScene) {
+        await __internal__renderScene(currentScene);
+        await __internal__flushScene(currentScene, hmrAvailable);
+      }
 
-      __internal__startScene(currentScene);
+      if (stagedScene) {
+        __internal__toggleLoader(true);
 
-      stagedScene = null;
+        if (currentScene) {
+          await __internal__disposeScene(currentScene);
+        }
+
+        currentScene = stagedScene;
+
+        await __internal__startScene(currentScene);
+
+        stagedScene = null;
+
+        __internal__toggleLoader(false);
+      }
+
+      hmrAvailable = false;
+
+      await nextFrame();
     }
-
-    hmrAvailable = false;
   } catch (err) {
     error("uncaught exception", err);
     throw err;
   } finally {
-    if (appIsRunning) {
-      requestAnimationFrame(__internal__processFrame);
-    } else {
-      info("disposing application");
+    info("disposing application");
 
-      if (currentScene) {
-        __internal__disposeScene(currentScene);
-      }
-
-      info("application disposed");
+    if (currentScene) {
+      await __internal__disposeScene(currentScene);
     }
+
+    info("application disposed");
   }
+}
+
+/** Toggles the visibility of the loading div */
+function __internal__toggleLoader(visible: boolean) {
+  const loader = document.getElementById("__loader")!;
+  loader.hidden = !visible;
 }

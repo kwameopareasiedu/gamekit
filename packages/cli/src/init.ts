@@ -193,35 +193,9 @@ function generateNewProjectFileTree(args: {
       }`,
     },
 
-    "src/index.html": {
-      content: `
-      <!doctype html>
-      <html lang="en">
-        <head>
-          <meta charset="UTF-8" />
-          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="_start.css" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>${args.projectName}</title>
-        </head>
-        <body>
-          <div id="__root"></div>
-          <script type="module" src="_start.ts"></script>
-        </body>
-      </html>`,
-    },
-
-    "src/main.ts": {
-      content: `
-      import { init } from "gamekit-engine/core/app";
-      
-      export default function() {
-        init();
-      }`,
-    },
-
-    "src/main.css": {
+    "src/assets/manifest.ts": {
       content: "",
+      temp: true,
     },
 
     "src/public/favicon.svg": {
@@ -234,6 +208,74 @@ function generateNewProjectFileTree(args: {
       <path d="M0 0 C9.57 0 19.14 0 29 0 C29 20.13 29 40.26 29 61 C33.006051 59.66464967 34.55672027 57.00655761 37 53.75 C40.72170906 48.89538084 44.5123169 44.13879194 48.5 39.5 C52.26460903 35.10717644 55.89210811 30.63393861 59.4375 26.0625 C64.61313722 19.3931535 70.06485005 12.98663511 75.61889648 6.63061523 C77.14925124 4.90316395 77.14925124 4.90316395 78.66137695 2.33935547 C81 0 81 0 84.66699219 -0.56762695 C86.12719246 -0.56683964 87.58754992 -0.53883581 89.046875 -0.48828125 C89.81807678 -0.48120651 90.58927856 -0.47413177 91.3838501 -0.46684265 C93.84023212 -0.43891578 96.29431051 -0.37618739 98.75 -0.3125 C100.41793576 -0.28741461 102.08590736 -0.26460185 103.75390625 -0.24414062 C107.83682127 -0.18909562 111.91802049 -0.10284057 116 0 C109.9498465 8.13912333 103.58568116 15.97793953 97.00512695 23.6940918 C92.28755226 29.22616373 87.72719685 34.84464495 83.29248047 40.60620117 C80.75896593 43.86545734 78.14035274 47.00514658 75.3828125 50.078125 C74.77872559 50.75375488 74.17463867 51.42938477 73.55224609 52.12548828 C72.37098013 53.43605022 71.17889285 54.73695663 69.97509766 56.02685547 C68.15741727 57.98750537 68.15741727 57.98750537 66 61 C66.32242383 64.08174527 67.58985569 66.16263953 69.34375 68.66796875 C69.83907227 69.38291504 70.33439453 70.09786133 70.84472656 70.83447266 C71.3909668 71.61097168 71.93720703 72.3874707 72.5 73.1875 C73.69328338 74.9071532 74.88596137 76.62722659 76.078125 78.34765625 C76.71556641 79.26434082 77.35300781 80.18102539 78.00976562 81.12548828 C81.45602953 86.10295531 84.85051573 91.11552249 88.25 96.125 C89.68480441 98.23573923 91.11970151 100.34641546 92.5546875 102.45703125 C95.2261164 106.38808583 97.89614129 110.32008576 100.5645752 114.25317383 C102.12518596 116.55313891 103.68651402 118.85261657 105.2479248 121.15203857 C106.35122118 122.77746791 107.45345442 124.40361871 108.55566406 126.02978516 C109.2256543 127.01640137 109.89564453 128.00301758 110.5859375 129.01953125 C111.1742334 129.88682861 111.7625293 130.75412598 112.36865234 131.64770508 C113.43962571 133.19197751 114.55415458 134.70710377 115.71337891 136.1862793 C117 138 117 138 117 140 C105.97814594 142.73224675 92.60023175 145.34843767 82 140 C70.34819565 130.54169497 63.02259802 115.11623624 55.89746094 102.18652344 C52.25131079 95.57759194 48.1833631 89.27976019 44 83 C43.27288818 83.73178467 42.54577637 84.46356934 41.79663086 85.2175293 C40.09741604 86.9081405 38.36581882 88.56801799 36.58032227 90.16723633 C29.23997701 97.58923513 28.85954639 104.11678917 28.85351562 114.18554688 C28.88053677 116.01954585 28.90854344 117.85353056 28.9375 119.6875 C28.93442009 121.56446426 28.92729193 123.44142646 28.91601562 125.31835938 C28.88982231 129.88204155 28.94668172 134.43382224 29 139 C19.43 139 9.86 139 0 139 C0 93.13 0 47.26 0 0 Z " fill="#1A017F" transform="translate(278,276)"/>
       </svg>`,
       extension: "html",
+    },
+
+    "src/public/loader.svg": {
+      content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><g fill="#FF156D" stroke="#FF156D" stroke-width="15"><circle r="15" cx="50" cy="150"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;0 -100" keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle><circle r="15" cx="50" cy="50"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;100 0" keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle><circle r="15" cx="150" cy="50"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;0 100 " keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle><circle r="15" cx="150" cy="150"><animateTransform attributeName="transform" type="translate" calcMode="spline" dur="0.5" values="0 0;-100 0" keySplines=".5 0 .5 1" repeatCount="indefinite"></animateTransform></circle></g></svg>`,
+      extension: "html",
+    },
+
+    "src/index.html": {
+      content: `
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+          <link rel="stylesheet" href="_start.css" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>${args.projectName}</title>
+        </head>
+
+        <body>
+          <canvas id="__canvas" class="fixed top-0 left-0 w-screen h-screen z-10"></canvas>
+          <div id="__ui" class="fixed top-0 left-0 w-screen h-screen z-20"></div>
+          <div id="__loader" class="fixed top-0 left-0 w-screen h-screen z-30 flex flex-col items-center justify-center gap-2 bg-black">
+            <div class="size-16">
+              <img src="/favicon.svg" class="size-full object-contain" alt="Gamekit">
+            </div>
+    
+            <div class="size-8">
+              <img src="/loader.svg" class="size-full object-contain" alt="Loader">
+            </div>
+          </div>
+
+          <script type="module" src="_start.ts"></script>
+        </body>
+      </html>`,
+    },
+
+    "src/main.ts": {
+      content: `
+      import { init } from "gamekit-engine/core/app";
+      import { createScene } from "gamekit-engine/core/scene";
+      import { createSystem } from "gamekit-engine/core/system";
+      import { KEY_SPACE, keyDown, keyHeld, keyReleased } from "gamekit-engine/core/input";
+      import { info } from "gamekit-engine/utils/helpers";
+      
+      export default async function() {
+        await init({
+          initialScene: createScene({
+            id: "first-scene",
+            entities: [],
+            systems: [
+              createSystem({
+                id: "first-system",
+                update: () => {
+                  // Detects if the spacebar has been pressed, held and released
+                  if (keyDown(KEY_SPACE)) info("Spacebar down");
+                  if (keyHeld(KEY_SPACE)) info("Spacebar held");
+                  if (keyReleased(KEY_SPACE)) info("Spacebar released");
+                }
+              })
+            ]
+          })
+        });
+      }`,
+    },
+
+    "src/main.css": {
+      content: "",
     },
   };
 }

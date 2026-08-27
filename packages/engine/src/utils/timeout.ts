@@ -7,6 +7,11 @@ export interface Timeout {
   completed: boolean;
 }
 
+/** Cancels the timeout and prevents the {@link task} from being executed */
+export function cancelTimeout(timeout: Timeout) {
+  timeout.completed = true;
+}
+
 /** Creates a new timeout object */
 export function __internal__createTimeout(timeoutMs: number, task: () => void) {
   return { task, timeoutMs, completed: false } as Timeout;
@@ -22,9 +27,4 @@ export function __internal__updateTimeout(timeout: Timeout) {
     timeout.completed = true;
     timeout.task();
   }
-}
-
-/** Cancels the timeout and prevents the {@link task} from being executed */
-export function cancelTimeout(timeout: Timeout) {
-  timeout.completed = true;
 }
