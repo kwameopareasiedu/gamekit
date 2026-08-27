@@ -184,6 +184,7 @@ export async function __internal__flushScene(scene: Scene, hmrAvailable: boolean
 
           scene.systems[newSystem.__id] = newSystem;
           scene.systemStates[newSystem.__id] = newSystem.createState?.() ?? {};
+
           __internal__updateSceneArchetypeEntities(scene);
 
           const [state, entities] = __internal__getSystemSceneData(newSystem, scene);

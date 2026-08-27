@@ -172,7 +172,11 @@ async function createRuntime(rootDir: string) {
     "_start.css": {
       content: `
       @import "tailwindcss";
-      @import "../../src/main.css";`,
+      @import "../../src/main.css";
+      
+      html {
+        background-color: black;
+      }`,
     },
   };
 

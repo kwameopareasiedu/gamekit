@@ -14,18 +14,22 @@ import {
   __internal__resetInputState,
 } from "@/core/input";
 import { __internal__initRenderer } from "@/rendering/renderer";
+import { Resolution, resolutions } from "@/core/settings";
 
 let appIsRunning = false;
+let resolution: Resolution = resolutions.hd;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
 
 /** Initializes GameKit and starts the fixed-step game loop */
-export async function init(args: { initialScene: Scene }) {
+export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
   if (appIsRunning) {
     warn("already initialized, skipping...");
     return;
   }
+
+  resolution = args.resolution ?? resolutions.hd;
 
   __internal__initRoot();
   __internal__initInput();
@@ -43,6 +47,7 @@ export async function init(args: { initialScene: Scene }) {
 
 /** Stages a scene to be loaded in after the current frame */
 export function loadScene(scene: Scene) {
+  if (!scene) throw "cannot load a null scene";
   stagedScene = scene;
 }
 
