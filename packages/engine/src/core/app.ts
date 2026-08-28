@@ -13,11 +13,13 @@ import {
   __internal__initInput,
   __internal__resetInputState,
 } from "@/core/input";
-import { __internal__initRenderer } from "@/rendering/renderer";
+import { __internal__initRenderer, __internal__updateRendererViewport } from "@/rendering/renderer";
 import { Resolution, resolutions } from "@/core/settings";
+import { Viewport } from "@/utils/types";
 
 let appIsRunning = false;
 let resolution: Resolution = resolutions.hd;
+const viewport: Viewport = [0, 0, 0, 0];
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
@@ -31,9 +33,9 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   resolution = args.resolution ?? resolutions.hd;
 
-  __internal__initRoot();
+  __internal__initRoot({ resolution });
   __internal__initInput();
-  __internal__initRenderer();
+  __internal__initRenderer({ viewport });
 
   info("created application");
 
@@ -83,12 +85,36 @@ export async function __internal__handleHmr() {
 }
 
 // Creates the canvas and UI root container
-function __internal__initRoot() {
+function __internal__initRoot(args: { resolution: Resolution }) {
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
+  const resolutionAspect = args.resolution[0] / args.resolution[1];
 
   function handleCanvasResize() {
     canvas.width = Math.floor(window.innerWidth);
     canvas.height = Math.floor(window.innerHeight);
+
+    if (window.innerWidth >= window.innerHeight) {
+      viewport[3] = window.innerHeight;
+      viewport[2] = viewport[3] * resolutionAspect;
+
+      if (viewport[2] > window.innerWidth) {
+        viewport[2] = window.innerWidth;
+        viewport[3] = viewport[2] / resolutionAspect;
+      }
+    } else {
+      viewport[2] = window.innerWidth;
+      viewport[3] = viewport[2] / resolutionAspect;
+
+      if (viewport[3] > window.innerHeight) {
+        viewport[3] = window.innerHeight;
+        viewport[2] = viewport[3] * resolutionAspect;
+      }
+    }
+
+    viewport[0] = 0.5 * (window.innerWidth - viewport[2]);
+    viewport[1] = 0.5 * (window.innerHeight - viewport[3]);
+
+    __internal__updateRendererViewport(viewport);
   }
 
   window.addEventListener("resize", handleCanvasResize);

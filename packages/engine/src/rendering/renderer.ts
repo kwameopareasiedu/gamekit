@@ -1,6 +1,7 @@
 import { Backend } from "@/rendering/backend";
-import { __internal__2dBackend } from "@/rendering/backend-2d";
 import { clamp, info } from "@/utils/helpers";
+import { Viewport } from "@/utils/types";
+import { __internal__webglBackend } from "@/rendering/backend-webgl";
 
 export type DrawCall =
   | { type: "clear-screen"; args: Parameters<Backend["__internal__clearScreen"]> }
@@ -11,7 +12,7 @@ export type DrawCall =
 
 const MAX_LAYERS = 64;
 
-const backend: Backend = __internal__2dBackend;
+const backend: Backend = __internal__webglBackend;
 const drawCalls: DrawCall[][] = Array(MAX_LAYERS)
   .fill(null)
   .map(() => []);
@@ -80,8 +81,14 @@ export function __internal__applyDrawCalls() {
   }
 }
 
-/** Initialized the renderer module */
-export function __internal__initRenderer() {
-  backend.__internal__init();
+/** Initializes the renderer module */
+export function __internal__initRenderer(args: { viewport: Viewport }) {
+  backend.__internal__init(args);
   info("initialized renderer backend");
+}
+
+/** Updates the viewport bounds of the renderer backend */
+export function __internal__updateRendererViewport(viewport: Viewport) {
+  backend.__internal__updateViewport(viewport);
+  info("renderer viewport changed");
 }

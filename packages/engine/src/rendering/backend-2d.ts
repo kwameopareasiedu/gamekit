@@ -23,6 +23,7 @@ export const __internal__2dBackend: Backend = {
     window.addEventListener("resize", __internal__updateCanvasDimensions);
     __internal__updateCanvasDimensions();
   },
+  __internal__updateViewport() {},
   __internal__clearScreen(color: string) {
     __internal__saveAndResetContext();
 

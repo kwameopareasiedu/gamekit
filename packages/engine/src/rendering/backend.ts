@@ -1,3 +1,5 @@
+import { Viewport } from "@/utils/types";
+
 export interface BaseAttrs {
   readonly layer?: number;
 }
@@ -11,7 +13,9 @@ export interface StrokeAttrs extends BaseAttrs {
 
 export interface Backend {
   /** Executes initialization code for the backend */
-  readonly __internal__init: () => void;
+  readonly __internal__init: (args: { viewport: Viewport }) => void;
+  /** Notifies the backend of a viewport update */
+  readonly __internal__updateViewport: (viewport: Viewport) => void;
   /** Clears the screen with a color */
   readonly __internal__clearScreen: (color: string) => void;
   /** Draws a line from `(x1, y1)` to `(x2, y2)` */
