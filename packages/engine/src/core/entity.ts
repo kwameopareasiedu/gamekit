@@ -6,8 +6,8 @@ export interface Entity extends HmrAware {
   readonly components: Record<string, Component<object> | undefined>;
 }
 
-/** Registry to track system objects. Used during HMR reconciliation */
-export const __internal__entityRegistry: Record<string, Entity> = {};
+/** @internal Registry to track system objects. Used during HMR reconciliation */
+export const entityRegistry: Record<string, Entity> = {};
 
 /** Creates and returns an entity */
 export function createEntity(id: string, components: Component<object>[]) {
@@ -22,6 +22,6 @@ export function createEntity(id: string, components: Component<object>[]) {
   }
 
   const entity: Entity = { __id: id, __version: Date.now(), components: uniqueComponents };
-  __internal__entityRegistry[id] = entity;
+  entityRegistry[id] = entity;
   return entity;
 }

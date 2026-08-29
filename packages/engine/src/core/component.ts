@@ -8,11 +8,8 @@ export type Component<C extends object> = C & HmrAware;
 /** Represents a component factory function */
 export type ComponentFactory<A, R extends object> = ((init: A) => R) & HmrAware;
 
-/** Registry to track component factory functions. Used during HMR reconciliation */
-export const __internal__componentFactoryRegistry: Record<
-  string,
-  ComponentFactory<unknown, object>
-> = {};
+/** @internal Registry to track component factory functions. Used during HMR reconciliation */
+export const componentFactoryRegistry: Record<string, ComponentFactory<unknown, object>> = {};
 
 /** Registers a component factory function which is used to create component instances */
 export function createComponentFactory<A, C extends object>(type: string, factory: (init: A) => C) {
@@ -27,7 +24,7 @@ export function createComponentFactory<A, C extends object>(type: string, factor
     return { ...data, ...hmrProps };
   }, hmrProps);
 
-  __internal__componentFactoryRegistry[type] = wrappedFactory as never;
+  componentFactoryRegistry[type] = wrappedFactory as never;
   info(`registered "${type}" component`);
   return wrappedFactory;
 }

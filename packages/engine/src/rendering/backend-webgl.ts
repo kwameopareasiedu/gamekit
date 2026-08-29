@@ -23,16 +23,17 @@ const hexDecMap: Record<string, number> = {
   f: 15,
 };
 
-export const __internal__webglBackend: Backend = {
-  __internal__init({ viewport }): void {
+/** @internal A backend which renders to a canvas using WebGL */
+export const webglBackend: Backend = {
+  init({ viewport }): void {
     const canvas = document.getElementById("__canvas") as HTMLCanvasElement;
     gl = canvas.getContext("webgl2");
 
     if (!gl) throw "webgl2 not supported";
 
-    this.__internal__updateViewport(viewport);
+    this.updateViewport(viewport);
   },
-  __internal__updateViewport(_viewport): void {
+  updateViewport(_viewport): void {
     gl?.enable(gl.SCISSOR_TEST);
     gl?.scissor(..._viewport);
     gl?.clearColor(0.0, 0.0, 0.0, 1);
@@ -42,27 +43,29 @@ export const __internal__webglBackend: Backend = {
 
     viewport = _viewport;
   },
-  __internal__clearScreen(color) {
-    const gl = __internal__ensureContext();
+  clearScreen(color) {
+    const gl = ensureContext();
 
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(...viewport);
-    gl.clearColor(...__internal__transformColor(color));
+    gl.clearColor(...transformColor(color));
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
   },
-  __internal__drawLine(x1, y1, x2, y2, attrs) {},
-  __internal__drawLineH(x1, x2, y, attrs) {},
-  __internal__drawLineV(x, y1, y2, attrs) {},
-  __internal__drawImage(image, x, y, w, h) {},
+  drawLine(x1, y1, x2, y2, attrs) {},
+  drawLineH(x1, x2, y, attrs) {},
+  drawLineV(x, y1, y2, attrs) {},
+  drawImage(image, x, y, w, h) {},
 };
 
-function __internal__ensureContext() {
+/** @internal Asserts that the `WebGL2RenderingContext` object is not null */
+function ensureContext() {
   if (!gl) throw "unable to acquire canvas webgl context";
   return gl;
 }
 
-function __internal__transformColor(color: string) {
+/** @internal Transforms a hex color string into a RGBA tuple ranging from 0 to 1 */
+function transformColor(color: string) {
   if (!color.startsWith("#")) throw `color must begin with #: ${color}`;
   if (![6, 8].includes(color.substring(1).length))
     throw `invalid color format must #xxxxxx or #xxxxxxxx: ${color}`;
@@ -83,14 +86,14 @@ function __internal__transformColor(color: string) {
   return [red, green, blue, alpha] as const;
 }
 
-/** Creates vertex and fragment shaders and links to a new shader program */
-function __internal__createShaderProgram(
+/** @internal Creates vertex and fragment shaders and links to a new shader program */
+function createShaderProgram(
   gl: WebGL2RenderingContext,
   vertexSource: string,
   fragmentSource: string,
 ) {
-  const vs = __internal__createShader(gl, vertexSource, gl.VERTEX_SHADER);
-  const fs = __internal__createShader(gl, fragmentSource, gl.FRAGMENT_SHADER);
+  const vs = createShader(gl, vertexSource, gl.VERTEX_SHADER);
+  const fs = createShader(gl, fragmentSource, gl.FRAGMENT_SHADER);
   const program = gl.createProgram();
 
   gl.attachShader(program, vs);
@@ -110,8 +113,8 @@ function __internal__createShaderProgram(
   return program;
 }
 
-/** Creates and compiles GLSL source code into a shader */
-function __internal__createShader(gl: WebGL2RenderingContext, src: string, type: number) {
+/** @internal Creates and compiles GLSL source code into a shader */
+function createShader(gl: WebGL2RenderingContext, src: string, type: number) {
   const shader = gl.createShader(type);
   if (!shader) throw "unable to create shader";
 

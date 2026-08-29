@@ -156,13 +156,13 @@ export function buttonReleased(button: number) {
   return buttonStates[button]?.up;
 }
 
-/** Prevents window input events from affecting the current input state*/
-export function __internal__freezeInputState() {
+/** @internal Prevents window input events from affecting the current input state*/
+export function freezeInputState() {
   frozen = true;
 }
 
-/** Resets all input states*/
-export function __internal__resetInputState() {
+/** @internal Resets all input states*/
+export function resetInputState() {
   for (const key in keyStates) {
     const state = keyStates[key];
     state.down = state.up = false;
@@ -176,23 +176,23 @@ export function __internal__resetInputState() {
   frozen = false;
 }
 
-/** Initializes the input module */
-export function __internal__initInput() {
-  window.removeEventListener("keydown", __internal__handleKeyEvent, true);
-  window.removeEventListener("keyup", __internal__handleKeyEvent, true);
-  window.removeEventListener("mousedown", __internal__handleMouseEvent, true);
-  window.removeEventListener("mouseup", __internal__handleMouseEvent, true);
+/** @internal Initializes the input module */
+export function initInput() {
+  window.removeEventListener("keydown", handleKeyEvent, true);
+  window.removeEventListener("keyup", handleKeyEvent, true);
+  window.removeEventListener("mousedown", handleMouseEvent, true);
+  window.removeEventListener("mouseup", handleMouseEvent, true);
 
-  window.addEventListener("keydown", __internal__handleKeyEvent, true);
-  window.addEventListener("keyup", __internal__handleKeyEvent, true);
-  window.addEventListener("mousedown", __internal__handleMouseEvent, true);
-  window.addEventListener("mouseup", __internal__handleMouseEvent, true);
+  window.addEventListener("keydown", handleKeyEvent, true);
+  window.addEventListener("keyup", handleKeyEvent, true);
+  window.addEventListener("mousedown", handleMouseEvent, true);
+  window.addEventListener("mouseup", handleMouseEvent, true);
 
   info("initialized input module");
 }
 
-/** Window listener to handle keydown/keyup events */
-function __internal__handleKeyEvent(e: KeyboardEvent) {
+/** @internal Window listener to handle keydown/keyup events */
+function handleKeyEvent(e: KeyboardEvent) {
   if (frozen) return;
 
   const key = e.key.toUpperCase();
@@ -203,16 +203,16 @@ function __internal__handleKeyEvent(e: KeyboardEvent) {
 
   switch (e.type) {
     case "keydown":
-      __internal__updateInputState(keyStates[key], true);
+      updateInputState(keyStates[key], true);
       break;
     case "keyup":
-      __internal__updateInputState(keyStates[key], false);
+      updateInputState(keyStates[key], false);
       break;
   }
 }
 
-/** Window listener to handle mousedown/mouseup events */
-function __internal__handleMouseEvent(e: MouseEvent) {
+/** @internal Window listener to handle mousedown/mouseup events */
+function handleMouseEvent(e: MouseEvent) {
   if (frozen) return;
 
   const button = e.button;
@@ -223,16 +223,16 @@ function __internal__handleMouseEvent(e: MouseEvent) {
 
   switch (e.type) {
     case "mousedown":
-      __internal__updateInputState(buttonStates[button], true);
+      updateInputState(buttonStates[button], true);
       break;
     case "mouseup":
-      __internal__updateInputState(buttonStates[button], false);
+      updateInputState(buttonStates[button], false);
       break;
   }
 }
 
-/** Updates an input state depending on whether its corresponding key/button is being pressed */
-function __internal__updateInputState(state: InputState, inputPressed: boolean) {
+/** @internal Updates an input state depending on whether its corresponding key/button is being pressed */
+function updateInputState(state: InputState, inputPressed: boolean) {
   state.down = !state.hold && inputPressed;
   state.up = state.hold && !inputPressed;
   state.hold = inputPressed;

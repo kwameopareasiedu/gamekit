@@ -12,13 +12,13 @@ export function cancelTimeout(timeout: Timeout) {
   timeout.completed = true;
 }
 
-/** Creates a new timeout object */
-export function __internal__createTimeout(timeoutMs: number, task: () => void) {
+/** @internal Creates a new timeout object */
+export function createTimeout(timeoutMs: number, task: () => void) {
   return { task, timeoutMs, completed: false } as Timeout;
 }
 
-/** Decrements the timeout's timeoutMs till it reaches 0, then invokes its task */
-export function __internal__updateTimeout(timeout: Timeout) {
+/** @internal Decrements the timeout's timeoutMs till it reaches 0, then invokes its task */
+export function updateTimeout(timeout: Timeout) {
   if (timeout.completed) return;
 
   timeout.timeoutMs = Math.max(0, timeout.timeoutMs - FRAME_INTERVAL_MS);

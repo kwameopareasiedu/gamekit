@@ -1,18 +1,18 @@
 import { Backend } from "@/rendering/backend";
 import { clamp, info } from "@/utils/helpers";
 import { Viewport } from "@/utils/types";
-import { __internal__webglBackend } from "@/rendering/backend-webgl";
+import { webglBackend } from "@/rendering/backend-webgl";
 
 export type DrawCall =
-  | { type: "clear-screen"; args: Parameters<Backend["__internal__clearScreen"]> }
-  | { type: "draw-line"; args: Parameters<Backend["__internal__drawLine"]> }
-  | { type: "draw-line-h"; args: Parameters<Backend["__internal__drawLineH"]> }
-  | { type: "draw-line-v"; args: Parameters<Backend["__internal__drawLineV"]> }
-  | { type: "draw-image"; args: Parameters<Backend["__internal__drawImage"]> };
+  | { type: "clear-screen"; args: Parameters<Backend["clearScreen"]> }
+  | { type: "draw-line"; args: Parameters<Backend["drawLine"]> }
+  | { type: "draw-line-h"; args: Parameters<Backend["drawLineH"]> }
+  | { type: "draw-line-v"; args: Parameters<Backend["drawLineV"]> }
+  | { type: "draw-image"; args: Parameters<Backend["drawImage"]> };
 
 const MAX_LAYERS = 64;
 
-const backend: Backend = __internal__webglBackend;
+const backend: Backend = webglBackend;
 const drawCalls: DrawCall[][] = Array(MAX_LAYERS)
   .fill(null)
   .map(() => []);
@@ -30,49 +30,49 @@ export function onLayer(layer: number, action: () => void) {
 }
 
 /** Clears the screen with a color */
-export function clearScreen(...args: Parameters<Backend["__internal__clearScreen"]>) {
+export function clearScreen(...args: Parameters<Backend["clearScreen"]>) {
   drawCalls[0].push({ type: "clear-screen", args });
 }
 
 /** Draws a line from `(x1, y1)` to `(x2, y2)` */
-export function drawLine(...args: Parameters<Backend["__internal__drawLine"]>) {
+export function drawLine(...args: Parameters<Backend["drawLine"]>) {
   drawCalls[selectedLayer].push({ type: "draw-line", args });
 }
 
 /** Draws a horizontal line from `(x1, y)` to `(x2, y)` */
-export function drawLineH(...args: Parameters<Backend["__internal__drawLineH"]>) {
+export function drawLineH(...args: Parameters<Backend["drawLineH"]>) {
   drawCalls[selectedLayer].push({ type: "draw-line-h", args });
 }
 
 /** Draws a vertical line from `(x, y1)` to `(x, y2)` */
-export function drawLineV(...args: Parameters<Backend["__internal__drawLineV"]>) {
+export function drawLineV(...args: Parameters<Backend["drawLineV"]>) {
   drawCalls[selectedLayer].push({ type: "draw-line-v", args });
 }
 
 /** Draws a center-origin image at (x, y) with the specified width and height */
-export function drawImage(...args: Parameters<Backend["__internal__drawImage"]>) {
+export function drawImage(...args: Parameters<Backend["drawImage"]>) {
   drawCalls[selectedLayer].push({ type: "draw-image", args });
 }
 
-/** Applies all draw calls to the window */
-export function __internal__applyDrawCalls() {
+/** @internal Applies all draw calls to the window */
+export function executeDrawCalls() {
   for (const layer of drawCalls) {
     for (const call of layer) {
       switch (call.type) {
         case "clear-screen":
-          backend.__internal__clearScreen(...call.args);
+          backend.clearScreen(...call.args);
           break;
         case "draw-line":
-          backend.__internal__drawLine(...call.args);
+          backend.drawLine(...call.args);
           break;
         case "draw-line-h":
-          backend.__internal__drawLineH(...call.args);
+          backend.drawLineH(...call.args);
           break;
         case "draw-line-v":
-          backend.__internal__drawLineV(...call.args);
+          backend.drawLineV(...call.args);
           break;
         case "draw-image":
-          backend.__internal__drawImage(...call.args);
+          backend.drawImage(...call.args);
           break;
       }
     }
@@ -81,14 +81,14 @@ export function __internal__applyDrawCalls() {
   }
 }
 
-/** Initializes the renderer module */
-export function __internal__initRenderer(args: { viewport: Viewport }) {
-  backend.__internal__init(args);
+/** @internal Initializes the renderer module */
+export function initRenderer(args: { viewport: Viewport }) {
+  backend.init(args);
   info("initialized renderer backend");
 }
 
-/** Updates the viewport bounds of the renderer backend */
-export function __internal__updateRendererViewport(viewport: Viewport) {
-  backend.__internal__updateViewport(viewport);
+/** @internal Updates the viewport bounds of the renderer backend */
+export function updateViewport(viewport: Viewport) {
+  backend.updateViewport(viewport);
   info("renderer viewport changed");
 }

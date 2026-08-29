@@ -1,19 +1,19 @@
 import {
-  __internal__disposeScene,
-  __internal__flushScene,
-  __internal__renderScene,
-  __internal__startScene,
-  __internal__updateScene,
+  disposeScene,
+  flushScene,
+  renderScene,
+  startScene,
+  updateScene,
   Scene,
 } from "@/core/scene";
 import { error, FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
-import { __internal__createTimeout } from "@/utils/timeout";
+import { createTimeout } from "@/utils/timeout";
 import {
-  __internal__freezeInputState,
-  __internal__initInput,
-  __internal__resetInputState,
+  freezeInputState,
+  initInput,
+  resetInputState,
 } from "@/core/input";
-import { __internal__initRenderer, __internal__updateRendererViewport } from "@/rendering/renderer";
+import { initRenderer, updateViewport } from "@/rendering/renderer";
 import { Resolution, resolutions } from "@/core/settings";
 import { Viewport } from "@/utils/types";
 
@@ -33,16 +33,16 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   resolution = args.resolution ?? resolutions.hd;
 
-  __internal__initRoot({ resolution });
-  __internal__initInput();
-  __internal__initRenderer({ viewport });
+  initRoot({ resolution });
+  initInput();
+  initRenderer({ viewport });
 
   info("created application");
 
   currentScene = args.initialScene;
   appIsRunning = true;
 
-  await __internal__beginGameLoop();
+  await beginGameLoop();
 
   info("application started");
 }
@@ -71,10 +71,10 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
   if (!currentScene) throw "no current scene";
 
   if (typeof taskOrTimeoutMs === "function") {
-    currentScene.newTimeouts.push(__internal__createTimeout(0, taskOrTimeoutMs));
+    currentScene.newTimeouts.push(createTimeout(0, taskOrTimeoutMs));
   } else {
     if (!task) throw "cannot schedule an undefined task";
-    currentScene.newTimeouts.push(__internal__createTimeout(taskOrTimeoutMs, task));
+    currentScene.newTimeouts.push(createTimeout(taskOrTimeoutMs, task));
   }
 }
 
@@ -84,8 +84,8 @@ export async function __internal__handleHmr() {
   hmrAvailable = true;
 }
 
-// Creates the canvas and UI root container
-function __internal__initRoot(args: { resolution: Resolution }) {
+/** @internal Creates the canvas and UI root container */
+function initRoot(args: { resolution: Resolution }) {
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
   const resolutionAspect = args.resolution[0] / args.resolution[1];
 
@@ -114,7 +114,7 @@ function __internal__initRoot(args: { resolution: Resolution }) {
     viewport[0] = 0.5 * (window.innerWidth - viewport[2]);
     viewport[1] = 0.5 * (window.innerHeight - viewport[3]);
 
-    __internal__updateRendererViewport(viewport);
+    updateViewport(viewport);
   }
 
   window.addEventListener("resize", handleCanvasResize);
@@ -123,8 +123,8 @@ function __internal__initRoot(args: { resolution: Resolution }) {
   info("initialized html root");
 }
 
-/** Processes a frame in the game loop */
-async function __internal__beginGameLoop() {
+/** @internal Processes a frame in the game loop */
+async function beginGameLoop() {
   try {
     const nextFrame = () => {
       return new Promise((resolve) => requestAnimationFrame(resolve));
@@ -134,11 +134,11 @@ async function __internal__beginGameLoop() {
     let frameTimeAcc = 0;
 
     if (currentScene) {
-      __internal__toggleLoader(true);
+      toggleLoader(true);
 
-      await __internal__startScene(currentScene);
+      await startScene(currentScene);
 
-      __internal__toggleLoader(false);
+      toggleLoader(false);
     }
 
     while (appIsRunning) {
@@ -150,34 +150,34 @@ async function __internal__beginGameLoop() {
       while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
         frameTimeAcc -= FRAME_INTERVAL_MS;
 
-        __internal__freezeInputState();
+        freezeInputState();
 
         if (currentScene) {
-          await __internal__updateScene(currentScene);
+          await updateScene(currentScene);
         }
 
-        __internal__resetInputState();
+        resetInputState();
       }
 
       if (currentScene) {
-        await __internal__renderScene(currentScene);
-        await __internal__flushScene(currentScene, hmrAvailable);
+        await renderScene(currentScene);
+        await flushScene(currentScene, hmrAvailable);
       }
 
       if (stagedScene) {
-        __internal__toggleLoader(true);
+        toggleLoader(true);
 
         if (currentScene) {
-          await __internal__disposeScene(currentScene);
+          await disposeScene(currentScene);
         }
 
         currentScene = stagedScene;
 
-        await __internal__startScene(currentScene);
+        await startScene(currentScene);
 
         stagedScene = null;
 
-        __internal__toggleLoader(false);
+        toggleLoader(false);
       }
 
       hmrAvailable = false;
@@ -191,15 +191,15 @@ async function __internal__beginGameLoop() {
     info("disposing application");
 
     if (currentScene) {
-      await __internal__disposeScene(currentScene);
+      await disposeScene(currentScene);
     }
 
     info("application disposed");
   }
 }
 
-/** Toggles the visibility of the loading div */
-function __internal__toggleLoader(visible: boolean) {
+/** @internal Toggles the visibility of the loading div */
+function toggleLoader(visible: boolean) {
   const loader = document.getElementById("__loader")!;
   loader.hidden = !visible;
 }
