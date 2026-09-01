@@ -1,4 +1,4 @@
-import { info } from "@/utils/helpers";
+import { debug } from "@/utils/helpers";
 
 export const KEY_ENTER = "Enter";
 export const KEY_TAB = "Tab";
@@ -188,7 +188,7 @@ export function initInput() {
   window.addEventListener("mousedown", handleMouseEvent, true);
   window.addEventListener("mouseup", handleMouseEvent, true);
 
-  info("initialized input module");
+  debug("initialized input module");
 }
 
 /** @internal Window listener to handle keydown/keyup events */

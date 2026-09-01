@@ -1,10 +1,51 @@
-import { Backend } from "@/rendering/backend";
-import { Viewport } from "@/utils/types";
+import { Backend, RGBA, Viewport } from "@/utils/types";
+import { mat4 } from "wgpu-matrix";
 
-let viewport: Viewport = [0, 0, 0, 0];
-let gl: WebGL2RenderingContext | null = null;
+const MAX_SPRITE_PER_BATCH = 250;
+const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
+const QUAD_ATTRS = 4; // x, y, u, v
+const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
+const INSTANCE_ATTRS = 5; // tx, ty, r, sx, sy
+const INSTANCE_ATTRS_STRIDE = INSTANCE_ATTRS * FLOAT_SIZE;
+const DEFAULT_VERT_SRC = `#version 300 es
+  layout(location=0) in vec2  a_position;
+  layout(location=1) in vec2  a_uv;
 
-const hexDecMap: Record<string, number> = {
+  layout(location=2) in vec2  a_translate;
+  layout(location=3) in float a_rotation;
+  layout(location=4) in vec2  a_scale;
+  
+  uniform mat4 u_projection;
+  uniform mat4 u_view;
+  
+  out vec2 f_uv;
+  
+  void main() {
+    float cs = cos(a_rotation);
+    float sn = sin(a_rotation);
+    
+    vec2 scaled = a_position * a_scale;
+    vec2 rotated = vec2(scaled.x * cs - scaled.y * sn, scaled.x * sn + scaled.y * cs);
+    vec2 world_pos = rotated + a_translate;
+
+    gl_Position = u_projection * u_view * vec4(world_pos, 0, 1);
+    f_uv = a_uv;
+  }`;
+const DEFAULT_FRAG_SRC = `#version 300 es
+  precision highp float;
+
+  in vec2 f_uv;
+  
+  out vec4 fragColor;
+  
+//  uniform sampler2D u_tex;
+  
+  void main() {
+//    fragColor = texture(u_tex, f_uv);
+    fragColor = vec4(0.8, 1, 1, 1);
+  }`;
+
+const HEX_DEC_MAP: Record<string, number> = {
   "0": 0,
   "1": 1,
   "2": 2,
@@ -23,45 +64,154 @@ const hexDecMap: Record<string, number> = {
   f: 15,
 };
 
+const instanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
+const orthoMatrix = mat4.identity();
+const viewMatrix = mat4.identity();
+
+let gl: WebGL2RenderingContext | null = null;
+let vao: WebGLVertexArrayObject | null = null;
+let quadBuffer: WebGLBuffer | null = null;
+let instanceBuffer: WebGLBuffer | null = null;
+let shaderProgram: WebGLProgram | null = null;
+let projectionUniformLoc: WebGLUniformLocation | null = null;
+let viewUniformLoc: WebGLUniformLocation | null = null;
+let viewport: Viewport = [0, 0, 0, 0];
+let clearColor: RGBA = [0, 0, 0, 1];
+
 /** @internal A backend which renders to a canvas using WebGL */
 export const webglBackend: Backend = {
-  init({ viewport }): void {
-    const canvas = document.getElementById("__canvas") as HTMLCanvasElement;
-    gl = canvas.getContext("webgl2");
-
+  init({ canvas, viewport: vp }): void {
+    if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) throw "webgl2 not supported";
 
-    this.updateViewport(viewport);
-  },
-  updateViewport(_viewport): void {
-    gl?.enable(gl.SCISSOR_TEST);
-    gl?.scissor(..._viewport);
-    gl?.clearColor(0.0, 0.0, 0.0, 1);
-    gl?.clear(gl.COLOR_BUFFER_BIT);
-    gl?.disable(gl.SCISSOR_TEST);
-    gl?.viewport(..._viewport);
+    this.update({ viewport: vp });
 
-    viewport = _viewport;
+    //    gl.enable(gl.BLEND);
+    //    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    vao = gl.createVertexArray();
+    quadBuffer = gl.createBuffer();
+    instanceBuffer = gl.createBuffer();
+    shaderProgram = createProgram(gl, DEFAULT_VERT_SRC, DEFAULT_FRAG_SRC);
+    projectionUniformLoc = gl.getUniformLocation(shaderProgram, "u_projection");
+    viewUniformLoc = gl.getUniformLocation(shaderProgram, "u_view");
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      // prettier-ignore
+      new Float32Array([
+        -0.5,  0.5, 0, 1,
+        -0.5, -0.5, 0, 0,
+         0.5, -0.5, 1, 0,
+
+        -0.5,  0.5, 0, 1,
+         0.5, -0.5, 1, 0,
+         0.5,  0.5, 1, 1,
+      ]),
+      gl.STATIC_DRAW,
+    );
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, instanceData, gl.DYNAMIC_DRAW);
+
+    gl.bindVertexArray(vao);
+
+    gl.enableVertexAttribArray(0); // a_position
+    gl.enableVertexAttribArray(1); // a_uv
+    gl.enableVertexAttribArray(2); // a_translate
+    gl.enableVertexAttribArray(3); // a_rotation
+    gl.enableVertexAttribArray(4); // a_scale
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, QUAD_ATTRS_STRIDE, 0);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, QUAD_ATTRS_STRIDE, 2 * FLOAT_SIZE);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 0);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 2 * FLOAT_SIZE);
+    gl.vertexAttribPointer(4, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 3 * FLOAT_SIZE);
+
+    gl.vertexAttribDivisor(0, 0);
+    gl.vertexAttribDivisor(1, 0);
+    gl.vertexAttribDivisor(2, 1);
+    gl.vertexAttribDivisor(3, 1);
+    gl.vertexAttribDivisor(4, 1);
   },
-  clearScreen(color) {
+  update({ viewport: vp, clearColor: cc }) {
+    if (cc) clearColor = transformColor(cc);
+
+    if (vp) {
+      gl?.clearColor(0, 0, 0, 1);
+      gl?.clear(gl.COLOR_BUFFER_BIT);
+      gl?.viewport(...vp);
+
+      const [hw, hh] = [0.5 * vp[2], 0.5 * vp[3]];
+      mat4.ortho(-hw, hw, -hh, hh, -1, 1, orthoMatrix);
+      viewport = vp;
+    }
+  },
+  draw(drawables) {
     const gl = ensureContext();
 
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(...viewport);
-    gl.clearColor(...transformColor(color));
+    gl.clearColor(...clearColor);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
+
+    if (drawables.length === 0) return;
+
+    let drawableCount = 0;
+    let lastImage = drawables[0].image;
+
+    for (const drawable of drawables) {
+      const shouldFlush = drawable.image !== lastImage || drawableCount === MAX_SPRITE_PER_BATCH;
+
+      if (shouldFlush) {
+        flush(gl, drawableCount);
+        lastImage = drawable.image;
+        drawableCount = 0;
+      }
+
+      const bufferIdx = drawableCount * INSTANCE_ATTRS;
+      const wFinal = drawable.size[0] * drawable.scale[0];
+      const hFinal = drawable.size[1] * drawable.scale[1];
+
+      //noinspection PointlessArithmeticExpressionJS
+      instanceData[bufferIdx + 0] /* tx */ = drawable.pos[0];
+      instanceData[bufferIdx + 1] /* ty */ = drawable.pos[1];
+      instanceData[bufferIdx + 2] /* r  */ = drawable.rot;
+      instanceData[bufferIdx + 3] /* sx */ = wFinal;
+      instanceData[bufferIdx + 4] /* sy */ = hFinal;
+
+      drawableCount++;
+    }
+
+    if (drawableCount > 0) {
+      flush(gl, drawableCount);
+    }
   },
-  drawLine(x1, y1, x2, y2, attrs) {},
-  drawLineH(x1, x2, y, attrs) {},
-  drawLineV(x, y1, y2, attrs) {},
-  drawImage(image, x, y, w, h) {},
 };
 
 /** @internal Asserts that the `WebGL2RenderingContext` object is not null */
 function ensureContext() {
   if (!gl) throw "unable to acquire canvas webgl context";
   return gl;
+}
+
+/** @internal Executes an instanced draw call */
+function flush(gl: WebGL2RenderingContext, instances: number) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData);
+
+  gl.useProgram(shaderProgram);
+  gl.uniformMatrix4fv(projectionUniformLoc, false, orthoMatrix);
+  gl.uniformMatrix4fv(viewUniformLoc, false, viewMatrix);
+//  console.log(orthoMatrix.toString());
+
+  gl.bindVertexArray(vao);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instances);
 }
 
 /** @internal Transforms a hex color string into a RGBA tuple ranging from 0 to 1 */
@@ -78,20 +228,16 @@ function transformColor(color: string) {
     colorValue.slice(6, 8) || "ff",
   ];
 
-  const red = (16 * hexDecMap[hexR[0]] + hexDecMap[hexR[1]]) / 255.0;
-  const green = (16 * hexDecMap[hexG[0]] + hexDecMap[hexG[1]]) / 255.0;
-  const blue = (16 * hexDecMap[hexB[0]] + hexDecMap[hexB[1]]) / 255.0;
-  const alpha = (16 * hexDecMap[hexA[0]] + hexDecMap[hexA[1]]) / 255.0;
+  const r = (16 * HEX_DEC_MAP[hexR[0]] + HEX_DEC_MAP[hexR[1]]) / 255.0;
+  const g = (16 * HEX_DEC_MAP[hexG[0]] + HEX_DEC_MAP[hexG[1]]) / 255.0;
+  const b = (16 * HEX_DEC_MAP[hexB[0]] + HEX_DEC_MAP[hexB[1]]) / 255.0;
+  const a = (16 * HEX_DEC_MAP[hexA[0]] + HEX_DEC_MAP[hexA[1]]) / 255.0;
 
-  return [red, green, blue, alpha] as const;
+  return [r, g, b, a] as RGBA;
 }
 
 /** @internal Creates vertex and fragment shaders and links to a new shader program */
-function createShaderProgram(
-  gl: WebGL2RenderingContext,
-  vertexSource: string,
-  fragmentSource: string,
-) {
+function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string) {
   const vs = createShader(gl, vertexSource, gl.VERTEX_SHADER);
   const fs = createShader(gl, fragmentSource, gl.FRAGMENT_SHADER);
   const program = gl.createProgram();

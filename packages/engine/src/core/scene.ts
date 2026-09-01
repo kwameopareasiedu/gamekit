@@ -1,10 +1,10 @@
-import { getSystemComponentArchetype, BaseSystemState, System } from "@/core/system";
+import { BaseSystemState, getSystemComponentArchetype, System } from "@/core/system";
 import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
-import { info } from "@/utils/helpers";
-import { updateTimeout, Timeout } from "@/utils/timeout";
-import { executeDrawCalls } from "@/rendering/renderer";
-import { fetchAsset } from "@/core/assets";
+import { debug } from "@/utils/helpers";
+import { Timeout, updateTimeout } from "@/utils/timeout";
+import { flushRenderer } from "@/rendering/renderer";
+import { downloadAsset } from "@/core/assets";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -26,10 +26,10 @@ export const sceneRegistry: Record<string, Scene> = {};
 export function createScene(args: {
   id: string;
   entities: Entity[];
-  systems: System<BaseSystemState>[];
+  systems: System<Any>[];
   assetPaths?: string[];
 }) {
-  const uniqueSystems: Record<string, System<BaseSystemState>> = {};
+  const uniqueSystems: Record<string, System<Any>> = {};
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
@@ -46,7 +46,7 @@ export function createScene(args: {
   const scene: Scene = {
     id: args.id,
     entities: args.entities,
-    systems: uniqueSystems,
+    systems: uniqueSystems as never,
     systemStates: systemStates,
     assetPaths: args.assetPaths,
     archetypeEntities: {},
@@ -64,33 +64,33 @@ export function createScene(args: {
 
 /** Adds a new entity to the scene */
 export function addEntityToScene(scene: Scene, entity: Entity) {
-  info(`adding entity: ${entity.__id} from scene: ${scene.id}`);
+  debug(`adding entity: ${entity.__id} from scene: ${scene.id}`);
 
   scheduleTask(() => {
     scene.entities.push(entity);
     updateSceneArchetypeEntities(scene);
-    info(`added entity: ${entity.__id} from scene: ${scene.id}`);
+    debug(`added entity: ${entity.__id} from scene: ${scene.id}`);
   });
 }
 
 /** Removes an entity from the scene */
 export function removeEntityFromScene(scene: Scene, entity: Entity) {
-  info(`removing entity: ${entity.__id} from scene: ${scene.id}`);
+  debug(`removing entity: ${entity.__id} from scene: ${scene.id}`);
 
   scheduleTask(() => {
     scene.entities.splice(scene.entities.indexOf(entity, 1));
     updateSceneArchetypeEntities(scene);
-    info(`removed entity: ${entity.__id} from scene: ${scene.id}`);
+    debug(`removed entity: ${entity.__id} from scene: ${scene.id}`);
   });
 }
 
 /** @internal Initializes a scene's systems */
 export async function startScene(scene: Scene) {
-  info(`starting scene: ${scene.id}`);
+  debug(`starting scene: ${scene.id}`);
 
   if (scene.assetPaths) {
-    await Promise.all(scene.assetPaths.map(fetchAsset));
-    info(`fetched assets for scene: ${scene.id}`);
+    await Promise.all(scene.assetPaths.map(downloadAsset));
+    debug(`fetched assets for scene: ${scene.id}`);
   }
 
   for (const systemId in scene.systems) {
@@ -107,7 +107,7 @@ export async function startScene(scene: Scene) {
     }
   }
 
-  info(`started scene: ${scene.id}`);
+  debug(`started scene: ${scene.id}`);
 }
 
 /** @internal Updates a scene's systems */
@@ -141,7 +141,7 @@ export async function renderScene(scene: Scene) {
     }
   }
 
-  executeDrawCalls();
+  flushRenderer();
 }
 
 /** @internal Flushes a scene's systems at the end of a frame */
@@ -169,7 +169,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       for (const currentSystem of currentSystems) {
         if (newSystems.every((sys) => sys.__id !== currentSystem.__id)) {
-          info(`removing system: ${currentSystem.__id} from scene: ${scene.id}`);
+          debug(`removing system: ${currentSystem.__id} from scene: ${scene.id}`);
 
           const [state, entities] = getSystemSceneData(currentSystem, scene);
           currentSystem.dispose?.(state, entities);
@@ -180,7 +180,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       for (const newSystem of newSystems) {
         if (currentSystems.every((sys) => sys.__id !== newSystem.__id)) {
-          info(`adding system: ${newSystem.__id} to scene: ${scene.id}`);
+          debug(`adding system: ${newSystem.__id} to scene: ${scene.id}`);
 
           scene.systems[newSystem.__id] = newSystem;
           scene.systemStates[newSystem.__id] = newSystem.createState?.() ?? {};
@@ -198,7 +198,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
             currentSystem.__id === newSystem.__id &&
             currentSystem.__version !== newSystem.__version
           ) {
-            info(`updating system: ${newSystem.__id} in scene: ${scene.id}`);
+            debug(`updating system: ${newSystem.__id} in scene: ${scene.id}`);
 
             const currentState = scene.systemStates[currentSystem.__id];
             const newState = newSystem.createState?.() ?? {};
@@ -218,7 +218,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
 /** @internal Disposes of a scene's systems */
 export async function disposeScene(scene: Scene) {
-  info(`disposing scene: ${scene.id}`);
+  debug(`disposing scene: ${scene.id}`);
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
@@ -229,7 +229,7 @@ export async function disposeScene(scene: Scene) {
     }
   }
 
-  info(`disposed scene: ${scene.id}`);
+  debug(`disposed scene: ${scene.id}`);
 }
 
 /** @internal Updates the archetype-to-entities map of a scene */

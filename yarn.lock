@@ -1341,6 +1341,11 @@ uri-js@^4.2.2:
   dependencies:
     punycode "^2.1.0"
 
+wgpu-matrix@^3.4.2:
+  version "3.4.2"
+  resolved "https://registry.yarnpkg.com/wgpu-matrix/-/wgpu-matrix-3.4.2.tgz#15fda104735ec8e8ec670db8d86b82ab310a9517"
+  integrity sha512-IfZFbG7olEYBD76VCZy2TzqM57GKy3LT++AZh37tMHPPByO6R2h61zXGBZFNPi2IzxNivNi8y5dvze5PjaczjA==
+
 which@^2.0.1:
   version "2.0.2"
   resolved "https://registry.yarnpkg.com/which/-/which-2.0.2.tgz#7c6a8dd0a636a0327e10b59c9286eee93f3f51b1"

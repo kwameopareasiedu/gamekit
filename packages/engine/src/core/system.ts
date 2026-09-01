@@ -13,7 +13,7 @@ export interface System<S extends BaseSystemState> extends HmrAware {
    * Entities with components matching these will be passed to the lifecycle functions.
    * If not specified or empty, all entities will be passed to the lifecycle functions
    */
-  readonly componentFactories?: ComponentFactory<unknown, object>[];
+  readonly componentFactories?: ComponentFactory<never, object>[];
   /** Creates the initial state for this system inside it's registered scene */
   readonly createState?: () => S | Promise<S>;
   /** Called **once** to initialize the system */

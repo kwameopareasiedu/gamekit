@@ -2,24 +2,18 @@ import {
   disposeScene,
   flushScene,
   renderScene,
+  Scene,
   startScene,
   updateScene,
-  Scene,
 } from "@/core/scene";
-import { error, FRAME_INTERVAL_MS, info, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
+import { debug, error, FRAME_INTERVAL_MS, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
 import { createTimeout } from "@/utils/timeout";
-import {
-  freezeInputState,
-  initInput,
-  resetInputState,
-} from "@/core/input";
-import { initRenderer, updateViewport } from "@/rendering/renderer";
+import { freezeInputState, initInput, resetInputState } from "@/core/input";
+import { initRenderer } from "@/rendering/renderer";
 import { Resolution, resolutions } from "@/core/settings";
-import { Viewport } from "@/utils/types";
 
 let appIsRunning = false;
 let resolution: Resolution = resolutions.hd;
-const viewport: Viewport = [0, 0, 0, 0];
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
@@ -33,18 +27,17 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   resolution = args.resolution ?? resolutions.hd;
 
-  initRoot({ resolution });
+  initRenderer({ resolution });
   initInput();
-  initRenderer({ viewport });
 
-  info("created application");
+  debug("created application");
 
   currentScene = args.initialScene;
   appIsRunning = true;
 
   await beginGameLoop();
 
-  info("application started");
+  debug("application started");
 }
 
 /** Stages a scene to be loaded in after the current frame */
@@ -80,47 +73,8 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
 
 /** Engine-level HMR handler (Called in _start.ts) */
 export async function __internal__handleHmr() {
-  info("HMR Detected");
+  debug("HMR Detected");
   hmrAvailable = true;
-}
-
-/** @internal Creates the canvas and UI root container */
-function initRoot(args: { resolution: Resolution }) {
-  const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
-  const resolutionAspect = args.resolution[0] / args.resolution[1];
-
-  function handleCanvasResize() {
-    canvas.width = Math.floor(window.innerWidth);
-    canvas.height = Math.floor(window.innerHeight);
-
-    if (window.innerWidth >= window.innerHeight) {
-      viewport[3] = window.innerHeight;
-      viewport[2] = viewport[3] * resolutionAspect;
-
-      if (viewport[2] > window.innerWidth) {
-        viewport[2] = window.innerWidth;
-        viewport[3] = viewport[2] / resolutionAspect;
-      }
-    } else {
-      viewport[2] = window.innerWidth;
-      viewport[3] = viewport[2] / resolutionAspect;
-
-      if (viewport[3] > window.innerHeight) {
-        viewport[3] = window.innerHeight;
-        viewport[2] = viewport[3] * resolutionAspect;
-      }
-    }
-
-    viewport[0] = 0.5 * (window.innerWidth - viewport[2]);
-    viewport[1] = 0.5 * (window.innerHeight - viewport[3]);
-
-    updateViewport(viewport);
-  }
-
-  window.addEventListener("resize", handleCanvasResize);
-  handleCanvasResize();
-
-  info("initialized html root");
 }
 
 /** @internal Processes a frame in the game loop */
@@ -188,13 +142,13 @@ async function beginGameLoop() {
     error("uncaught exception", err);
     throw err;
   } finally {
-    info("disposing application");
+    debug("disposing application");
 
     if (currentScene) {
       await disposeScene(currentScene);
     }
 
-    info("application disposed");
+    debug("application disposed");
   }
 }
 

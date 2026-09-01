@@ -9,9 +9,14 @@ export function defineConfig(config: GameKitConfig) {
   return config;
 }
 
+/** Logs a debug message to the browser console. Debug messages won't show in production */
+export function debug(...data: unknown[]) {
+  console.log("gamekit:", ...data);
+}
+
 /** Logs a message to the browser console */
 export function info(...data: unknown[]) {
-  console.log("gamekit:", ...data);
+  console.info("gamekit:", ...data);
 }
 
 /** Logs a warning message to the browser console */
