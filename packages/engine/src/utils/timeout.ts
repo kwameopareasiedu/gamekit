@@ -1,8 +1,9 @@
-import { FRAME_INTERVAL_MS, isPracticallyZero } from "@/utils/helpers";
+import { FRAME_INTERVAL_MS } from "@/utils/helpers";
+import { isPracticallyZero } from "@/utils/math";
 
 /** Timeout is a wrapper for a task function which executes after its timeout has elapsed. */
 export interface Timeout {
-  readonly task: () => void;
+  readonly task: () => void | Promise<void>;
   timeoutMs: number;
   completed: boolean;
 }
@@ -18,13 +19,13 @@ export function createTimeout(timeoutMs: number, task: () => void) {
 }
 
 /** @internal Decrements the timeout's timeoutMs till it reaches 0, then invokes its task */
-export function updateTimeout(timeout: Timeout) {
+export async function updateTimeout(timeout: Timeout) {
   if (timeout.completed) return;
 
   timeout.timeoutMs = Math.max(0, timeout.timeoutMs - FRAME_INTERVAL_MS);
 
   if (isPracticallyZero(timeout.timeoutMs)) {
     timeout.completed = true;
-    timeout.task();
+    await timeout.task();
   }
 }

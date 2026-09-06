@@ -113,7 +113,7 @@ export async function startScene(scene: Scene) {
 /** @internal Updates a scene's systems */
 export async function updateScene(scene: Scene) {
   for (const timeout of scene.timeouts) {
-    updateTimeout(timeout);
+    await updateTimeout(timeout);
   }
 
   for (const systemId in scene.systems) {

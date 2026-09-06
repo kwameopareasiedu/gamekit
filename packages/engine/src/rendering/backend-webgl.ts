@@ -36,13 +36,13 @@ const DEFAULT_FRAG_SRC = `#version 300 es
 
   in vec2 f_uv;
   
-  out vec4 fragColor;
+  out vec4 color;
   
-//  uniform sampler2D u_tex;
+  uniform sampler2D u_tex;
   
   void main() {
-//    fragColor = texture(u_tex, f_uv);
-    fragColor = vec4(0.8, 1, 1, 1);
+    color = texture(u_tex, f_uv);
+//    color = vec4(0.8, 1, 1, 1);
   }`;
 
 const HEX_DEC_MAP: Record<string, number> = {
@@ -65,16 +65,18 @@ const HEX_DEC_MAP: Record<string, number> = {
 };
 
 const instanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
-const orthoMatrix = mat4.identity();
+const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
 
 let gl: WebGL2RenderingContext | null = null;
 let vao: WebGLVertexArrayObject | null = null;
 let quadBuffer: WebGLBuffer | null = null;
 let instanceBuffer: WebGLBuffer | null = null;
+let textureBuffer: WebGLTexture | null = null;
 let shaderProgram: WebGLProgram | null = null;
 let projectionUniformLoc: WebGLUniformLocation | null = null;
 let viewUniformLoc: WebGLUniformLocation | null = null;
+let textureUniformLoc: WebGLUniformLocation | null = null;
 let viewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
 
@@ -85,9 +87,10 @@ export const webglBackend: Backend = {
     if (!gl) throw "webgl2 not supported";
 
     this.update({ viewport: vp });
+    console.log(gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS));
 
-    //    gl.enable(gl.BLEND);
-    //    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     vao = gl.createVertexArray();
     quadBuffer = gl.createBuffer();
@@ -95,6 +98,7 @@ export const webglBackend: Backend = {
     shaderProgram = createProgram(gl, DEFAULT_VERT_SRC, DEFAULT_FRAG_SRC);
     projectionUniformLoc = gl.getUniformLocation(shaderProgram, "u_projection");
     viewUniformLoc = gl.getUniformLocation(shaderProgram, "u_view");
+    textureUniformLoc = gl.getUniformLocation(shaderProgram, "u_tex");
 
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
     gl.bufferData(
@@ -114,6 +118,8 @@ export const webglBackend: Backend = {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, instanceData, gl.DYNAMIC_DRAW);
+
+    textureBuffer = gl.createTexture();
 
     gl.bindVertexArray(vao);
 
@@ -147,7 +153,7 @@ export const webglBackend: Backend = {
       gl?.viewport(...vp);
 
       const [hw, hh] = [0.5 * vp[2], 0.5 * vp[3]];
-      mat4.ortho(-hw, hw, -hh, hh, -1, 1, orthoMatrix);
+      mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
       viewport = vp;
     }
   },
@@ -169,7 +175,7 @@ export const webglBackend: Backend = {
       const shouldFlush = drawable.image !== lastImage || drawableCount === MAX_SPRITE_PER_BATCH;
 
       if (shouldFlush) {
-        flush(gl, drawableCount);
+        flush(gl, lastImage, drawableCount);
         lastImage = drawable.image;
         drawableCount = 0;
       }
@@ -189,7 +195,7 @@ export const webglBackend: Backend = {
     }
 
     if (drawableCount > 0) {
-      flush(gl, drawableCount);
+      flush(gl, lastImage, drawableCount);
     }
   },
 };
@@ -201,14 +207,20 @@ function ensureContext() {
 }
 
 /** @internal Executes an instanced draw call */
-function flush(gl: WebGL2RenderingContext, instances: number) {
+function flush(gl: WebGL2RenderingContext, image: HTMLImageElement, instances: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData);
 
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, textureBuffer);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
   gl.useProgram(shaderProgram);
-  gl.uniformMatrix4fv(projectionUniformLoc, false, orthoMatrix);
+  gl.uniformMatrix4fv(projectionUniformLoc, false, projectionMatrix);
   gl.uniformMatrix4fv(viewUniformLoc, false, viewMatrix);
-//  console.log(orthoMatrix.toString());
+  gl.uniform1i(textureUniformLoc, 0);
 
   gl.bindVertexArray(vao);
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instances);
