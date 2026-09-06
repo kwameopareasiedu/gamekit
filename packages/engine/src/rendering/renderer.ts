@@ -62,6 +62,11 @@ export function setClearColor(color: string) {
   backend.update({ clearColor: color });
 }
 
+/** Retrieves information about the current backend */
+export function getRendererInfo() {
+  return backend.describe();
+}
+
 /** Draws an image with specified parameters */
 export function drawImage(
   image: HTMLImageElement,

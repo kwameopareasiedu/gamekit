@@ -3,18 +3,18 @@ import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { debug } from "@/utils/helpers";
 import { Timeout, updateTimeout } from "@/utils/timeout";
-import { flushRenderer } from "@/rendering/renderer";
-import { downloadAsset } from "@/core/assets";
+import { flushRenderer, getRendererInfo } from "@/rendering/renderer";
+import { downloadAsset, createAtlas, getAsset } from "@/core/assets";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
   readonly id: string;
   readonly entities: Entity[];
   readonly systems: Record<string, System<BaseSystemState>>;
-  readonly assetPaths?: string[];
   readonly systemStates: Record<string, BaseSystemState>;
-  archetypeEntities: Record<string, Entity[]>;
-  assets: Record<string, string>;
+  readonly assetPaths?: string[];
+  systemArchetypeEntities: Record<string, Entity[]>;
+  assetAtlas: Awaited<ReturnType<typeof createAtlas>>;
   newTimeouts: Timeout[];
   timeouts: Timeout[];
 }
@@ -49,13 +49,13 @@ export function createScene(args: {
     systems: uniqueSystems as never,
     systemStates: systemStates,
     assetPaths: args.assetPaths,
-    archetypeEntities: {},
+    systemArchetypeEntities: {},
+    assetAtlas: { meta: [], textures: [] },
     newTimeouts: [],
     timeouts: [],
-    assets: {},
   };
 
-  updateSceneArchetypeEntities(scene);
+  updateSystemArchetypeEntities(scene);
 
   sceneRegistry[args.id] = scene;
 
@@ -68,7 +68,7 @@ export function addEntityToScene(scene: Scene, entity: Entity) {
 
   scheduleTask(() => {
     scene.entities.push(entity);
-    updateSceneArchetypeEntities(scene);
+    updateSystemArchetypeEntities(scene);
     debug(`added entity: ${entity.__id} from scene: ${scene.id}`);
   });
 }
@@ -79,7 +79,7 @@ export function removeEntityFromScene(scene: Scene, entity: Entity) {
 
   scheduleTask(() => {
     scene.entities.splice(scene.entities.indexOf(entity, 1));
-    updateSceneArchetypeEntities(scene);
+    updateSystemArchetypeEntities(scene);
     debug(`removed entity: ${entity.__id} from scene: ${scene.id}`);
   });
 }
@@ -91,6 +91,16 @@ export async function startScene(scene: Scene) {
   if (scene.assetPaths) {
     await Promise.all(scene.assetPaths.map(downloadAsset));
     debug(`fetched assets for scene: ${scene.id}`);
+
+    const { maxTextureSize } = getRendererInfo();
+    const assetImages = scene.assetPaths.map((path) => getAsset<HTMLImageElement>(path));
+
+    scene.assetAtlas = await createAtlas(assetImages, {
+      width: maxTextureSize,
+      height: maxTextureSize,
+    });
+
+    console.dir(scene.assetAtlas);
   }
 
   for (const systemId in scene.systems) {
@@ -185,7 +195,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           scene.systems[newSystem.__id] = newSystem;
           scene.systemStates[newSystem.__id] = newSystem.createState?.() ?? {};
 
-          updateSceneArchetypeEntities(scene);
+          updateSystemArchetypeEntities(scene);
 
           const [state, entities] = getSystemSceneData(newSystem, scene);
           newSystem.start?.(state, entities);
@@ -193,20 +203,20 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
       }
 
       for (const currentSystem of currentSystems) {
-        for (const newSystem of newSystems) {
+        for (const updatedSystem of newSystems) {
           if (
-            currentSystem.__id === newSystem.__id &&
-            currentSystem.__version !== newSystem.__version
+            currentSystem.__id === updatedSystem.__id &&
+            currentSystem.__version !== updatedSystem.__version
           ) {
-            debug(`updating system: ${newSystem.__id} in scene: ${scene.id}`);
+            debug(`updating system: ${updatedSystem.__id} in scene: ${scene.id}`);
 
             const currentState = scene.systemStates[currentSystem.__id];
-            const newState = newSystem.createState?.() ?? {};
+            const newState = updatedSystem.createState?.() ?? {};
             const mergedState = { ...newState, ...currentState };
 
-            scene.systems[newSystem.__id] = newSystem;
-            scene.systemStates[newSystem.__id] = mergedState;
-            updateSceneArchetypeEntities(scene);
+            scene.systems[updatedSystem.__id] = updatedSystem;
+            scene.systemStates[updatedSystem.__id] = mergedState;
+            updateSystemArchetypeEntities(scene);
           }
         }
       }
@@ -232,9 +242,9 @@ export async function disposeScene(scene: Scene) {
   debug(`disposed scene: ${scene.id}`);
 }
 
-/** @internal Updates the archetype-to-entities map of a scene */
-function updateSceneArchetypeEntities(scene: Scene) {
-  scene.archetypeEntities = Object.values(scene.systems).reduce(
+/** @internal Updates the archetype-entities map of a scene */
+function updateSystemArchetypeEntities(scene: Scene) {
+  scene.systemArchetypeEntities = Object.values(scene.systems).reduce(
     (map, system) => {
       const componentArchetype = getSystemComponentArchetype(system);
       if (map[componentArchetype]) return map;
@@ -248,7 +258,7 @@ function updateSceneArchetypeEntities(scene: Scene) {
 
       return { ...map, [componentArchetype]: matchingEntities };
     },
-    {} as Scene["archetypeEntities"],
+    {} as Scene["systemArchetypeEntities"],
   );
 }
 
@@ -256,7 +266,7 @@ function updateSceneArchetypeEntities(scene: Scene) {
 function getSystemSceneData(system: System<BaseSystemState>, scene: Scene) {
   const state = scene.systemStates[system.__id];
   const archetypeKey = getSystemComponentArchetype(system);
-  const entities = scene.archetypeEntities[archetypeKey];
+  const entities = scene.systemArchetypeEntities[archetypeKey];
 
   return [state, entities] as const;
 }

@@ -1,5 +1,5 @@
-import { packItems } from "../dist/core/assets.js";
 import test from "ava";
+import { packItems } from "../dist/core/assets.js";
 
 test("pack-items-basic", (t) => {
   const placements = packItems(
@@ -12,18 +12,18 @@ test("pack-items-basic", (t) => {
     { width: 10, height: 10 },
   );
 
-  t.deepEqual(placements, [
-    { x: 0, y: 0, w: 4, h: 3, layer: 0, id: "A" },
-    { x: 4, y: 0, w: 5, h: 5, layer: 0, id: "B" },
-    { x: 0, y: 5, w: 2, h: 4, layer: 0, id: "C" },
-    { x: 0, y: 3, w: 3, h: 2, layer: 0, id: "D" },
-  ]);
+  t.deepEqual(placements, {
+    A: { x: 0, y: 0, w: 4, h: 3, l: 0 },
+    B: { x: 4, y: 0, w: 5, h: 5, l: 0 },
+    C: { x: 0, y: 5, w: 2, h: 4, l: 0 },
+    D: { x: 0, y: 3, w: 3, h: 2, l: 0 },
+  });
 });
 
 test("pack-items-exact-fit", (t) => {
   const placements = packItems([{ id: "A", w: 10, h: 10 }], { width: 10, height: 10 });
 
-  t.deepEqual(placements, [{ x: 0, y: 0, w: 10, h: 10, layer: 0, id: "A" }]);
+  t.deepEqual(placements, { A: { x: 0, y: 0, w: 10, h: 10, l: 0 } });
 });
 
 test("pack-items-horizontal-split", (t) => {
@@ -36,11 +36,11 @@ test("pack-items-horizontal-split", (t) => {
     { width: 12, height: 4 },
   );
 
-  t.deepEqual(placements, [
-    { x: 0, y: 0, w: 3, h: 4, layer: 0, id: "A" },
-    { x: 3, y: 0, w: 5, h: 4, layer: 0, id: "B" },
-    { x: 8, y: 0, w: 4, h: 4, layer: 0, id: "C" },
-  ]);
+  t.deepEqual(placements, {
+    A: { x: 0, y: 0, w: 3, h: 4, l: 0 },
+    B: { x: 3, y: 0, w: 5, h: 4, l: 0 },
+    C: { x: 8, y: 0, w: 4, h: 4, l: 0 },
+  });
 });
 
 test("pack-items-vertical-split", (t) => {
@@ -53,11 +53,11 @@ test("pack-items-vertical-split", (t) => {
     { width: 4, height: 12 },
   );
 
-  t.deepEqual(placements, [
-    { x: 0, y: 0, w: 4, h: 3, layer: 0, id: "A" },
-    { x: 0, y: 3, w: 4, h: 5, layer: 0, id: "B" },
-    { x: 0, y: 8, w: 4, h: 4, layer: 0, id: "C" },
-  ]);
+  t.deepEqual(placements, {
+    A: { x: 0, y: 0, w: 4, h: 3, l: 0 },
+    B: { x: 0, y: 3, w: 4, h: 5, l: 0 },
+    C: { x: 0, y: 8, w: 4, h: 4, l: 0 },
+  });
 });
 
 test("pack-items-mixes-sizes", (t) => {
@@ -73,14 +73,14 @@ test("pack-items-mixes-sizes", (t) => {
     { width: 16, height: 16 },
   );
 
-  t.deepEqual(placements, [
-    { x: 0, y: 0, w: 7, h: 5, layer: 0, id: "A" },
-    { x: 0, y: 5, w: 4, h: 8, layer: 0, id: "B" },
-    { x: 0, y: 0, w: 6, h: 3, layer: 1, id: "C" },
-    { x: 6, y: 0, w: 3, h: 6, layer: 1, id: "D" },
-    { x: 0, y: 3, w: 5, h: 4, layer: 1, id: "E" },
-    { x: 0, y: 0, w: 2, h: 7, layer: 2, id: "F" },
-  ]);
+  t.deepEqual(placements, {
+    A: { x: 0, y: 0, w: 7, h: 5, l: 0 },
+    B: { x: 0, y: 5, w: 4, h: 8, l: 0 },
+    C: { x: 0, y: 0, w: 6, h: 3, l: 1 },
+    D: { x: 6, y: 0, w: 3, h: 6, l: 1 },
+    E: { x: 0, y: 3, w: 5, h: 4, l: 1 },
+    F: { x: 0, y: 0, w: 2, h: 7, l: 2 },
+  });
 });
 
 test("pack-items-identical-items", (t) => {
@@ -99,17 +99,17 @@ test("pack-items-identical-items", (t) => {
     { width: 12, height: 12 },
   );
 
-  t.deepEqual(placements, [
-    { x: 0, y: 0, w: 4, h: 4, layer: 0, id: "A" },
-    { x: 0, y: 4, w: 4, h: 4, layer: 0, id: "B" },
-    { x: 0, y: 8, w: 4, h: 4, layer: 0, id: "C" },
-    { x: 4, y: 0, w: 4, h: 4, layer: 0, id: "D" },
-    { x: 8, y: 0, w: 4, h: 4, layer: 0, id: "E" },
-    { x: 4, y: 4, w: 4, h: 4, layer: 0, id: "F" },
-    { x: 4, y: 8, w: 4, h: 4, layer: 0, id: "G" },
-    { x: 8, y: 4, w: 4, h: 4, layer: 0, id: "H" },
-    { x: 8, y: 8, w: 4, h: 4, layer: 0, id: "I" },
-  ]);
+  t.deepEqual(placements, {
+    A: { x: 0, y: 0, w: 4, h: 4, l: 0 },
+    B: { x: 0, y: 4, w: 4, h: 4, l: 0 },
+    C: { x: 0, y: 8, w: 4, h: 4, l: 0 },
+    D: { x: 4, y: 0, w: 4, h: 4, l: 0 },
+    E: { x: 8, y: 0, w: 4, h: 4, l: 0 },
+    F: { x: 4, y: 4, w: 4, h: 4, l: 0 },
+    G: { x: 4, y: 8, w: 4, h: 4, l: 0 },
+    H: { x: 8, y: 4, w: 4, h: 4, l: 0 },
+    I: { x: 8, y: 8, w: 4, h: 4, l: 0 },
+  });
 });
 
 test("pack-items-impossible-fit", (t) => {
@@ -134,10 +134,10 @@ test("pack-items-awkward fit", (t) => {
     { width: 10, height: 10 },
   );
 
-  t.deepEqual(placements, [
-    { x: 0, y: 0, w: 6, h: 6, layer: 0, id: "A" },
-    { x: 6, y: 0, w: 4, h: 6, layer: 0, id: "B" },
-    { x: 0, y: 6, w: 6, h: 4, layer: 0, id: "C" },
-    { x: 6, y: 6, w: 4, h: 4, layer: 0, id: "D" },
-  ]);
+  t.deepEqual(placements, {
+    A: { x: 0, y: 0, w: 6, h: 6, l: 0 },
+    B: { x: 6, y: 0, w: 4, h: 6, l: 0 },
+    C: { x: 0, y: 6, w: 6, h: 4, l: 0 },
+    D: { x: 6, y: 6, w: 4, h: 4, l: 0 },
+  });
 });

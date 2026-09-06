@@ -46,10 +46,17 @@ export type Drawable = {
 
 /** Represents a backend which translates drawables into screen operations */
 export interface Backend {
+  /** Gets the backend's features */
+  readonly describe: () => BackendInfo;
   /** Initializes the backend */
   readonly init: (args: { canvas: HTMLCanvasElement; viewport: Viewport }) => void;
   /** Updates the backend parameters */
   readonly update: (args: { viewport?: Viewport; clearColor?: string }) => void;
   /** Executes a list of draw commands */
   readonly draw: (drawables: Drawable[]) => void;
+}
+
+/** Represents information about a rendering backend */
+export interface BackendInfo {
+  readonly maxTextureSize: number;
 }

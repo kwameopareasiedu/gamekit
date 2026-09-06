@@ -1,5 +1,6 @@
 import { Backend, RGBA, Viewport } from "@/utils/types";
 import { mat4 } from "wgpu-matrix";
+import { error } from "@/utils/helpers";
 
 const MAX_SPRITE_PER_BATCH = 250;
 const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
@@ -42,7 +43,6 @@ const DEFAULT_FRAG_SRC = `#version 300 es
   
   void main() {
     color = texture(u_tex, f_uv);
-//    color = vec4(0.8, 1, 1, 1);
   }`;
 
 const HEX_DEC_MAP: Record<string, number> = {
@@ -82,12 +82,18 @@ let clearColor: RGBA = [0, 0, 0, 1];
 
 /** @internal A backend which renders to a canvas using WebGL */
 export const webglBackend: Backend = {
+  describe() {
+    const gl = ensureContext();
+
+    const maxTextureSize = Math.floor(0.85 * gl.getParameter(gl.MAX_TEXTURE_SIZE));
+
+    return { maxTextureSize: maxTextureSize };
+  },
   init({ canvas, viewport: vp }): void {
     if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) throw "webgl2 not supported";
 
     this.update({ viewport: vp });
-    console.log(gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS));
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -181,15 +187,13 @@ export const webglBackend: Backend = {
       }
 
       const bufferIdx = drawableCount * INSTANCE_ATTRS;
-      const wFinal = drawable.size[0] * drawable.scale[0];
-      const hFinal = drawable.size[1] * drawable.scale[1];
 
       //noinspection PointlessArithmeticExpressionJS
       instanceData[bufferIdx + 0] /* tx */ = drawable.pos[0];
       instanceData[bufferIdx + 1] /* ty */ = drawable.pos[1];
       instanceData[bufferIdx + 2] /* r  */ = drawable.rot;
-      instanceData[bufferIdx + 3] /* sx */ = wFinal;
-      instanceData[bufferIdx + 4] /* sy */ = hFinal;
+      instanceData[bufferIdx + 3] /* sx */ = drawable.size[0] * drawable.scale[0];
+      instanceData[bufferIdx + 4] /* sy */ = drawable.size[1] * drawable.scale[1];
 
       drawableCount++;
     }
@@ -259,7 +263,7 @@ function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmen
   gl.linkProgram(program);
 
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(gl.getProgramInfoLog(program));
+    error(gl.getProgramInfoLog(program));
     gl.deleteProgram(program);
     gl.deleteShader(vs);
     gl.deleteShader(fs);
@@ -280,7 +284,7 @@ function createShader(gl: WebGL2RenderingContext, src: string, type: number) {
   gl.compileShader(shader);
 
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(gl.getShaderInfoLog(shader));
+    error(gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
     throw `shader compilation failed: ${type}`;
   }

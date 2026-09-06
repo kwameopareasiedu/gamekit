@@ -7,8 +7,7 @@ type ImageTypePattern = `${string}.png` | `${string}.jpg` | `${string}.jpeg` | `
 type AssetTypeReturn<T extends string> = T extends ImageTypePattern ? HTMLImageElement : Blob;
 
 type Item = { id: string; w: number; h: number };
-type ItemRegion = { id: string; layer: number; x: number; y: number; w: number; h: number };
-type FreeRegion = { x: number; y: number; w: number; h: number };
+type Rect = { x: number; y: number; w: number; h: number; l: number };
 type AtlasOpts = { width: number; height: number };
 
 const IMAGE_FILE_EXTS = ["png", "jpg", "jpeg", "bmp"];
@@ -47,40 +46,80 @@ export async function downloadAsset<T extends string>(path: T): Promise<AssetTyp
 }
 
 /** Retrieves an asset matching the provided path from the cache, else returns `undefined` */
-export function getAsset<T extends string, R = AssetTypeReturn<T>>(path: T): R {
+export function getAsset<R = AssetTypeReturn<string>>(path: string): R {
   return assetCache[path] as never;
 }
 
-/** @internal Packs a number of items into an atlas */
-export function packItems(items: Item[], opts: AtlasOpts) {
-  const totalRegion: FreeRegion = { x: 0, y: 0, w: opts.width, h: opts.height };
-  const layers: FreeRegion[][] = [[totalRegion]];
-  const placements: ItemRegion[] = [];
+/** @internal Creates a texture atlas from the provided images and also returns metadata */
+export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
+  if (images.length === 0) throw "at least one image required for atlas";
 
-  for (const item of items) {
-    const placement = findItemPlacement(layers, item, opts);
-    if (!placement) throw `unable to pack item: ${item.id}`;
+  const imageRectsMap = packItems(
+    images.map((img) => ({ id: img.src, w: img.width, h: img.height })),
+    opts,
+  );
+  const imageRects = Object.entries(imageRectsMap).sort(([, r1], [, r2]) => r2.l - r1.l);
 
-    // If item requires a new layer, extend the layers
-    if (placement.layer === layers.length) {
-      layers.push([totalRegion]);
+  const textures: HTMLImageElement[] = [];
+  const canvas = document.createElement("canvas");
+  canvas.width = opts.width;
+  canvas.height = opts.height;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw "unable to create atlas canvas buffer";
+
+  let currentLayer = 0;
+
+  function flushCanvasToTexture() {
+    const texture = document.createElement("img");
+    texture.src = canvas.toDataURL("image/png");
+    textures.push(texture);
+
+    ctx!.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  for (const [rectId, rect] of imageRects) {
+    if (rect.l > currentLayer) {
+      // If the layer index changes, store the accumulated image
+      // to a new img element and clear the canvas element
+      flushCanvasToTexture();
+      currentLayer = rect.l;
     }
 
-    fitItemInLayer(layers[placement.layer], placement);
-    placements.push(placement);
+    // Draw image into its placement region on the canvas
+    const img = images.find((img) => img.src === rectId)!;
+    ctx.drawImage(img, 0, 0, img.width, img.height, rect.x, rect.y, rect.w, rect.h);
+  }
+
+  if (imageRects.length > 0) flushCanvasToTexture();
+
+  return { meta: imageRects, textures };
+}
+
+/** @internal Packs a number of items into one or more rect layers */
+export function packItems(items: Item[], opts: AtlasOpts) {
+  const layers: Rect[][] = [[{ x: 0, y: 0, w: opts.width, h: opts.height, l: 0 }]];
+  const placements: Record<string, Rect> = {};
+
+  for (const item of items) {
+    const rect = findItemRect(layers, item, opts);
+    if (!rect) throw `unable to pack item: ${item.id}`;
+
+    // If item requires a new layer, extend the layers
+    if (rect.l === layers.length) {
+      layers.push([{ x: 0, y: 0, w: opts.width, h: opts.height, l: rect.l }]);
+    }
+
+    placeItemRectInLayer(layers[rect.l], rect);
+    placements[item.id] = rect;
   }
 
   return placements;
 }
 
-/**
- * @internal Finds a region in the provided layers which can fit the provided item, and also
- * indicates if the item can't fit in any existing bin region, but can fit in a new bin.
- *
- * `placement` is null if the item cannot fit in the provided dimensions at all
- */
-function findItemPlacement(layers: FreeRegion[][], item: Item, opts: AtlasOpts) {
-  let itemRegion: ItemRegion | null = null;
+/** @internal Finds a region in the provided layers which can fit the provided item, or null */
+function findItemRect(layers: Rect[][], item: Item, opts: AtlasOpts) {
+  let itemRect: Rect | null = null;
   let bestShortSide = Infinity;
   let bestLongSide = Infinity;
 
@@ -99,31 +138,29 @@ function findItemPlacement(layers: FreeRegion[][], item: Item, opts: AtlasOpts) 
       // Check for free regions which can hold the item with the least remaining short side
       // In essence, this consumes smaller fragments first, increasing the packing density
       if (shortSide < bestShortSide || (shortSide === bestShortSide && longSide < bestLongSide)) {
-        const ldx = layers.indexOf(layer);
-        itemRegion = { x: free.x, y: free.y, w: item.w, h: item.h, layer: ldx, id: item.id };
+        itemRect = { x: free.x, y: free.y, w: item.w, h: item.h, l: layers.indexOf(layer) };
         bestShortSide = shortSide;
         bestLongSide = longSide;
       }
     }
   }
 
-  if (!itemRegion) {
+  if (!itemRect) {
     if (item.w <= opts.width && item.h <= opts.height) {
-      const ldx = layers.length;
-      itemRegion = { x: 0, y: 0, w: item.w, h: item.h, layer: ldx, id: item.id };
+      itemRect = { x: 0, y: 0, w: item.w, h: item.h, l: layers.length };
     }
   }
 
-  return itemRegion;
+  return itemRect;
 }
 
 /** @internal Subdivides the layer free regions to make room for the given region */
-function fitItemInLayer(layer: FreeRegion[], item: ItemRegion) {
+function placeItemRectInLayer(layer: Rect[], rect: Rect) {
   for (let ldx = layer.length - 1; ldx >= 0; ldx--) {
     const free = layer[ldx];
 
     const intersectsItem = boundsIntersect(
-      [item.x, item.y, item.w, item.h],
+      [rect.x, rect.y, rect.w, rect.h],
       [free.x, free.y, free.w, free.h],
     );
 
@@ -132,33 +169,33 @@ function fitItemInLayer(layer: FreeRegion[], item: ItemRegion) {
     // Remove the intersecting free region
     layer.splice(ldx, 1);
 
-    const itemBottom = item.y + item.h;
-    const itemRight = item.x + item.w;
+    const itemBottom = rect.y + rect.h;
+    const itemRight = rect.x + rect.w;
     const freeBottom = free.y + free.h;
     const freeRight = free.x + free.w;
 
-    if (free.y < item.y) {
+    if (free.y < rect.y) {
       // Add region above intersection, if it exists
-      layer.push({ x: free.x, y: free.y, w: free.w, h: item.y - free.y });
+      layer.push({ x: free.x, y: free.y, w: free.w, h: rect.y - free.y, l: rect.l });
     }
 
     if (freeBottom > itemBottom) {
       // Add region below intersection, if it exists
-      layer.push({ x: free.x, y: itemBottom, w: free.w, h: freeBottom - itemBottom });
+      layer.push({ x: free.x, y: itemBottom, w: free.w, h: freeBottom - itemBottom, l: rect.l });
     }
 
-    if (free.x < item.x) {
+    if (free.x < rect.x) {
       // Add region to the left of the intersection, if it exists
-      layer.push({ x: free.x, y: free.y, w: item.x - free.x, h: free.h });
+      layer.push({ x: free.x, y: free.y, w: rect.x - free.x, h: free.h, l: rect.l });
     }
 
     if (freeRight > itemRight) {
       // Add region to the right of the intersection, if it exists
-      layer.push({ x: itemRight, y: free.y, w: freeRight - itemRight, h: free.h });
+      layer.push({ x: itemRight, y: free.y, w: freeRight - itemRight, h: free.h, l: rect.l });
     }
   }
 
-  const redundantRegions: FreeRegion[] = [];
+  const redundantRegions: Rect[] = [];
 
   for (const a of layer) {
     for (const b of layer) {
