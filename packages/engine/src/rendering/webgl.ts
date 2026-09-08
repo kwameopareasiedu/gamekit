@@ -1,7 +1,11 @@
-import { Backend, RGBA, Viewport } from "@/utils/types";
+import { Viewport } from "@/utils/types";
 import { mat4 } from "wgpu-matrix";
 import { error } from "@/utils/helpers";
+import { Backend } from "@/rendering/renderer";
 
+type RGBA = [number, number, number, number];
+
+const MAX_TEXTURE_SIZE = 6144;
 const MAX_SPRITE_PER_BATCH = 250;
 const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
 const QUAD_ATTRS = 4; // x, y, u, v
@@ -67,6 +71,7 @@ const HEX_DEC_MAP: Record<string, number> = {
 const instanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
 const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
+const textures: HTMLImageElement[] = [];
 
 let gl: WebGL2RenderingContext | null = null;
 let vao: WebGLVertexArrayObject | null = null;
@@ -85,7 +90,10 @@ export const webglBackend: Backend = {
   describe() {
     const gl = ensureContext();
 
-    const maxTextureSize = Math.floor(0.85 * gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const maxTextureSize = Math.min(
+      Math.floor(0.8 * gl.getParameter(gl.MAX_TEXTURE_SIZE)),
+      MAX_TEXTURE_SIZE,
+    );
 
     return { maxTextureSize: maxTextureSize };
   },
@@ -150,7 +158,7 @@ export const webglBackend: Backend = {
     gl.vertexAttribDivisor(3, 1);
     gl.vertexAttribDivisor(4, 1);
   },
-  update({ viewport: vp, clearColor: cc }) {
+  update({ viewport: vp, clearColor: cc, textures: txs }) {
     if (cc) clearColor = transformColor(cc);
 
     if (vp) {
@@ -161,6 +169,11 @@ export const webglBackend: Backend = {
       const [hw, hh] = [0.5 * vp[2], 0.5 * vp[3]];
       mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
       viewport = vp;
+    }
+
+    if (txs) {
+      textures.splice(0, textures.length);
+      textures.push(...txs);
     }
   },
   draw(drawables) {

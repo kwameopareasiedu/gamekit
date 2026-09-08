@@ -1,5 +1,5 @@
 import test from "ava";
-import { packItems } from "../dist/core/assets.js";
+import { packItems } from "../dist/utils/atlas.js";
 
 test("pack-items-basic", (t) => {
   const placements = packItems(
