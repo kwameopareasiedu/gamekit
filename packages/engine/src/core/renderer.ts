@@ -95,7 +95,7 @@ export function initRenderer(args: { resolution: Resolution }) {
   canvas.height = Math.floor(window.innerHeight);
   backend.init({ canvas, viewport: updateViewport(), resolution });
 
-  debug("initialized renderer backend");
+  debug("initialized renderer module");
 }
 
 /** @internal Executes accumulated commands */

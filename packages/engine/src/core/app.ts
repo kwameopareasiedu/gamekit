@@ -25,6 +25,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
     return;
   }
 
+  debug("creating application");
   resolution = args.resolution ?? resolutions.hd;
 
   initRenderer({ resolution });
@@ -73,7 +74,7 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
 
 /** Engine-level HMR handler (Called in _start.ts) */
 export async function __internal__handleHmr() {
-  debug("HMR Detected");
+  debug("hmr detected");
   hmrAvailable = true;
 }
 

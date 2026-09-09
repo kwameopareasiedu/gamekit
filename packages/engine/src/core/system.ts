@@ -5,15 +5,14 @@ import { HmrAware } from "@/types/hmr-aware";
 export type BaseSystemState = Record<string, Any>;
 export type SystemLifecycleFn<S> = (state: S, entities: Array<Entity>) => void | Promise<void>;
 
-/** Systems are processors for component data. Systems are essentially behaviour functions */
+/** Systems are processors for component data. Systems are essentially behavior functions */
 export interface System<S extends BaseSystemState> extends HmrAware {
   /** Priority index, determining order of execution */
   readonly priority?: number;
-  /**
-   * Entities with components matching these will be passed to the lifecycle functions.
-   * If not specified or empty, all entities will be passed to the lifecycle functions
-   */
-  readonly componentFactories?: ComponentFactory<never, object>[];
+  /** A unique key of the sorted system's component ids */
+  readonly componentArchetype: string;
+  /** Component ids to filter entities passed to the lifecycle functions */
+  readonly componentIds?: string[];
   /** Creates the initial state for this system inside it's registered scene */
   readonly createState?: () => S | Promise<S>;
   /** Called **once** to initialize the system */
@@ -31,17 +30,22 @@ export interface System<S extends BaseSystemState> extends HmrAware {
 /** @internal Registry to track system objects. Used during HMR reconciliation */
 export const systemRegistry: Record<string, System<BaseSystemState>> = {};
 
-/** @internal Returns the unique archetype string of the system's components */
-export function getSystemComponentArchetype(system: System<BaseSystemState>) {
-  return system.componentFactories?.map((factory) => factory.__id)?.join(":") ?? "";
-}
-
 /** Creates and returns a system */
 export function createSystem<S extends BaseSystemState>(
-  args: Omit<System<S>, keyof HmrAware> & { id: System<S>["__id"] },
+  args: Omit<System<S>, keyof HmrAware | "componentIds" | "componentArchetype"> & {
+    readonly id: System<S>["__id"];
+    readonly componentFactories?: ComponentFactory<never, object>[];
+  },
 ) {
   const system: System<S> = {
-    componentFactories: args.componentFactories,
+    __id: args.id,
+    __version: Date.now(),
+    componentIds: args.componentFactories?.map((factory) => factory.__id),
+    componentArchetype:
+      args.componentFactories
+        ?.toSorted((fa, fb) => fb.__id.localeCompare(fa.__id))
+        .map((fac) => fac.__id)
+        .join(":") ?? "",
     createState: args.createState,
     start: args.start,
     update: args.update,
@@ -49,8 +53,6 @@ export function createSystem<S extends BaseSystemState>(
     flush: args.flush,
     dispose: args.dispose,
     priority: args.priority ?? 0,
-    __id: args.id,
-    __version: Date.now(),
   };
 
   systemRegistry[args.id] = system as never;

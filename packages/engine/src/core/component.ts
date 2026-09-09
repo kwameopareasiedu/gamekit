@@ -19,7 +19,7 @@ export function createComponentFactory<A, C extends object>(
     const data = factory(init as never);
 
     if (!isEqual(data, JSON.parse(JSON.stringify(data))))
-      throw `"${type}" component data must be serializable`;
+      throw `component: ${type} data must be serializable`;
 
     return { ...data, ...hmrProps, __requires: opts?.requires?.map((fac) => fac.__id) };
   }, hmrProps);

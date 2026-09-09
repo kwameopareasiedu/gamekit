@@ -3,7 +3,10 @@ import { HmrAware } from "@/types/hmr-aware";
 
 /** Entities are simply a group of components with an id that represent a game world object */
 export interface Entity extends HmrAware {
+  /** List of components making up this entity */
   readonly components: Record<string, Component<object> | undefined>;
+  /** A unique key of the sorted system's component ids */
+  componentArchetype: string;
 }
 
 /** @internal Registry to track system objects. Used during HMR reconciliation */
@@ -32,8 +35,19 @@ export function createEntity(id: string, components: Component<object>[]) {
     }
   }
 
-  const entity: Entity = { __id: id, __version: Date.now(), components: uniqueComponents };
+  const entity: Entity = {
+    __id: id,
+    __version: Date.now(),
+    components: uniqueComponents,
+    componentArchetype:
+      components
+        .toSorted((ca, cb) => cb.__id.localeCompare(ca.__id))
+        .map((comp) => comp.__id)
+        .join(":") ?? "",
+  };
+
   entityRegistry[id] = entity;
+
   return entity;
 }
 
@@ -43,4 +57,13 @@ export function getEntityComponent<C extends object>(
   componentFactory: ComponentFactory<never, C>,
 ) {
   return entity.components[componentFactory.__id] as Omit<C, keyof HmrAware | "__requires">;
+}
+
+/** Recomputes the entity's `componentArchetype` based on the component list */
+export function updateEntityComponentArchetype(entity: Entity) {
+  entity.componentArchetype =
+    Object.values(entity.components)
+      .toSorted((ca, cb) => cb!.__id.localeCompare(ca!.__id))
+      .map((comp) => comp!.__id)
+      .join(":") ?? "";
 }

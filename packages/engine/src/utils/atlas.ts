@@ -1,6 +1,5 @@
 import { boundsContains, boundsIntersect } from "@/utils/math";
 
-
 import { Bounds } from "@/types/common";
 
 /** Represents an item area to be placed in the atlas */
@@ -17,7 +16,7 @@ export interface TextureAtlas {
 }
 
 /** Creates a texture atlas from the provided images and also returns metadata */
-export function createAtlas(images: HTMLImageElement[], opts: AtlasOpts): TextureAtlas {
+export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
   if (images.length === 0) throw "at least one image required for atlas";
 
   const imageRects = packItems(
@@ -36,9 +35,10 @@ export function createAtlas(images: HTMLImageElement[], opts: AtlasOpts): Textur
 
   let currentLayer = 0;
 
-  function flushCanvasToTexture() {
+  async function flushCanvasToTexture() {
     const texture = document.createElement("img");
     texture.src = canvas.toDataURL("image/png");
+    await texture.decode();
     textures.push(texture);
 
     ctx!.clearRect(0, 0, canvas.width, canvas.height);
@@ -49,7 +49,7 @@ export function createAtlas(images: HTMLImageElement[], opts: AtlasOpts): Textur
     if (rect.l > currentLayer) {
       // If the layer index changes, store the accumulated image
       // to a new img element and clear the canvas element
-      flushCanvasToTexture();
+      await flushCanvasToTexture();
       currentLayer = rect.l;
     }
 
@@ -58,9 +58,9 @@ export function createAtlas(images: HTMLImageElement[], opts: AtlasOpts): Textur
     ctx.drawImage(img, 0, 0, img.width, img.height, rect.x, rect.y, rect.w, rect.h);
   }
 
-  if (imageRectEntries.length > 0) flushCanvasToTexture();
+  if (imageRectEntries.length > 0) await flushCanvasToTexture();
 
-  return { info: imageRects, textures };
+  return { info: imageRects, textures } satisfies TextureAtlas as TextureAtlas;
 }
 
 /** @internal Packs a number of items into one or more rect layers */
