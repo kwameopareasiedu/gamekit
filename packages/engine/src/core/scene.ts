@@ -1,11 +1,11 @@
 import { BaseSystemState, getSystemComponentArchetype, System } from "@/core/system";
-import { Entity } from "@/core/entity";
+import { Entity, entityRegistry } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { debug } from "@/utils/helpers";
 import { Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/rendering/renderer";
 import { downloadAsset, getAsset } from "@/core/assets";
-import { TextureAtlas, createAtlas } from "@/utils/atlas";
+import { createAtlas, TextureAtlas } from "@/utils/atlas";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -222,7 +222,27 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
         }
       }
 
-      // TODO: Process HMR for entities and components
+      for (const entity of scene.entities) {
+        const newEntity = entityRegistry[entity.__id];
+
+        if (newEntity) {
+          for (const compId in entity.components) {
+            const currentComponent = entity.components[compId];
+            const newComponent = newEntity.components[compId];
+
+            if (currentComponent && !newComponent) {
+              debug(`removing component: ${currentComponent.__id} from entity: ${entity.__id}`);
+              delete entity.components[compId];
+            } else if (!currentComponent && newComponent) {
+              debug(`adding component: ${newComponent.__id} to entity: ${entity.__id}`);
+              entity.components[compId] = { ...newComponent };
+            } else if (currentComponent && newComponent) {
+              debug(`updating component: ${currentComponent.__id} on entity: ${entity.__id}`);
+              entity.components[compId] = { ...currentComponent, ...newComponent };
+            }
+          }
+        }
+      }
     }
   }
 }
