@@ -3,7 +3,7 @@ import { Entity, entityRegistry } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { debug } from "@/utils/helpers";
 import { Timeout, updateTimeout } from "@/utils/timeout";
-import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/rendering/renderer";
+import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAsset, getAsset } from "@/core/assets";
 import { createAtlas, TextureAtlas } from "@/utils/atlas";
 
@@ -243,6 +243,8 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           }
         }
       }
+
+      // TODO: Implement entity addition/removal during HMR
     }
   }
 }

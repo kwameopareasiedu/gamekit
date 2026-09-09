@@ -1,6 +1,6 @@
 import { mat4 } from "wgpu-matrix";
 import { error } from "@/utils/helpers";
-import { Backend, Viewport } from "@/rendering/renderer";
+import { Backend, Viewport } from "@/core/renderer";
 import { TextureAtlas } from "@/utils/atlas";
 
 type RGBA = [number, number, number, number];
