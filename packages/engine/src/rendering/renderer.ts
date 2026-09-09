@@ -1,87 +1,128 @@
-import { Backend } from "@/rendering/backend";
-import { __internal__2dBackend } from "@/rendering/backend-2d";
-import { clamp, info } from "@/utils/helpers";
+import { debug } from "@/utils/helpers";
+import { Bounds, Flip } from "@/utils/types";
+import { webglBackend } from "@/rendering/webgl";
+import { Resolution } from "@/core/settings";
+import { TextureAtlas } from "@/utils/atlas";
 
-export type DrawCall =
-  | { type: "clear-screen"; args: Parameters<Backend["__internal__clearScreen"]> }
-  | { type: "draw-line"; args: Parameters<Backend["__internal__drawLine"]> }
-  | { type: "draw-line-h"; args: Parameters<Backend["__internal__drawLineH"]> }
-  | { type: "draw-line-v"; args: Parameters<Backend["__internal__drawLineV"]> }
-  | { type: "draw-image"; args: Parameters<Backend["__internal__drawImage"]> };
+/** Represents the drawable bounds of the canvas */
+export type Viewport = Bounds;
 
-const MAX_LAYERS = 64;
-
-const backend: Backend = __internal__2dBackend;
-const drawCalls: DrawCall[][] = Array(MAX_LAYERS)
-  .fill(null)
-  .map(() => []);
-let selectedLayer = 0;
-
-/**
- * Indicates that a render `action` be performed on the selected layer (0 to 63).
- *
- * _Layers with higher index are rendered in front of layers with lower index_
- */
-export function onLayer(layer: number, action: () => void) {
-  selectedLayer = clamp(layer, 0, MAX_LAYERS - 1);
-  action();
-  selectedLayer = 0;
+/** Represents a backend which translates drawables into screen operations */
+export interface Backend {
+  /** Gets the backend's features */
+  readonly describe: () => BackendInfo;
+  /** Initializes the backend */
+  readonly init: (args: { canvas: HTMLCanvasElement; viewport: Viewport }) => void;
+  /** Updates the backend parameters */
+  readonly update: (args: { viewport?: Viewport; clearColor?: string; atlas?: TextureAtlas }) => void;
+  /** Executes a list of draw commands */
+  readonly draw: (drawables: Drawable[]) => void;
+  /** Disposes the backend */
+  readonly dispose: () => void;
 }
 
-/** Clears the screen with a color */
-export function clearScreen(...args: Parameters<Backend["__internal__clearScreen"]>) {
-  drawCalls[0].push({ type: "clear-screen", args });
+/** Represents data that can be drawn to the screen */
+export interface Drawable {
+  readonly image: HTMLImageElement;
+  readonly pos: [number, number];
+  readonly rot: number;
+  readonly scale: [number, number];
+  readonly size: [number, number];
+  readonly layer: number;
+  readonly flip: Flip;
+  readonly crop: Bounds;
 }
 
-/** Draws a line from `(x1, y1)` to `(x2, y2)` */
-export function drawLine(...args: Parameters<Backend["__internal__drawLine"]>) {
-  drawCalls[selectedLayer].push({ type: "draw-line", args });
+/** Represents information about a rendering backend */
+export interface BackendInfo {
+  readonly maxTextureSize: number;
 }
 
-/** Draws a horizontal line from `(x1, y)` to `(x2, y)` */
-export function drawLineH(...args: Parameters<Backend["__internal__drawLineH"]>) {
-  drawCalls[selectedLayer].push({ type: "draw-line-h", args });
-}
+const viewport: Viewport = [0, 0, 0, 0];
 
-/** Draws a vertical line from `(x, y1)` to `(x, y2)` */
-export function drawLineV(...args: Parameters<Backend["__internal__drawLineV"]>) {
-  drawCalls[selectedLayer].push({ type: "draw-line-v", args });
-}
+const backend: Backend = webglBackend;
+const drawables: Drawable[] = [];
 
-/** Draws a center-origin image at (x, y) with the specified width and height */
-export function drawImage(...args: Parameters<Backend["__internal__drawImage"]>) {
-  drawCalls[selectedLayer].push({ type: "draw-image", args });
-}
+/** @internal Initializes the renderer module */
+export function initRenderer(args: { resolution: Resolution }) {
+  const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
+  const aspect = args.resolution[0] / args.resolution[1];
 
-/** Applies all draw calls to the window */
-export function __internal__applyDrawCalls() {
-  for (const layer of drawCalls) {
-    for (const call of layer) {
-      switch (call.type) {
-        case "clear-screen":
-          backend.__internal__clearScreen(...call.args);
-          break;
-        case "draw-line":
-          backend.__internal__drawLine(...call.args);
-          break;
-        case "draw-line-h":
-          backend.__internal__drawLineH(...call.args);
-          break;
-        case "draw-line-v":
-          backend.__internal__drawLineV(...call.args);
-          break;
-        case "draw-image":
-          backend.__internal__drawImage(...call.args);
-          break;
+  function updateViewport() {
+    if (window.innerWidth >= window.innerHeight) {
+      viewport[3] = window.innerHeight;
+      viewport[2] = viewport[3] * aspect;
+
+      if (viewport[2] > window.innerWidth) {
+        viewport[2] = window.innerWidth;
+        viewport[3] = viewport[2] / aspect;
+      }
+    } else {
+      viewport[2] = window.innerWidth;
+      viewport[3] = viewport[2] / aspect;
+
+      if (viewport[3] > window.innerHeight) {
+        viewport[3] = window.innerHeight;
+        viewport[2] = viewport[3] * aspect;
       }
     }
 
-    layer.splice(0, layer.length);
+    viewport[0] = 0.5 * (window.innerWidth - viewport[2]);
+    viewport[1] = 0.5 * (window.innerHeight - viewport[3]);
+    return viewport;
   }
+
+  function handleCanvasResize() {
+    canvas.width = Math.floor(window.innerWidth);
+    canvas.height = Math.floor(window.innerHeight);
+    backend.update({ viewport: updateViewport() });
+  }
+
+  window.addEventListener("resize", handleCanvasResize);
+
+  canvas.width = Math.floor(window.innerWidth);
+  canvas.height = Math.floor(window.innerHeight);
+  backend.init({ canvas, viewport: updateViewport() });
+
+  debug("initialized renderer backend");
 }
 
-/** Initialized the renderer module */
-export function __internal__initRenderer() {
-  backend.__internal__init();
-  info("initialized renderer backend");
+/** @internal Executes accumulated commands */
+export function flushRenderer() {
+  backend.draw(drawables);
+  drawables.splice(0, drawables.length);
+}
+
+/** @internal Dispose the renderer module */
+export function disposeRenderer() {
+  backend.dispose();
+}
+
+/** Sets the clear color of the renderer */
+export function setClearColor(color: string) {
+  backend.update({ clearColor: color });
+}
+
+/** @internal Uploads the texture atlas to the backend for further rendering */
+export function setTextureAtlas(atlas: TextureAtlas) {
+  backend.update({ atlas });
+}
+
+/** @internal Retrieves information about the current backend */
+export function getRendererInfo() {
+  return backend.describe();
+}
+
+/** @internal Draws an image with specified parameters */
+export function drawImage(
+  image: HTMLImageElement,
+  pos: [number, number],
+  rot: number,
+  scale: [number, number],
+  size: [number, number],
+  layer: number,
+  flip: Flip,
+  crop: Bounds
+) {
+  drawables.push({ image, pos, rot, scale, size, layer, flip, crop });
 }

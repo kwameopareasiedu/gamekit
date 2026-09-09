@@ -13,7 +13,7 @@ export interface System<S extends BaseSystemState> extends HmrAware {
    * Entities with components matching these will be passed to the lifecycle functions.
    * If not specified or empty, all entities will be passed to the lifecycle functions
    */
-  readonly componentFactories?: ComponentFactory<unknown, object>[];
+  readonly componentFactories?: ComponentFactory<never, object>[];
   /** Creates the initial state for this system inside it's registered scene */
   readonly createState?: () => S | Promise<S>;
   /** Called **once** to initialize the system */
@@ -28,11 +28,11 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   readonly dispose?: SystemLifecycleFn<S>;
 }
 
-/** Registry to track system objects. Used during HMR reconciliation */
-export const __internal__systemRegistry: Record<string, System<BaseSystemState>> = {};
+/** @internal Registry to track system objects. Used during HMR reconciliation */
+export const systemRegistry: Record<string, System<BaseSystemState>> = {};
 
-/** Returns the unique archetype string of the system's components */
-export function __internal__getSystemComponentArchetype(system: System<BaseSystemState>) {
+/** @internal Returns the unique archetype string of the system's components */
+export function getSystemComponentArchetype(system: System<BaseSystemState>) {
   return system.componentFactories?.map((factory) => factory.__id)?.join(":") ?? "";
 }
 
@@ -53,6 +53,6 @@ export function createSystem<S extends BaseSystemState>(
     __version: Date.now(),
   };
 
-  __internal__systemRegistry[args.id] = system as never;
+  systemRegistry[args.id] = system as never;
   return system;
 }

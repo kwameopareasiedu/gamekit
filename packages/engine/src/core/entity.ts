@@ -1,4 +1,4 @@
-import { Component } from "@/core/component";
+import { Component, ComponentFactory } from "@/core/component";
 import { HmrAware } from "@/utils/types";
 
 /** Entities are simply a group of components with an id that represent a game world object */
@@ -6,8 +6,8 @@ export interface Entity extends HmrAware {
   readonly components: Record<string, Component<object> | undefined>;
 }
 
-/** Registry to track system objects. Used during HMR reconciliation */
-export const __internal__entityRegistry: Record<string, Entity> = {};
+/** @internal Registry to track system objects. Used during HMR reconciliation */
+export const entityRegistry: Record<string, Entity> = {};
 
 /** Creates and returns an entity */
 export function createEntity(id: string, components: Component<object>[]) {
@@ -21,7 +21,26 @@ export function createEntity(id: string, components: Component<object>[]) {
     uniqueComponents[comp.__id] = comp;
   }
 
+  for (const comp of components) {
+    const requirements = (comp as { __requires?: string[] }).__requires ?? [];
+    const requirementsSatisfied =
+      requirements.every((reqCompId) => !!uniqueComponents[reqCompId]) ?? true;
+
+    if (!requirementsSatisfied) {
+      const requirementIds = requirements.map((reqCompId) => reqCompId);
+      throw `component: "${comp.__id}" requires: ${requirementIds.join(", ")}`;
+    }
+  }
+
   const entity: Entity = { __id: id, __version: Date.now(), components: uniqueComponents };
-  __internal__entityRegistry[id] = entity;
+  entityRegistry[id] = entity;
   return entity;
+}
+
+/** Extracts the typed component object from an entity, given its corresponding factory function */
+export function getEntityComponent<C extends object>(
+  entity: Entity,
+  componentFactory: ComponentFactory<never, C>,
+) {
+  return entity.components[componentFactory.__id] as Omit<C, keyof HmrAware | "__requires">;
 }

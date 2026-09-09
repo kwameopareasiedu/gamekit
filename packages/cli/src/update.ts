@@ -106,6 +106,9 @@ async function createRuntime(rootDir: string) {
 
       export default defineConfig({
         plugins: [tailwindcss()],
+        build: {
+          outDir: "dist/web",
+        },
         resolve: {
           alias: {
             "@": resolve(__dirname, "../../src"),

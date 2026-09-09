@@ -1,21 +1,21 @@
-import { info } from "@/utils/helpers";
-import { HmrAware } from "@/utils/types";
+import { type HmrAware } from "@/utils/types";
 import { isEqual } from "lodash";
 
-/** Components are plain objects of properties for some behaviour with the `__id` field */
+/** Components are plain objects that hold data for a system to implement an engine feature */
 export type Component<C extends object> = C & HmrAware;
 
 /** Represents a component factory function */
 export type ComponentFactory<A, R extends object> = ((init: A) => R) & HmrAware;
 
-/** Registry to track component factory functions. Used during HMR reconciliation */
-export const __internal__componentFactoryRegistry: Record<
-  string,
-  ComponentFactory<unknown, object>
-> = {};
+/** @internal Registry to track component factory functions. Used during HMR reconciliation */
+export const componentFactoryRegistry: Record<string, ComponentFactory<unknown, object>> = {};
 
 /** Registers a component factory function which is used to create component instances */
-export function createComponentFactory<A, C extends object>(type: string, factory: (init: A) => C) {
+export function createComponentFactory<A, C extends object>(
+  type: string,
+  factory: (init: A) => C,
+  opts?: { requires?: ComponentFactory<never, object>[] },
+) {
   const hmrProps: HmrAware = { __id: type, __version: Date.now() };
 
   const wrappedFactory = Object.assign((...[init]: A extends void ? [] : [A]) => {
@@ -24,29 +24,10 @@ export function createComponentFactory<A, C extends object>(type: string, factor
     if (!isEqual(data, JSON.parse(JSON.stringify(data))))
       throw `"${type}" component data must be serializable`;
 
-    return { ...data, ...hmrProps };
+    return { ...data, ...hmrProps, __requires: opts?.requires?.map((fac) => fac.__id) };
   }, hmrProps);
 
-  __internal__componentFactoryRegistry[type] = wrappedFactory as never;
-  info(`registered "${type}" component`);
+  componentFactoryRegistry[type] = wrappedFactory as never;
   return wrappedFactory;
 }
 
-/**
- * A component which adds identifying information to an entity. Instantiation requires an `id`
- * string and optional `description`, `tags` and `categories` fields
- */
-export const metadata = createComponentFactory(
-  "metadata",
-  (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
-);
-
-/** A component which adds a position (x,y) and rotation (r) data to an entity */
-export const transform = createComponentFactory(
-  "transform",
-  (data?: { x?: number; y?: number; r?: number }) => ({
-    x: data?.x ?? 0,
-    y: data?.y ?? 0,
-    r: data?.r ?? 0,
-  }),
-);
