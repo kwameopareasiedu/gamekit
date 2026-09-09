@@ -180,13 +180,13 @@ export function resetInputState() {
 export function initInput() {
   window.removeEventListener("keydown", handleKeyEvent, true);
   window.removeEventListener("keyup", handleKeyEvent, true);
-  window.removeEventListener("mousedown", handleMouseEvent, true);
-  window.removeEventListener("mouseup", handleMouseEvent, true);
+  window.removeEventListener("pointerdown", handlePointerEvent, true);
+  window.removeEventListener("pointerup", handlePointerEvent, true);
 
   window.addEventListener("keydown", handleKeyEvent, true);
   window.addEventListener("keyup", handleKeyEvent, true);
-  window.addEventListener("mousedown", handleMouseEvent, true);
-  window.addEventListener("mouseup", handleMouseEvent, true);
+  window.addEventListener("pointerdown", handlePointerEvent, true);
+  window.addEventListener("pointerup", handlePointerEvent, true);
 
   debug("initialized input module");
 }
@@ -211,8 +211,8 @@ function handleKeyEvent(e: KeyboardEvent) {
   }
 }
 
-/** @internal Window listener to handle mousedown/mouseup events */
-function handleMouseEvent(e: MouseEvent) {
+/** @internal Window listener to handle pointerdown/pointerup events */
+function handlePointerEvent(e: MouseEvent) {
   if (frozen) return;
 
   const button = e.button;
@@ -222,10 +222,10 @@ function handleMouseEvent(e: MouseEvent) {
   }
 
   switch (e.type) {
-    case "mousedown":
+    case "pointerdown":
       updateInputState(buttonStates[button], true);
       break;
-    case "mouseup":
+    case "pointerup":
       updateInputState(buttonStates[button], false);
       break;
   }
