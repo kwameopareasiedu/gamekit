@@ -1,0 +1,14 @@
+site_name: GameKit Docs
+site_dir: dist
+docs_dir: pages
+site_url: https://docs.gamekit.opare.dev
+use_directory_urls: true
+theme: mkdocs
+markdown_extensions:
+  - attr_list
+  - toc:
+      permalink: "#"
+extra_css:
+  - assets/css/custom.css
+extra_javascript:
+  - assets/js/page-config.js

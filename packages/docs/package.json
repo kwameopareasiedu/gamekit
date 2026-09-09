@@ -1,0 +1,10 @@
+{
+  "name": "gamekit-docs",
+  "version": "0.1.0",
+  "description": "Documentation for the gamekit engine",
+  "author": "Kwame Opare Asiedu",
+  "license": "MIT",
+  "scripts": {
+    "dev": "properdocs serve"
+  }
+}
