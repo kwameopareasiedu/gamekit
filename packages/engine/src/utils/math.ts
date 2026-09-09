@@ -26,6 +26,17 @@ export function radToDeg(rad: number) {
   return rad * RADIANS_TO_DEGREES;
 }
 
+/** Generates a random decimal between `min` (inclusive) and `max` (exclusive) */
+export function randFloat(min: number, max: number) {
+  if (max < min) throw "randFloat: max must be greater than or equal to min";
+  return min + (max - min) * Math.random();
+}
+
+/** Generates a random integer between `min` (inclusive) and `max` (exclusive) */
+export function randInt(min: number, max: number) {
+  return Math.floor(randFloat(min, max));
+}
+
 /** Returns a bounds representing the intersection of `a` and `b` */
 export function boundsIntersection(a: Bounds, b: Bounds) {
   const x1 = Math.max(a[0], b[0]);

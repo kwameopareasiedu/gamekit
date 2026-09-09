@@ -1,8 +1,10 @@
 import {
-  boundsIntersection,
   boundsArea,
-  boundsIntersect,
   boundsContains,
+  boundsIntersect,
+  boundsIntersection,
+  randFloat,
+  randInt,
 } from "../dist/utils/math.js";
 import test from "ava";
 
@@ -22,4 +24,34 @@ test("bounds-utils", (t) => {
   t.assert(boundsArea(boundsIntersection(b1, b2)) <= 0);
   t.false(boundsIntersect(b1, b2));
   t.false(boundsContains(b2, b1));
+});
+
+test("randomization", (t) => {
+  for (let i = 0; i < 10; i++) {
+    const float = randFloat(0.2, 0.5);
+    const int = randInt(2, 10);
+
+    t.assert(float >= 0.2);
+    t.assert(float < 0.5);
+    t.assert(int >= 2);
+    t.assert(int < 10);
+  }
+
+  t.throws(() => {
+    try {
+      randFloat(0.6, 0.4);
+    } catch (e) {
+      // eslint-disable-next-line
+      throw new Error(e);
+    }
+  });
+
+  t.throws(() => {
+    try {
+      randInt(50, 35);
+    } catch (e) {
+      // eslint-disable-next-line
+      throw new Error(e);
+    }
+  });
 });

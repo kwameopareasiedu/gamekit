@@ -65,7 +65,7 @@ export function createScene(args: {
   return scene;
 }
 
-/** Adds a new entity to the scene */
+/** @internal Adds a new entity to the scene */
 export function addEntityToScene(scene: Scene, entity: Entity) {
   debug(`adding entity: ${entity.__id} from scene: ${scene.id}`);
 
@@ -84,7 +84,7 @@ export function addEntityToScene(scene: Scene, entity: Entity) {
   });
 }
 
-/** Removes an entity from the scene */
+/** @internal Removes an entity from the scene */
 export function removeEntityFromScene(scene: Scene, entity: Entity) {
   debug(`removing entity: ${entity.__id} from scene: ${scene.id}`);
 
