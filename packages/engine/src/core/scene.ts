@@ -3,8 +3,9 @@ import { Entity } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { debug } from "@/utils/helpers";
 import { Timeout, updateTimeout } from "@/utils/timeout";
-import { flushRenderer, getRendererInfo } from "@/rendering/renderer";
-import { downloadAsset, createAtlas, getAsset } from "@/core/assets";
+import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/rendering/renderer";
+import { downloadAsset, getAsset } from "@/core/assets";
+import { TextureAtlas, createAtlas } from "@/utils/atlas";
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -14,7 +15,7 @@ export interface Scene {
   readonly systemStates: Record<string, BaseSystemState>;
   readonly assetPaths?: string[];
   systemArchetypeEntities: Record<string, Entity[]>;
-  assetAtlas: Awaited<ReturnType<typeof createAtlas>>;
+  assetAtlas: TextureAtlas;
   newTimeouts: Timeout[];
   timeouts: Timeout[];
 }
@@ -50,7 +51,7 @@ export function createScene(args: {
     systemStates: systemStates,
     assetPaths: args.assetPaths,
     systemArchetypeEntities: {},
-    assetAtlas: { meta: [], textures: [] },
+    assetAtlas: { info: {}, textures: [] },
     newTimeouts: [],
     timeouts: [],
   };
@@ -95,12 +96,12 @@ export async function startScene(scene: Scene) {
     const { maxTextureSize } = getRendererInfo();
     const assetImages = scene.assetPaths.map((path) => getAsset<HTMLImageElement>(path));
 
-    scene.assetAtlas = await createAtlas(assetImages, {
+    scene.assetAtlas = createAtlas(assetImages, {
       width: maxTextureSize,
       height: maxTextureSize,
     });
 
-    console.dir(scene.assetAtlas);
+    setTextureAtlas(scene.assetAtlas);
   }
 
   for (const systemId in scene.systems) {

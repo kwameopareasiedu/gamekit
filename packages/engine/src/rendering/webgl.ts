@@ -1,24 +1,25 @@
-import { Viewport } from "@/utils/types";
 import { mat4 } from "wgpu-matrix";
 import { error } from "@/utils/helpers";
-import { Backend } from "@/rendering/renderer";
+import { Backend, Viewport } from "@/rendering/renderer";
+import { TextureAtlas } from "@/utils/atlas";
 
 type RGBA = [number, number, number, number];
 
-const MAX_TEXTURE_SIZE = 6144;
+const MAX_TEXTURE_SIZE = 2048;
 const MAX_SPRITE_PER_BATCH = 250;
 const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
 const QUAD_ATTRS = 4; // x, y, u, v
 const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
-const INSTANCE_ATTRS = 5; // tx, ty, r, sx, sy
+const INSTANCE_ATTRS = 9; // u0, v0, u1, v1, tx, ty, r, sx, sy
 const INSTANCE_ATTRS_STRIDE = INSTANCE_ATTRS * FLOAT_SIZE;
 const DEFAULT_VERT_SRC = `#version 300 es
   layout(location=0) in vec2  a_position;
   layout(location=1) in vec2  a_uv;
 
-  layout(location=2) in vec2  a_translate;
-  layout(location=3) in float a_rotation;
-  layout(location=4) in vec2  a_scale;
+  layout(location=2) in vec4  a_atlas_bounds;
+  layout(location=3) in vec2  a_translate;
+  layout(location=4) in float a_rotation;
+  layout(location=5) in vec2  a_scale;
   
   uniform mat4 u_projection;
   uniform mat4 u_view;
@@ -26,15 +27,18 @@ const DEFAULT_VERT_SRC = `#version 300 es
   out vec2 f_uv;
   
   void main() {
-    float cs = cos(a_rotation);
-    float sn = sin(a_rotation);
-    
+    float cs = cos(-a_rotation);
+    float sn = sin(-a_rotation);
     vec2 scaled = a_position * a_scale;
     vec2 rotated = vec2(scaled.x * cs - scaled.y * sn, scaled.x * sn + scaled.y * cs);
     vec2 world_pos = rotated + a_translate;
 
     gl_Position = u_projection * u_view * vec4(world_pos, 0, 1);
-    f_uv = a_uv;
+    
+    vec2 uv0 = a_atlas_bounds.xy;
+    vec2 uv1 = a_atlas_bounds.zw;
+    
+    f_uv = mix(uv0, uv1, a_uv);
   }`;
 const DEFAULT_FRAG_SRC = `#version 300 es
   precision highp float;
@@ -71,29 +75,26 @@ const HEX_DEC_MAP: Record<string, number> = {
 const instanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
 const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
-const textures: HTMLImageElement[] = [];
+const textureBuffers: WebGLTexture[] = [];
 
 let gl: WebGL2RenderingContext | null = null;
 let vao: WebGLVertexArrayObject | null = null;
 let quadBuffer: WebGLBuffer | null = null;
 let instanceBuffer: WebGLBuffer | null = null;
-let textureBuffer: WebGLTexture | null = null;
 let shaderProgram: WebGLProgram | null = null;
 let projectionUniformLoc: WebGLUniformLocation | null = null;
 let viewUniformLoc: WebGLUniformLocation | null = null;
 let textureUniformLoc: WebGLUniformLocation | null = null;
 let viewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
+let atlas: TextureAtlas | null = null;
 
 /** @internal A backend which renders to a canvas using WebGL */
 export const webglBackend: Backend = {
   describe() {
     const gl = ensureContext();
 
-    const maxTextureSize = Math.min(
-      Math.floor(0.8 * gl.getParameter(gl.MAX_TEXTURE_SIZE)),
-      MAX_TEXTURE_SIZE,
-    );
+    const maxTextureSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), MAX_TEXTURE_SIZE);
 
     return { maxTextureSize: maxTextureSize };
   },
@@ -119,13 +120,13 @@ export const webglBackend: Backend = {
       gl.ARRAY_BUFFER,
       // prettier-ignore
       new Float32Array([
-        -0.5,  0.5, 0, 1,
-        -0.5, -0.5, 0, 0,
-         0.5, -0.5, 1, 0,
+        -0.5,  0.5, 0, 0, // Top-left
+        -0.5, -0.5, 0, 1, // Bottom-left
+         0.5, -0.5, 1, 1, // Bottom-right
 
-        -0.5,  0.5, 0, 1,
-         0.5, -0.5, 1, 0,
-         0.5,  0.5, 1, 1,
+        -0.5,  0.5, 0, 0, // Top-left
+         0.5, -0.5, 1, 1, // Bottom-right
+         0.5,  0.5, 1, 0, // Top-right
       ]),
       gl.STATIC_DRAW,
     );
@@ -133,32 +134,33 @@ export const webglBackend: Backend = {
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, instanceData, gl.DYNAMIC_DRAW);
 
-    textureBuffer = gl.createTexture();
-
     gl.bindVertexArray(vao);
 
     gl.enableVertexAttribArray(0); // a_position
     gl.enableVertexAttribArray(1); // a_uv
-    gl.enableVertexAttribArray(2); // a_translate
-    gl.enableVertexAttribArray(3); // a_rotation
-    gl.enableVertexAttribArray(4); // a_scale
+    gl.enableVertexAttribArray(2); // a_atlas_bounds
+    gl.enableVertexAttribArray(3); // a_translate
+    gl.enableVertexAttribArray(4); // a_rotation
+    gl.enableVertexAttribArray(5); // a_scale
 
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, QUAD_ATTRS_STRIDE, 0);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, QUAD_ATTRS_STRIDE, 2 * FLOAT_SIZE);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
-    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 0);
-    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 2 * FLOAT_SIZE);
-    gl.vertexAttribPointer(4, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 3 * FLOAT_SIZE);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 0);
+    gl.vertexAttribPointer(3, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 4 * FLOAT_SIZE);
+    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 6 * FLOAT_SIZE);
+    gl.vertexAttribPointer(5, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 7 * FLOAT_SIZE);
 
     gl.vertexAttribDivisor(0, 0);
     gl.vertexAttribDivisor(1, 0);
     gl.vertexAttribDivisor(2, 1);
     gl.vertexAttribDivisor(3, 1);
     gl.vertexAttribDivisor(4, 1);
+    gl.vertexAttribDivisor(5, 1);
   },
-  update({ viewport: vp, clearColor: cc, textures: txs }) {
+  update({ viewport: vp, clearColor: cc, atlas: at }) {
     if (cc) clearColor = transformColor(cc);
 
     if (vp) {
@@ -171,9 +173,35 @@ export const webglBackend: Backend = {
       viewport = vp;
     }
 
-    if (txs) {
-      textures.splice(0, textures.length);
-      textures.push(...txs);
+    if (at && gl) {
+      // Delete the current buffers
+      for (let i = 0; i < textureBuffers.length; i++) {
+        const textureBuffer = textureBuffers[i];
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.deleteTexture(textureBuffer);
+      }
+
+      textureBuffers.length = 0;
+
+      if (at.textures.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
+        throw "atlas textures exceed max GPU texture units";
+
+      for (let i = 0; i < at.textures.length; i++) {
+        const texture = at.textures[i];
+        const textureBuffer = gl.createTexture();
+
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, textureBuffer);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        //        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texture);
+
+        textureBuffers.push(textureBuffer);
+      }
+
+      atlas = at;
     }
   },
   draw(drawables) {
@@ -185,34 +213,58 @@ export const webglBackend: Backend = {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
 
+    if (!atlas) throw "atlas required for rendering";
     if (drawables.length === 0) return;
 
     let drawableCount = 0;
-    let lastImage = drawables[0].image;
+    let lastAtlasTextureIndex = -1;
 
     for (const drawable of drawables) {
-      const shouldFlush = drawable.image !== lastImage || drawableCount === MAX_SPRITE_PER_BATCH;
+      const rect = atlas.info[drawable.image.src];
+      const atlasTextureIndex = rect.l;
+      if (lastAtlasTextureIndex === -1) lastAtlasTextureIndex = atlasTextureIndex;
+
+      const shouldFlush =
+        atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === MAX_SPRITE_PER_BATCH;
 
       if (shouldFlush) {
-        flush(gl, lastImage, drawableCount);
-        lastImage = drawable.image;
+        flush(gl, lastAtlasTextureIndex, drawableCount);
+        lastAtlasTextureIndex = atlasTextureIndex;
         drawableCount = 0;
       }
 
       const bufferIdx = drawableCount * INSTANCE_ATTRS;
+      const u0 = (rect.x + drawable.crop[0]) / MAX_TEXTURE_SIZE;
+      const v0 = (rect.y + drawable.crop[1]) / MAX_TEXTURE_SIZE;
+      const u1 = (rect.x + rect.w - drawable.crop[2]) / MAX_TEXTURE_SIZE;
+      const v1 = (rect.y + rect.h - drawable.crop[3]) / MAX_TEXTURE_SIZE;
 
       //noinspection PointlessArithmeticExpressionJS
-      instanceData[bufferIdx + 0] /* tx */ = drawable.pos[0];
-      instanceData[bufferIdx + 1] /* ty */ = drawable.pos[1];
-      instanceData[bufferIdx + 2] /* r  */ = drawable.rot;
-      instanceData[bufferIdx + 3] /* sx */ = drawable.size[0] * drawable.scale[0];
-      instanceData[bufferIdx + 4] /* sy */ = drawable.size[1] * drawable.scale[1];
+      instanceData[bufferIdx + 0] /* u0 */ = u0;
+      instanceData[bufferIdx + 1] /* v0 */ = v0;
+      instanceData[bufferIdx + 2] /* u1 */ = u1;
+      instanceData[bufferIdx + 3] /* v1 */ = v1;
+      instanceData[bufferIdx + 4] /* tx */ = drawable.pos[0];
+      instanceData[bufferIdx + 5] /* ty */ = drawable.pos[1];
+      instanceData[bufferIdx + 6] /* r  */ = drawable.rot;
+      instanceData[bufferIdx + 7] /* sx */ = drawable.size[0] * drawable.scale[0];
+      instanceData[bufferIdx + 8] /* sy */ = drawable.size[1] * drawable.scale[1];
 
       drawableCount++;
     }
 
     if (drawableCount > 0) {
-      flush(gl, lastImage, drawableCount);
+      flush(gl, lastAtlasTextureIndex, drawableCount);
+    }
+  },
+  dispose() {
+    const gl = ensureContext();
+
+    for (let i = 0; i < textureBuffers.length; i++) {
+      const textureBuffer = textureBuffers[i];
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.deleteTexture(textureBuffer);
     }
   },
 };
@@ -224,20 +276,14 @@ function ensureContext() {
 }
 
 /** @internal Executes an instanced draw call */
-function flush(gl: WebGL2RenderingContext, image: HTMLImageElement, instances: number) {
+function flush(gl: WebGL2RenderingContext, atlasTextureIndex: number, instances: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData);
-
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, textureBuffer);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
   gl.useProgram(shaderProgram);
   gl.uniformMatrix4fv(projectionUniformLoc, false, projectionMatrix);
   gl.uniformMatrix4fv(viewUniformLoc, false, viewMatrix);
-  gl.uniform1i(textureUniformLoc, 0);
+  gl.uniform1i(textureUniformLoc, atlasTextureIndex);
 
   gl.bindVertexArray(vao);
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instances);

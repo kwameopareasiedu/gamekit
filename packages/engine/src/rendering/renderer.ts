@@ -1,9 +1,45 @@
 import { debug } from "@/utils/helpers";
-import { Backend, Bounds, Drawable, FlipAxis, Viewport } from "@/utils/types";
-import { webglBackend } from "@/rendering/backend-webgl";
+import { Bounds, Flip } from "@/utils/types";
+import { webglBackend } from "@/rendering/webgl";
 import { Resolution } from "@/core/settings";
+import { TextureAtlas } from "@/utils/atlas";
+
+/** Represents the drawable bounds of the canvas */
+export type Viewport = Bounds;
+
+/** Represents a backend which translates drawables into screen operations */
+export interface Backend {
+  /** Gets the backend's features */
+  readonly describe: () => BackendInfo;
+  /** Initializes the backend */
+  readonly init: (args: { canvas: HTMLCanvasElement; viewport: Viewport }) => void;
+  /** Updates the backend parameters */
+  readonly update: (args: { viewport?: Viewport; clearColor?: string; atlas?: TextureAtlas }) => void;
+  /** Executes a list of draw commands */
+  readonly draw: (drawables: Drawable[]) => void;
+  /** Disposes the backend */
+  readonly dispose: () => void;
+}
+
+/** Represents data that can be drawn to the screen */
+export interface Drawable {
+  readonly image: HTMLImageElement;
+  readonly pos: [number, number];
+  readonly rot: number;
+  readonly scale: [number, number];
+  readonly size: [number, number];
+  readonly layer: number;
+  readonly flip: Flip;
+  readonly crop: Bounds;
+}
+
+/** Represents information about a rendering backend */
+export interface BackendInfo {
+  readonly maxTextureSize: number;
+}
 
 const viewport: Viewport = [0, 0, 0, 0];
+
 const backend: Backend = webglBackend;
 const drawables: Drawable[] = [];
 
@@ -57,17 +93,27 @@ export function flushRenderer() {
   drawables.splice(0, drawables.length);
 }
 
+/** @internal Dispose the renderer module */
+export function disposeRenderer() {
+  backend.dispose();
+}
+
 /** Sets the clear color of the renderer */
 export function setClearColor(color: string) {
   backend.update({ clearColor: color });
 }
 
-/** Retrieves information about the current backend */
+/** @internal Uploads the texture atlas to the backend for further rendering */
+export function setTextureAtlas(atlas: TextureAtlas) {
+  backend.update({ atlas });
+}
+
+/** @internal Retrieves information about the current backend */
 export function getRendererInfo() {
   return backend.describe();
 }
 
-/** Draws an image with specified parameters */
+/** @internal Draws an image with specified parameters */
 export function drawImage(
   image: HTMLImageElement,
   pos: [number, number],
@@ -75,8 +121,8 @@ export function drawImage(
   scale: [number, number],
   size: [number, number],
   layer: number,
-  flip: FlipAxis,
-  uv: Bounds,
+  flip: Flip,
+  crop: Bounds
 ) {
-  drawables.push({ image, pos, rot, scale, size, layer, flip, uv });
+  drawables.push({ image, pos, rot, scale, size, layer, flip, crop });
 }

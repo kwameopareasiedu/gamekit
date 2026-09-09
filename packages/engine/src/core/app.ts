@@ -9,7 +9,7 @@ import {
 import { debug, error, FRAME_INTERVAL_MS, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
 import { createTimeout } from "@/utils/timeout";
 import { freezeInputState, initInput, resetInputState } from "@/core/input";
-import { initRenderer } from "@/rendering/renderer";
+import { disposeRenderer, initRenderer } from "@/rendering/renderer";
 import { Resolution, resolutions } from "@/core/settings";
 
 let appIsRunning = false;
@@ -147,6 +147,8 @@ async function beginGameLoop() {
     if (currentScene) {
       await disposeScene(currentScene);
     }
+
+    disposeRenderer();
 
     debug("application disposed");
   }

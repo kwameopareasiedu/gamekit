@@ -1,6 +1,10 @@
 import { Bounds } from "@/utils/types";
 
 export const EPSILON = 1e-6;
+export const TWO_PI = 6.283185307179586;
+export const HALF_PI = 1.5707963267948966;
+export const DEGREES_TO_RADIANS = 0.017453292519943295;
+export const RADIANS_TO_DEGREES = 57.29577951308232;
 
 /** Returns `true` if the given value is less than the engine's epsilon, else `false` */
 export function isPracticallyZero(value: number) {
@@ -10,6 +14,16 @@ export function isPracticallyZero(value: number) {
 /** Clamps the `value` to a range if the `min` and `max */
 export function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+/** Converts a rotation in degree to radian */
+export function degToRad(deg: number) {
+  return deg * DEGREES_TO_RADIANS;
+}
+
+/** Converts a rotation in radian to degree */
+export function radToDeg(rad: number) {
+  return rad * RADIANS_TO_DEGREES;
 }
 
 /** Returns a bounds representing the intersection of `a` and `b` */
@@ -24,12 +38,7 @@ export function boundsIntersection(a: Bounds, b: Bounds) {
 
 /** Checks if the first bounds `a` fully contains the second `b` */
 export function boundsContains(a: Bounds, b: Bounds) {
-  return (
-    a[0] <= b[0] &&
-    a[1] <= b[1] &&
-    a[0] + a[2] >= b[0] + b[2] &&
-    a[1] + a[3] >= b[1] + b[3]
-  );
+  return a[0] <= b[0] && a[1] <= b[1] && a[0] + a[2] >= b[0] + b[2] && a[1] + a[3] >= b[1] + b[3];
 }
 
 /** Computes the area of the provided bounds */
