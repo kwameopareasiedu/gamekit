@@ -12,9 +12,18 @@ export interface Backend {
   /** Gets the backend's features */
   readonly describe: () => BackendInfo;
   /** Initializes the backend */
-  readonly init: (args: { canvas: HTMLCanvasElement; viewport: Viewport }) => void;
+  readonly init: (args: {
+    canvas: HTMLCanvasElement;
+    viewport: Viewport;
+    resolution: Resolution;
+  }) => void;
   /** Updates the backend parameters */
-  readonly update: (args: { viewport?: Viewport; clearColor?: string; atlas?: TextureAtlas }) => void;
+  readonly update: (args: {
+    viewport?: Viewport;
+    resolution?: Resolution;
+    clearColor?: string;
+    atlas?: TextureAtlas;
+  }) => void;
   /** Executes a list of draw commands */
   readonly draw: (drawables: Drawable[]) => void;
   /** Disposes the backend */
@@ -45,8 +54,9 @@ const drawables: Drawable[] = [];
 
 /** @internal Initializes the renderer module */
 export function initRenderer(args: { resolution: Resolution }) {
+  const { resolution } = args;
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
-  const aspect = args.resolution[0] / args.resolution[1];
+  const aspect = resolution[0] / resolution[1];
 
   function updateViewport() {
     if (window.innerWidth >= window.innerHeight) {
@@ -82,7 +92,7 @@ export function initRenderer(args: { resolution: Resolution }) {
 
   canvas.width = Math.floor(window.innerWidth);
   canvas.height = Math.floor(window.innerHeight);
-  backend.init({ canvas, viewport: updateViewport() });
+  backend.init({ canvas, viewport: updateViewport(), resolution });
 
   debug("initialized renderer backend");
 }
@@ -122,7 +132,7 @@ export function drawImage(
   size: [number, number],
   layer: number,
   flip: Flip,
-  crop: Bounds
+  crop: Bounds,
 ) {
   drawables.push({ image, pos, rot, scale, size, layer, flip, crop });
 }

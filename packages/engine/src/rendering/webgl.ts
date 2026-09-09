@@ -98,11 +98,11 @@ export const webglBackend: Backend = {
 
     return { maxTextureSize: maxTextureSize };
   },
-  init({ canvas, viewport: vp }): void {
+  init({ canvas, viewport, resolution }): void {
     if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) throw "webgl2 not supported";
 
-    this.update({ viewport: vp });
+    this.update({ viewport, resolution });
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -160,7 +160,7 @@ export const webglBackend: Backend = {
     gl.vertexAttribDivisor(4, 1);
     gl.vertexAttribDivisor(5, 1);
   },
-  update({ viewport: vp, clearColor: cc, atlas: at }) {
+  update({ viewport: vp, resolution: rs, clearColor: cc, atlas: at }) {
     if (cc) clearColor = transformColor(cc);
 
     if (vp) {
@@ -168,9 +168,12 @@ export const webglBackend: Backend = {
       gl?.clear(gl.COLOR_BUFFER_BIT);
       gl?.viewport(...vp);
 
-      const [hw, hh] = [0.5 * vp[2], 0.5 * vp[3]];
-      mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
       viewport = vp;
+    }
+
+    if (rs) {
+      const [hw, hh] = [0.5 * rs[0], 0.5 * rs[1]];
+      mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
     }
 
     if (at && gl) {
