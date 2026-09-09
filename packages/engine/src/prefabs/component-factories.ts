@@ -1,25 +1,7 @@
-import { createSystem } from "@/core/system";
 import { createComponentFactory } from "@/core/component";
-import { Bounds, Flip } from "@/utils/types";
-import { drawImage } from "@/rendering/renderer";
-import { getAsset } from "@/core/assets";
-import { getEntityComponent } from "@/core/entity";
-
-/** Represents data describing the orientation of an object in 2D space */
-export interface Transform {
-  readonly pos: [number, number];
-  readonly rot: number;
-  readonly scale: [number, number];
-}
-
-/** Represents data describing a sprite image */
-export interface Sprite {
-  readonly path: string;
-  readonly size: [number, number];
-  readonly layer: number;
-  readonly flip: Flip;
-  readonly crop: Bounds;
-}
+import { Transform } from "@/types/transform";
+import { Bounds } from "@/types/common";
+import { Sprite } from "@/types/sprite";
 
 /**
  * Creates a metadata component consisting of a required `id` string and optional `description`,
@@ -62,18 +44,3 @@ export const sprite = createComponentFactory(
   },
   { requires: [transform] },
 );
-
-/** A system responsible for rendering sprite components in entities */
-export const spriteRenderer = createSystem({
-  id: "sprite-renderer",
-  componentFactories: [sprite, transform],
-  render: (_, entities) => {
-    for (const entity of entities) {
-      const { path, size, layer, flip, crop } = getEntityComponent(entity, sprite);
-      const { pos, rot, scale } = getEntityComponent(entity, transform);
-      const img = getAsset<HTMLImageElement>(path);
-
-      drawImage(img, pos, rot, scale, size, layer, flip, crop);
-    }
-  },
-});

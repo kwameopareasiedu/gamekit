@@ -1,6 +1,6 @@
 import { Entity } from "@/core/entity";
-import { HmrAware } from "@/utils/types";
 import { ComponentFactory } from "@/core/component";
+import { HmrAware } from "@/types/hmr-aware";
 
 export type BaseSystemState = Record<string, Any>;
 export type SystemLifecycleFn<S> = (state: S, entities: Array<Entity>) => void | Promise<void>;

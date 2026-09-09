@@ -1,5 +1,5 @@
 import { Component, ComponentFactory } from "@/core/component";
-import { HmrAware } from "@/utils/types";
+import { HmrAware } from "@/types/hmr-aware";
 
 /** Entities are simply a group of components with an id that represent a game world object */
 export interface Entity extends HmrAware {
