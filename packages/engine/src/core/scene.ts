@@ -5,9 +5,8 @@ import {
   entityIsCompatibleWithSystem,
   updateEntityComponentArchetype,
 } from "@/core/entity";
-import { scheduleTask } from "@/core/app";
 import { debug } from "@/utils/helpers";
-import { Timeout, updateTimeout } from "@/utils/timeout";
+import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAsset, getAsset } from "@/core/assets";
 import { createAtlas, TextureAtlas } from "@/utils/atlas";
@@ -27,7 +26,9 @@ export interface Scene {
 }
 
 /** @internal Registry to track scene objects. Used during HMR reconciliation */
-export const sceneRegistry: Record<string, Scene> = {};
+const sceneRegistry: Record<string, Scene> = {};
+/** @internal The current scene, set from the app module */
+let currentScene: Scene | null = null;
 
 /** Creates and returns a scene */
 export function createScene(args: {
@@ -70,43 +71,73 @@ export function createScene(args: {
   return scene;
 }
 
-/** @internal Adds a new entity to the scene */
-export function addEntityToScene(scene: Scene, entity: Entity) {
-  debug(`adding entity: ${entity.__id} from scene: ${scene.id}`);
+/** Adds a new entity to the scene */
+export function addEntity(entity: Entity) {
+  if (!currentScene) throw "no current scene";
+
+  debug(`adding entity: ${entity.__id} from scene: ${currentScene.id}`);
 
   scheduleTask(() => {
-    scene.entities.push(entity);
+    currentScene!.entities.push(entity);
 
-    for (const systemId in scene.systems) {
-      const system = scene.systems[systemId];
+    for (const systemId in currentScene!.systems) {
+      const system = currentScene!.systems[systemId];
 
       if (entityIsCompatibleWithSystem(entity, system)) {
-        scene.entitiesByArchetype[system.componentArchetype].push(entity);
+        currentScene!.entitiesByArchetype[system.componentArchetype].push(entity);
       }
     }
 
-    debug(`added entity: ${entity.__id} from scene: ${scene.id}`);
+    debug(`added entity: ${entity.__id} from scene: ${currentScene!.id}`);
   });
 }
 
-/** @internal Removes an entity from the scene */
-export function removeEntityFromScene(scene: Scene, entity: Entity) {
-  debug(`removing entity: ${entity.__id} from scene: ${scene.id}`);
+/** Removes an entity from the scene */
+export function removeEntity(entity: Entity) {
+  if (!currentScene) throw "no current scene";
+
+  debug(`removing entity: ${entity.__id} from scene: ${currentScene.id}`);
 
   scheduleTask(() => {
-    scene.entities.splice(scene.entities.indexOf(entity, 1));
+    currentScene!.entities.splice(currentScene!.entities.indexOf(entity, 1));
 
-    for (const systemId in scene.systems) {
-      const system = scene.systems[systemId];
+    for (const systemId in currentScene!.systems) {
+      const system = currentScene!.systems[systemId];
 
       if (entityIsCompatibleWithSystem(entity, system)) {
-        const entitiesByArchetype = scene.entitiesByArchetype[system.componentArchetype];
+        const entitiesByArchetype = currentScene!.entitiesByArchetype[system.componentArchetype];
         entitiesByArchetype.splice(entitiesByArchetype.indexOf(entity), 1);
       }
     }
 
-    debug(`removed entity: ${entity.__id} from scene: ${scene.id}`);
+    debug(`removed entity: ${entity.__id} from scene: ${currentScene!.id}`);
   });
+}
+
+/** Schedules a task to be executed immediately after the end of the current frame */
+export function scheduleTask(task: () => void): void;
+
+/**
+ * Schedules a task to be executed after a specified number of milliseconds has elapsed.
+ * If `timeoutMs` is zero, `task` is executed immediately after the current frame
+ */
+export function scheduleTask(timeoutMs: number, task: () => void): void;
+
+export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () => void) {
+  if (!currentScene) throw "no current scene";
+
+  if (typeof taskOrTimeoutMs === "function") {
+    currentScene.newTimeouts.push(createTimeout(0, taskOrTimeoutMs));
+  } else {
+    if (!task) throw "cannot schedule an undefined task";
+    currentScene.newTimeouts.push(createTimeout(taskOrTimeoutMs, task));
+  }
+}
+
+/** @internal Called by the app module to set the current scene */
+export function setCurrentScene(scene: Scene) {
+  if (!scene) throw "cannot set a null current scene";
+  currentScene = scene;
 }
 
 /** @internal Initializes a scene's systems */
