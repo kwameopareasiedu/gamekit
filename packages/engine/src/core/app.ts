@@ -36,7 +36,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
   currentScene = args.initialScene;
   appIsRunning = true;
 
-  debug("application started");
+  debug("starting application");
 
   await beginGameLoop();
 }

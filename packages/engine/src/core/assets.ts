@@ -16,7 +16,7 @@ export async function __internal__loadAssetUrls(urlMap: AssetUrls) {
     assetUrls[newKey] = value;
   }
 
-  debug("loaded assets manifest");
+  debug("loaded assets manifest", assetUrls);
 }
 
 /** Downloads an asset from the provided path, caches it and returns it */

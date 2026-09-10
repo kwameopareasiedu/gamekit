@@ -75,7 +75,7 @@ export function createScene(args: {
 export function addEntity(entity: Entity) {
   if (!currentScene) throw "no current scene";
 
-  debug(`adding entity: ${entity.__id} from scene: ${currentScene.id}`);
+  debug(`adding entity: ${entity.__id} to scene: ${currentScene.id}`);
 
   scheduleTask(() => {
     currentScene!.entities.push(entity);
@@ -88,7 +88,7 @@ export function addEntity(entity: Entity) {
       }
     }
 
-    debug(`added entity: ${entity.__id} from scene: ${currentScene!.id}`);
+    debug(`added entity: ${entity.__id} to scene: ${currentScene!.id}`);
   });
 }
 
@@ -146,7 +146,7 @@ export async function startScene(scene: Scene) {
 
   if (scene.assetPaths) {
     await Promise.all(scene.assetPaths.map(downloadAsset));
-    debug(`fetched assets for scene: ${scene.id}`);
+    debug(`fetched ${scene.assetPaths.length} assets for scene: ${scene.id} (${scene.assetPaths})`);
 
     const { maxTextureSize } = getRendererInfo();
     const assetImages = scene.assetPaths.map((path) => getAsset<HTMLImageElement>(path));
@@ -240,7 +240,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
         }
       }
 
-      // Process updated entities
+      // Process existing entities
       for (const currentEntity of scene.entities) {
         const newEntityFactory = entityFactoryRegistry[currentEntity.__id];
         const newEntity = newEntityFactory({});
@@ -250,13 +250,34 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           const newComponent = newEntity.components[compId];
 
           if (currentComponent && !newComponent) {
-            // Process removed components
+            // Process removed components from existing entities
             delete currentEntity.components[compId];
             debug(`removed component: ${currentComponent.__id} from entity: ${currentEntity.__id}`);
           } else if (!currentComponent && newComponent) {
-            // Process added components
+            // Process added components to existing entities
             currentEntity.components[compId] = { ...newComponent };
             debug(`added component: ${newComponent.__id} to entity: ${currentEntity.__id}`);
+          } else if (currentComponent && newComponent) {
+            // Process updated components of existing entities
+            for (const newCompKey in newComponent) {
+              if (!newComponent.__hmrFields.includes(newCompKey)) continue;
+
+              currentComponent[newCompKey] = newComponent[newCompKey];
+              debug(
+                `updated key: ${newCompKey} of component: ${newComponent.__id} of entity: ${currentEntity.__id}`,
+              );
+            }
+
+            for (const currentCompKey in currentComponent) {
+              if (!newComponent.__hmrFields.includes(currentCompKey)) continue;
+
+              if (newComponent[currentCompKey] === undefined) {
+                delete currentComponent[currentCompKey];
+                debug(
+                  `removed key: ${currentCompKey} of component: ${newComponent.__id} of entity: ${currentEntity.__id}`,
+                );
+              }
+            }
           }
         }
 

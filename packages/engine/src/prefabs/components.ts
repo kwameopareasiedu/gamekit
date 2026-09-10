@@ -10,6 +10,7 @@ import { Sprite } from "@/types/sprite";
 export const metadata = createComponentFactory(
   "metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
+  { hmrFields: ["id", "description", "tags", "categories"] },
 );
 
 /** Creates a transform component which contains position, rotation and scale data */
@@ -42,5 +43,8 @@ export const sprite = createComponentFactory(
       crop: data.crop ?? [0, 0, 0, 0],
     } satisfies Sprite;
   },
-  { requires: [transform] },
+  {
+    requires: [transform],
+    hmrFields: ["path", "size", "layer", "flip", "crop"],
+  },
 );

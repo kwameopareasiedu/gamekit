@@ -2,7 +2,7 @@ import { isEqual } from "lodash";
 import { HmrAware } from "@/types/hmr-aware";
 
 /** Components are plain objects that hold data for a system to implement an engine feature */
-export type Component<C extends AnyObject> = C & HmrAware;
+export type Component<C extends AnyObject> = C & { __hmrFields: (keyof C)[] } & HmrAware;
 
 /** Represents a component factory function */
 export type ComponentFactory<A, R extends AnyObject> = ((init: A) => R) & HmrAware;
@@ -13,6 +13,7 @@ export function createComponentFactory<C extends AnyObject, A = void>(
   factory: (init: A) => C,
   opts?: {
     requires?: ComponentFactory<never, object>[];
+    hmrFields?: (keyof C)[];
   },
 ) {
   const hmrProps: HmrAware = { __id: type, __version: Date.now() };
@@ -28,6 +29,7 @@ export function createComponentFactory<C extends AnyObject, A = void>(
       __id: type,
       __version: Date.now(),
       __requires: opts?.requires?.map((fac) => fac.__id),
+      __hmrFields: opts?.hmrFields ?? ([] as (keyof C)[]),
     } satisfies Component<C>;
   }, hmrProps);
 }
