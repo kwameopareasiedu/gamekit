@@ -1,8 +1,8 @@
 import { BaseSystemState, System } from "@/core/system";
 import {
   Entity,
+  entityFactoryRegistry,
   entityIsCompatibleWithSystem,
-  entityRegistry,
   updateEntityComponentArchetype,
 } from "@/core/entity";
 import { scheduleTask } from "@/core/app";
@@ -211,29 +211,26 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Process updated entities
       for (const currentEntity of scene.entities) {
-        const newEntity = entityRegistry[currentEntity.__id];
+        const newEntityFactory = entityFactoryRegistry[currentEntity.__id];
+        const newEntity = newEntityFactory({});
 
-        if (newEntity) {
-          for (const compId in currentEntity.components) {
-            const currentComponent = currentEntity.components[compId];
-            const newComponent = newEntity.components[compId];
+        for (const compId in currentEntity.components) {
+          const currentComponent = currentEntity.components[compId];
+          const newComponent = newEntity.components[compId];
 
-            if (currentComponent && !newComponent) {
-              // Process removed components
-              delete currentEntity.components[compId];
-              debug(
-                `removed component: ${currentComponent.__id} from entity: ${currentEntity.__id}`,
-              );
-            } else if (!currentComponent && newComponent) {
-              // Process added components
-              currentEntity.components[compId] = { ...newComponent };
-              debug(`added component: ${newComponent.__id} to entity: ${currentEntity.__id}`);
-            }
+          if (currentComponent && !newComponent) {
+            // Process removed components
+            delete currentEntity.components[compId];
+            debug(`removed component: ${currentComponent.__id} from entity: ${currentEntity.__id}`);
+          } else if (!currentComponent && newComponent) {
+            // Process added components
+            currentEntity.components[compId] = { ...newComponent };
+            debug(`added component: ${newComponent.__id} to entity: ${currentEntity.__id}`);
           }
-
-          updateEntityComponentArchetype(currentEntity);
-          updateSceneEntityGroups(scene);
         }
+
+        updateEntityComponentArchetype(currentEntity);
+        updateSceneEntityGroups(scene);
       }
 
       const currentSystems = Object.values(scene.systems);

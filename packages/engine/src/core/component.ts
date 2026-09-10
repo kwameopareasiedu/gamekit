@@ -2,16 +2,18 @@ import { isEqual } from "lodash";
 import { HmrAware } from "@/types/hmr-aware";
 
 /** Components are plain objects that hold data for a system to implement an engine feature */
-export type Component<C extends object> = C & HmrAware;
+export type Component<C extends AnyObject> = C & HmrAware;
 
 /** Represents a component factory function */
-export type ComponentFactory<A, R extends object> = ((init: A) => R) & HmrAware;
+export type ComponentFactory<A, R extends AnyObject> = ((init: A) => R) & HmrAware;
 
-/** Registers a component factory function which is used to create component instances */
-export function createComponentFactory<C extends object, A = void>(
+/** Returns a component factory function which is used to create component instances */
+export function createComponentFactory<C extends AnyObject, A = void>(
   type: string,
   factory: (init: A) => C,
-  opts?: { requires?: ComponentFactory<never, object>[] },
+  opts?: {
+    requires?: ComponentFactory<never, object>[];
+  },
 ) {
   const hmrProps: HmrAware = { __id: type, __version: Date.now() };
 
@@ -21,7 +23,12 @@ export function createComponentFactory<C extends object, A = void>(
     if (!isEqual(data, JSON.parse(JSON.stringify(data))))
       throw `component: ${type} data must be serializable`;
 
-    return { ...data, ...hmrProps, __requires: opts?.requires?.map((fac) => fac.__id) };
+    return {
+      ...data,
+      __id: type,
+      __version: Date.now(),
+      __requires: opts?.requires?.map((fac) => fac.__id),
+    } satisfies Component<C>;
   }, hmrProps);
 }
 
