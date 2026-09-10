@@ -1,5 +1,6 @@
-import { Component, ComponentFactory } from "@/core/component";
+import { Component, ComponentFactory, computeComponentArchetype } from "@/core/component";
 import { HmrAware } from "@/types/hmr-aware";
+import { BaseSystemState, System } from "@/core/system";
 
 /** Entities are simply a group of components with an id that represent a game world object */
 export interface Entity extends HmrAware {
@@ -39,11 +40,7 @@ export function createEntity(id: string, components: Component<object>[]) {
     __id: id,
     __version: Date.now(),
     components: uniqueComponents,
-    componentArchetype:
-      components
-        .toSorted((ca, cb) => cb.__id.localeCompare(ca.__id))
-        .map((comp) => comp.__id)
-        .join(":") ?? "",
+    componentArchetype: computeComponentArchetype(components),
   };
 
   entityRegistry[id] = entity;
@@ -59,11 +56,12 @@ export function getEntityComponent<C extends object>(
   return entity.components[componentFactory.__id] as Omit<C, keyof HmrAware | "__requires">;
 }
 
+/** Determines if an entity is compatible with a given system */
+export function entityIsCompatibleWithSystem(entity: Entity, system: System<BaseSystemState>) {
+  return entity.componentArchetype.includes(system.componentArchetype);
+}
+
 /** Recomputes the entity's `componentArchetype` based on the component list */
 export function updateEntityComponentArchetype(entity: Entity) {
-  entity.componentArchetype =
-    Object.values(entity.components)
-      .toSorted((ca, cb) => cb!.__id.localeCompare(ca!.__id))
-      .map((comp) => comp!.__id)
-      .join(":") ?? "";
+  entity.componentArchetype = computeComponentArchetype(Object.values(entity.components));
 }

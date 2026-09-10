@@ -11,7 +11,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo dev"
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "publish-cli": "npm --workspace gamekit-cli publish",
+    "publish-engine": "npm --workspace gamekit-engine publish"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,5 +1,5 @@
 import { Entity } from "@/core/entity";
-import { ComponentFactory } from "@/core/component";
+import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 import { HmrAware } from "@/types/hmr-aware";
 
 export type BaseSystemState = Record<string, Any>;
@@ -7,8 +7,6 @@ export type SystemLifecycleFn<S> = (state: S, entities: Array<Entity>) => void |
 
 /** Systems are processors for component data. Systems are essentially behavior functions */
 export interface System<S extends BaseSystemState> extends HmrAware {
-  /** Priority index, determining order of execution */
-  readonly priority?: number;
   /** A unique key of the sorted system's component ids */
   readonly componentArchetype: string;
   /** Component ids to filter entities passed to the lifecycle functions */
@@ -41,18 +39,13 @@ export function createSystem<S extends BaseSystemState>(
     __id: args.id,
     __version: Date.now(),
     componentIds: args.componentFactories?.map((factory) => factory.__id),
-    componentArchetype:
-      args.componentFactories
-        ?.toSorted((fa, fb) => fb.__id.localeCompare(fa.__id))
-        .map((fac) => fac.__id)
-        .join(":") ?? "",
+    componentArchetype: computeComponentArchetype(args.componentFactories),
     createState: args.createState,
     start: args.start,
     update: args.update,
     render: args.render,
     flush: args.flush,
     dispose: args.dispose,
-    priority: args.priority ?? 0,
   };
 
   systemRegistry[args.id] = system as never;

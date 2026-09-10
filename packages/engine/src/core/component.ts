@@ -8,7 +8,7 @@ export type Component<C extends object> = C & HmrAware;
 export type ComponentFactory<A, R extends object> = ((init: A) => R) & HmrAware;
 
 /** Registers a component factory function which is used to create component instances */
-export function createComponentFactory<A, C extends object>(
+export function createComponentFactory<C extends object, A = void>(
   type: string,
   factory: (init: A) => C,
   opts?: { requires?: ComponentFactory<never, object>[] },
@@ -23,4 +23,16 @@ export function createComponentFactory<A, C extends object>(
 
     return { ...data, ...hmrProps, __requires: opts?.requires?.map((fac) => fac.__id) };
   }, hmrProps);
+}
+
+/** Computes the archetype string from a list of components or component factories */
+export function computeComponentArchetype(
+  items?: Component<Any>[] | ComponentFactory<Any, never>[],
+) {
+  return (
+    items
+      ?.toSorted((c1, c2) => c2.__id.localeCompare(c1.__id))
+      .map((c) => c.__id)
+      .join(":") ?? ""
+  );
 }

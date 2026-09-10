@@ -1,5 +1,10 @@
 import { BaseSystemState, System } from "@/core/system";
-import { Entity, entityRegistry, updateEntityComponentArchetype } from "@/core/entity";
+import {
+  Entity,
+  entityIsCompatibleWithSystem,
+  entityRegistry,
+  updateEntityComponentArchetype,
+} from "@/core/entity";
 import { scheduleTask } from "@/core/app";
 import { debug } from "@/utils/helpers";
 import { Timeout, updateTimeout } from "@/utils/timeout";
@@ -75,7 +80,7 @@ export function addEntityToScene(scene: Scene, entity: Entity) {
     for (const systemId in scene.systems) {
       const system = scene.systems[systemId];
 
-      if (entity.componentArchetype === system.componentArchetype) {
+      if (entityIsCompatibleWithSystem(entity, system)) {
         scene.entitiesByArchetype[entity.componentArchetype].push(entity);
       }
     }
@@ -94,7 +99,7 @@ export function removeEntityFromScene(scene: Scene, entity: Entity) {
     for (const systemId in scene.systems) {
       const system = scene.systems[systemId];
 
-      if (entity.componentArchetype === system.componentArchetype) {
+      if (entityIsCompatibleWithSystem(entity, system)) {
         const entitiesByArchetype = scene.entitiesByArchetype[system.componentArchetype];
         entitiesByArchetype.splice(entitiesByArchetype.indexOf(entity), 1);
       }
@@ -307,7 +312,7 @@ function updateSceneEntityGroups(scene: Scene) {
       if (map[system.componentArchetype]) return map;
 
       const matchingEntities = scene.entities.filter((entity) => {
-        return entity.componentArchetype === system.componentArchetype;
+        return entityIsCompatibleWithSystem(entity, system);
       });
 
       return { ...map, [system.componentArchetype]: matchingEntities };
