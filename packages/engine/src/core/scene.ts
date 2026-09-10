@@ -81,7 +81,7 @@ export function addEntityToScene(scene: Scene, entity: Entity) {
       const system = scene.systems[systemId];
 
       if (entityIsCompatibleWithSystem(entity, system)) {
-        scene.entitiesByArchetype[entity.componentArchetype].push(entity);
+        scene.entitiesByArchetype[system.componentArchetype].push(entity);
       }
     }
 

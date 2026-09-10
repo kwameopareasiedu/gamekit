@@ -26,7 +26,7 @@ export interface Backend {
     atlas?: TextureAtlas;
   }) => void;
   /** Executes a list of draw commands */
-  readonly draw: (drawables: Drawable[]) => void;
+  readonly draw: (drawables: Drawable[][]) => void;
   /** Disposes the backend */
   readonly dispose: () => void;
 }
@@ -49,9 +49,8 @@ export interface BackendInfo {
 }
 
 const viewport: Viewport = [0, 0, 0, 0];
-
 const backend: Backend = webglBackend;
-const drawables: Drawable[] = [];
+const drawables: Drawable[][] = [];
 
 /** @internal Initializes the renderer module */
 export function initRenderer(args: { resolution: Resolution }) {
@@ -101,7 +100,7 @@ export function initRenderer(args: { resolution: Resolution }) {
 /** @internal Executes accumulated commands */
 export function flushRenderer() {
   backend.draw(drawables);
-  drawables.splice(0, drawables.length);
+  drawables.length = 0;
 }
 
 /** @internal Dispose the renderer module */
@@ -135,5 +134,6 @@ export function drawImage(
   flip: Flip,
   crop: Bounds,
 ) {
-  drawables.push({ image, pos, rot, scale, size, layer, flip, crop });
+  if (!drawables[layer]) drawables[layer] = [];
+  drawables[layer].push({ image, pos, rot, scale, size, layer, flip, crop });
 }

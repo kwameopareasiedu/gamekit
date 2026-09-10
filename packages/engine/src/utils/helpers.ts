@@ -10,22 +10,22 @@ export function defineConfig(config: GameKitConfig) {
 
 /** Logs a debug message to the browser console. Debug messages won't show in production */
 export function debug(...data: unknown[]) {
-  console.log("gamekit::debug", ...data);
+  console.log("debug:", ...data);
 }
 
 /** Logs a message to the browser console */
 export function info(...data: unknown[]) {
-  console.info("gamekit::debug", ...data);
+  console.info("info:", ...data);
 }
 
 /** Logs a warning message to the browser console */
 export function warn(...data: unknown[]) {
-  console.warn("gamekit::debug", ...data);
+  console.warn("warn:", ...data);
 }
 
 /** Logs an error message to the browser console */
 export function error(...data: unknown[]) {
-  console.error("gamekit::debug", ...data);
+  console.error("error:", ...data);
 }
 
 /**  Returns a promise which waits for at least `ms` milliseconds*/

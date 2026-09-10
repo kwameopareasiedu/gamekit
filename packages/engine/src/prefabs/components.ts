@@ -37,7 +37,7 @@ export const sprite = createComponentFactory(
     return {
       path: data.path,
       size: data.size ?? [24, 24],
-      layer: data.layer ?? 0,
+      layer: Math.max(0, data.layer ?? 0),
       flip: data.flip ?? false,
       crop: data.crop ?? [0, 0, 0, 0],
     } satisfies Sprite;

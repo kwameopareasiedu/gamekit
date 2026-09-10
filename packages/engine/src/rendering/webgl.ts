@@ -219,45 +219,49 @@ export const webglBackend: Backend = {
     if (!atlas) throw "atlas required for rendering";
     if (drawables.length === 0) return;
 
-    let drawableCount = 0;
-    let lastAtlasTextureIndex = -1;
+    for (const layer of drawables) {
+      if (!layer) continue;
 
-    for (const drawable of drawables) {
-      const rect = atlas.info[drawable.image.src];
-      const atlasTextureIndex = rect.l;
-      if (lastAtlasTextureIndex === -1) lastAtlasTextureIndex = atlasTextureIndex;
+      let drawableCount = 0;
+      let lastAtlasTextureIndex = -1;
 
-      const shouldFlush =
-        atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === MAX_SPRITE_PER_BATCH;
+      for (const drawable of layer) {
+        const rect = atlas.info[drawable.image.src];
+        const atlasTextureIndex = rect.l;
+        if (lastAtlasTextureIndex === -1) lastAtlasTextureIndex = atlasTextureIndex;
 
-      if (shouldFlush) {
-        flush(gl, lastAtlasTextureIndex, drawableCount);
-        lastAtlasTextureIndex = atlasTextureIndex;
-        drawableCount = 0;
+        const shouldFlush =
+          atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === MAX_SPRITE_PER_BATCH;
+
+        if (shouldFlush) {
+          flush(gl, lastAtlasTextureIndex, drawableCount);
+          lastAtlasTextureIndex = atlasTextureIndex;
+          drawableCount = 0;
+        }
+
+        const bufferIdx = drawableCount * INSTANCE_ATTRS;
+        const u0 = (rect.x + drawable.crop[0]) / MAX_TEXTURE_SIZE;
+        const v0 = (rect.y + drawable.crop[1]) / MAX_TEXTURE_SIZE;
+        const u1 = (rect.x + rect.w - drawable.crop[2]) / MAX_TEXTURE_SIZE;
+        const v1 = (rect.y + rect.h - drawable.crop[3]) / MAX_TEXTURE_SIZE;
+
+        //noinspection PointlessArithmeticExpressionJS
+        instanceData[bufferIdx + 0] /* u0 */ = u0;
+        instanceData[bufferIdx + 1] /* v0 */ = v0;
+        instanceData[bufferIdx + 2] /* u1 */ = u1;
+        instanceData[bufferIdx + 3] /* v1 */ = v1;
+        instanceData[bufferIdx + 4] /* tx */ = drawable.pos[0];
+        instanceData[bufferIdx + 5] /* ty */ = drawable.pos[1];
+        instanceData[bufferIdx + 6] /* r  */ = drawable.rot;
+        instanceData[bufferIdx + 7] /* sx */ = drawable.size[0] * drawable.scale[0];
+        instanceData[bufferIdx + 8] /* sy */ = drawable.size[1] * drawable.scale[1];
+
+        drawableCount++;
       }
 
-      const bufferIdx = drawableCount * INSTANCE_ATTRS;
-      const u0 = (rect.x + drawable.crop[0]) / MAX_TEXTURE_SIZE;
-      const v0 = (rect.y + drawable.crop[1]) / MAX_TEXTURE_SIZE;
-      const u1 = (rect.x + rect.w - drawable.crop[2]) / MAX_TEXTURE_SIZE;
-      const v1 = (rect.y + rect.h - drawable.crop[3]) / MAX_TEXTURE_SIZE;
-
-      //noinspection PointlessArithmeticExpressionJS
-      instanceData[bufferIdx + 0] /* u0 */ = u0;
-      instanceData[bufferIdx + 1] /* v0 */ = v0;
-      instanceData[bufferIdx + 2] /* u1 */ = u1;
-      instanceData[bufferIdx + 3] /* v1 */ = v1;
-      instanceData[bufferIdx + 4] /* tx */ = drawable.pos[0];
-      instanceData[bufferIdx + 5] /* ty */ = drawable.pos[1];
-      instanceData[bufferIdx + 6] /* r  */ = drawable.rot;
-      instanceData[bufferIdx + 7] /* sx */ = drawable.size[0] * drawable.scale[0];
-      instanceData[bufferIdx + 8] /* sy */ = drawable.size[1] * drawable.scale[1];
-
-      drawableCount++;
-    }
-
-    if (drawableCount > 0) {
-      flush(gl, lastAtlasTextureIndex, drawableCount);
+      if (drawableCount > 0) {
+        flush(gl, lastAtlasTextureIndex, drawableCount);
+      }
     }
   },
   dispose() {
