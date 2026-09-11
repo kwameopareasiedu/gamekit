@@ -28,7 +28,7 @@ export function radToDeg(rad: number) {
 
 /** Generates a random decimal between `min` (inclusive) and `max` (exclusive) */
 export function randFloat(min: number, max: number) {
-  if (max < min) throw "randFloat: max must be greater than or equal to min";
+  if (max < min) throw new Error("max must be greater than or equal to min");
   return min + (max - min) * Math.random();
 }
 

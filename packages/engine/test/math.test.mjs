@@ -37,21 +37,6 @@ test("randomization", (t) => {
     t.assert(int < 10);
   }
 
-  t.throws(() => {
-    try {
-      randFloat(0.6, 0.4);
-    } catch (e) {
-      // eslint-disable-next-line
-      throw new Error(e);
-    }
-  });
-
-  t.throws(() => {
-    try {
-      randInt(50, 35);
-    } catch (e) {
-      // eslint-disable-next-line
-      throw new Error(e);
-    }
-  });
+  t.throws(() => randFloat(0.6, 0.4));
+  t.throws(() => randInt(50, 35));
 });

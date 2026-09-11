@@ -43,7 +43,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
 /** Stages a scene to be loaded in after the current frame */
 export function loadScene(scene: Scene) {
-  if (!scene) throw "cannot load a null scene";
+  if (!scene) throw new Error("cannot load a null scene");
   stagedScene = scene;
 }
 
@@ -132,6 +132,8 @@ async function beginGameLoop() {
     }
 
     disposeRenderer();
+
+    appIsRunning = false;
 
     debug("application disposed");
   }

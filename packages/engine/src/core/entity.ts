@@ -27,7 +27,7 @@ export function createEntityFactory<A = void>(
 
     for (const comp of components) {
       if (uniqueComponents[comp.__id]) {
-        throw `duplicated entity component: "${comp.__id}"`;
+        throw new Error(`"${type}" entity duplicates "${comp.__id}" component`);
       }
 
       uniqueComponents[comp.__id] = comp;
@@ -40,7 +40,7 @@ export function createEntityFactory<A = void>(
 
       if (!requirementsSatisfied) {
         const requirementIds = requirements.map((reqCompId) => reqCompId);
-        throw `component: "${comp.__id}" requires: ${requirementIds.join(", ")}`;
+        throw new Error(`"${comp.__id}" entity requires components: ${requirementIds.join(", ")}`);
       }
     }
 

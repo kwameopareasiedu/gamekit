@@ -17,7 +17,7 @@ export interface TextureAtlas {
 
 /** Creates a texture atlas from the provided images and also returns metadata */
 export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
-  if (images.length === 0) throw "at least one image required for atlas";
+  if (images.length === 0) throw new Error("atlas requires at least one image");
 
   const imageRects = packItems(
     images.map((img) => ({ id: img.src, w: img.width, h: img.height })),
@@ -31,7 +31,7 @@ export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
   canvas.height = opts.height;
 
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw "unable to create atlas canvas buffer";
+  if (!ctx) throw new Error("unable to create atlas canvas buffer");
 
   let currentLayer = 0;
 
@@ -70,7 +70,7 @@ export function packItems(items: Item[], opts: AtlasOpts) {
 
   for (const item of items) {
     const rect = findItemRect(layers, item, opts);
-    if (!rect) throw `unable to pack item: ${item.id}`;
+    if (!rect) throw new Error(`unable to pack item: ${item.id}`);
 
     if (rect.l === layers.length) {
       // If item requires a new layer, extend the layers

@@ -1,10 +1,11 @@
 import { debug } from "@/utils/helpers";
 
 type AssetUrls = Record<string, string>;
-type ImageTypePattern = `${string}.png` | `${string}.jpg` | `${string}.jpeg` | `${string}.bmp`;
+type ImageTypePattern =
+  `${string}.png` | `${string}.jpg` | `${string}.jpeg` | `${string}.bmp` | `${string}.svg`;
 type AssetTypeReturn<T extends string> = T extends ImageTypePattern ? HTMLImageElement : Blob;
 
-const IMAGE_FILE_EXTS = ["png", "jpg", "jpeg", "bmp"];
+const IMAGE_FILE_EXTS = ["png", "jpg", "jpeg", "bmp", "svg"];
 
 const assetUrls: AssetUrls = {};
 const assetCache: Record<string, HTMLImageElement | Blob> = {};

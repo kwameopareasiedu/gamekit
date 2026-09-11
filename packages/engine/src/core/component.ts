@@ -18,11 +18,11 @@ export function createComponentFactory<C extends AnyObject, A = void>(
 ) {
   const hmrProps: HmrAware = { __id: type, __version: Date.now() };
 
-  return Object.assign((...[init]: A extends void ? [] : [A]) => {
+  return Object.assign((...[init]: A extends void ? [] : [A | undefined]) => {
     const data = factory(init as never);
 
     if (!isEqual(data, JSON.parse(JSON.stringify(data))))
-      throw `component: ${type} data must be serializable`;
+      throw new Error(`"${type}" component data must be serializable`);
 
     return {
       ...data,

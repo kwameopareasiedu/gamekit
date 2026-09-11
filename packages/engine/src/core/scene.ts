@@ -41,7 +41,7 @@ export function createScene(args: {
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
-      throw `duplicated system: "${system.__id}" in scene: ${args.id}`;
+      throw new Error(`duplicated system: "${system.__id}" in scene: ${args.id}`);
     } else uniqueSystems[system.__id] = system;
   }
 
@@ -73,9 +73,7 @@ export function createScene(args: {
 
 /** Adds a new entity to the scene */
 export function addEntity(entity: Entity) {
-  if (!currentScene) throw "no current scene";
-
-  debug(`adding "${entity.__id}" to "${currentScene.id}"`);
+  if (!currentScene) throw new Error("no current scene");
 
   scheduleTask(() => {
     currentScene!.entities.push(entity);
@@ -94,9 +92,7 @@ export function addEntity(entity: Entity) {
 
 /** Removes an entity from the scene */
 export function removeEntity(entity: Entity) {
-  if (!currentScene) throw "no current scene";
-
-  debug(`removing "${entity.__id}" from "${currentScene.id}"`);
+  if (!currentScene) throw new Error("no current scene");
 
   scheduleTask(() => {
     currentScene!.entities.splice(currentScene!.entities.indexOf(entity, 1));
@@ -124,19 +120,19 @@ export function scheduleTask(task: () => void): void;
 export function scheduleTask(timeoutMs: number, task: () => void): void;
 
 export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () => void) {
-  if (!currentScene) throw "no current scene";
+  if (!currentScene) throw new Error("no current scene");
 
   if (typeof taskOrTimeoutMs === "function") {
     currentScene.newTimeouts.push(createTimeout(0, taskOrTimeoutMs));
   } else {
-    if (!task) throw "cannot schedule an undefined task";
+    if (!task) throw new Error("cannot schedule an undefined task");
     currentScene.newTimeouts.push(createTimeout(taskOrTimeoutMs, task));
   }
 }
 
 /** @internal Called by the app module to set the current scene */
 export function setCurrentScene(scene: Scene) {
-  if (!scene) throw "cannot set a null current scene";
+  if (!scene) throw new Error("cannot set a null current scene");
   currentScene = scene;
 }
 

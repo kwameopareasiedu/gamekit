@@ -100,7 +100,7 @@ export const webglBackend: Backend = {
   },
   init({ canvas, viewport, resolution }): void {
     if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
-    if (!gl) throw "webgl2 not supported";
+    if (!gl) throw new Error("webgl2 not supported");
 
     this.update({ viewport, resolution });
 
@@ -188,7 +188,7 @@ export const webglBackend: Backend = {
       textureBuffers.length = 0;
 
       if (at.textures.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
-        throw "atlas textures exceed max GPU texture units";
+        throw new Error("atlas textures exceed max GPU texture units");
 
       for (let i = 0; i < at.textures.length; i++) {
         const texture = at.textures[i];
@@ -216,7 +216,7 @@ export const webglBackend: Backend = {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
 
-    if (!atlas) throw "atlas required for rendering";
+    if (!atlas) throw new Error("atlas required for rendering");
     if (drawables.length === 0) return;
 
     for (const layer of drawables) {
@@ -278,7 +278,7 @@ export const webglBackend: Backend = {
 
 /** @internal Asserts that the `WebGL2RenderingContext` object is not null */
 function ensureContext() {
-  if (!gl) throw "unable to acquire canvas webgl context";
+  if (!gl) throw new Error("unable to acquire canvas webgl context");
   return gl;
 }
 
@@ -298,9 +298,9 @@ function flush(gl: WebGL2RenderingContext, atlasTextureIndex: number, instances:
 
 /** @internal Transforms a hex color string into a RGBA tuple ranging from 0 to 1 */
 function transformColor(color: string) {
-  if (!color.startsWith("#")) throw `color must begin with #: ${color}`;
+  if (!color.startsWith("#")) throw new Error(`color must begin with #: ${color}`);
   if (![6, 8].includes(color.substring(1).length))
-    throw `invalid color format must #xxxxxx or #xxxxxxxx: ${color}`;
+    throw new Error(`invalid color format must be #xxxxxx or #xxxxxxxx: ${color}`);
 
   const colorValue = color.toLowerCase().substring(1);
   const [hexR, hexG, hexB, hexA] = [
@@ -333,7 +333,7 @@ function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmen
     gl.deleteProgram(program);
     gl.deleteShader(vs);
     gl.deleteShader(fs);
-    throw "shader program linkage failed";
+    throw new Error("shader program linkage failed");
   }
 
   gl.deleteShader(vs);
@@ -344,7 +344,7 @@ function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmen
 /** @internal Creates and compiles GLSL source code into a shader */
 function createShader(gl: WebGL2RenderingContext, src: string, type: number) {
   const shader = gl.createShader(type);
-  if (!shader) throw "unable to create shader";
+  if (!shader) throw new Error("unable to create shader");
 
   gl.shaderSource(shader, src);
   gl.compileShader(shader);
@@ -352,7 +352,7 @@ function createShader(gl: WebGL2RenderingContext, src: string, type: number) {
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
     error(gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
-    throw `shader compilation failed: ${type}`;
+    throw new Error(`shader compilation failed: ${type}`);
   }
 
   return shader;
