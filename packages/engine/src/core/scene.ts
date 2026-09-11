@@ -41,7 +41,7 @@ export function createScene(args: {
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
-      throw new Error(`duplicated system: "${system.__id}" in scene: ${args.id}`);
+      throw new Error(`"${args.id}" duplicates "${system.__id}" system`);
     } else uniqueSystems[system.__id] = system;
   }
 
@@ -151,6 +151,8 @@ export async function startScene(scene: Scene) {
       width: maxTextureSize,
       height: maxTextureSize,
     });
+
+    debug(`"${scene.id}" texture atlas`,scene.assetAtlas);
 
     setTextureAtlas(scene.assetAtlas);
   }

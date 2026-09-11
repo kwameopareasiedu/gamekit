@@ -1,5 +1,5 @@
 import { mat4 } from "wgpu-matrix";
-import { error } from "@/utils/helpers";
+import { debug, error } from "@/utils/helpers";
 import { Backend, Viewport } from "@/core/renderer";
 import { TextureAtlas } from "@/utils/atlas";
 
@@ -159,6 +159,7 @@ export const webglBackend: Backend = {
     gl.vertexAttribDivisor(3, 1);
     gl.vertexAttribDivisor(4, 1);
     gl.vertexAttribDivisor(5, 1);
+    debug("initialized webgl backend");
   },
   update({ viewport: vp, resolution: rs, clearColor: cc, atlas: at }) {
     if (cc) clearColor = transformColor(cc);
@@ -169,15 +170,17 @@ export const webglBackend: Backend = {
       gl?.viewport(...vp);
 
       viewport = vp;
+      debug("updated webgl viewport");
     }
 
     if (rs) {
       const [hw, hh] = [0.5 * rs[0], 0.5 * rs[1]];
       mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
+      debug("updated webgl projection matrix");
     }
 
     if (at && gl) {
-      // Delete the current buffers
+      // Unbind and delete the current texture buffers
       for (let i = 0; i < textureBuffers.length; i++) {
         const textureBuffer = textureBuffers[i];
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -205,6 +208,7 @@ export const webglBackend: Backend = {
       }
 
       atlas = at;
+      debug("updated webgl textures");
     }
   },
   draw(drawables) {
@@ -273,6 +277,8 @@ export const webglBackend: Backend = {
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.deleteTexture(textureBuffer);
     }
+
+    debug("disposed webgl backend");
   },
 };
 

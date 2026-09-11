@@ -106,6 +106,10 @@ export function flushRenderer() {
 /** @internal Dispose the renderer module */
 export function disposeRenderer() {
   backend.dispose();
+
+  drawables.length = 0;
+
+  debug("disposed renderer module");
 }
 
 /** Sets the clear color of the renderer */
