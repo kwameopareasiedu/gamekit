@@ -75,7 +75,7 @@ export function createScene(args: {
 export function addEntity(entity: Entity) {
   if (!currentScene) throw "no current scene";
 
-  debug(`adding entity: ${entity.__id} to scene: ${currentScene.id}`);
+  debug(`adding "${entity.__id}" to "${currentScene.id}"`);
 
   scheduleTask(() => {
     currentScene!.entities.push(entity);
@@ -88,7 +88,7 @@ export function addEntity(entity: Entity) {
       }
     }
 
-    debug(`added entity: ${entity.__id} to scene: ${currentScene!.id}`);
+    debug(`added "${entity.__id}" to "${currentScene!.id}"`);
   });
 }
 
@@ -96,7 +96,7 @@ export function addEntity(entity: Entity) {
 export function removeEntity(entity: Entity) {
   if (!currentScene) throw "no current scene";
 
-  debug(`removing entity: ${entity.__id} from scene: ${currentScene.id}`);
+  debug(`removing "${entity.__id}" from "${currentScene.id}"`);
 
   scheduleTask(() => {
     currentScene!.entities.splice(currentScene!.entities.indexOf(entity, 1));
@@ -110,7 +110,7 @@ export function removeEntity(entity: Entity) {
       }
     }
 
-    debug(`removed entity: ${entity.__id} from scene: ${currentScene!.id}`);
+    debug(`removed "${entity.__id}" from "${currentScene!.id}"`);
   });
 }
 
@@ -142,11 +142,11 @@ export function setCurrentScene(scene: Scene) {
 
 /** @internal Initializes a scene's systems */
 export async function startScene(scene: Scene) {
-  debug(`starting scene: ${scene.id}`);
+  debug(`starting "${scene.id}"`);
 
   if (scene.assetPaths) {
     await Promise.all(scene.assetPaths.map(downloadAsset));
-    debug(`fetched ${scene.assetPaths.length} assets for scene: ${scene.id} (${scene.assetPaths})`);
+    debug(`fetched ${scene.assetPaths.length} assets for "${scene.id}" [${scene.assetPaths}]`);
 
     const { maxTextureSize } = getRendererInfo();
     const assetImages = scene.assetPaths.map((path) => getAsset<HTMLImageElement>(path));
@@ -173,7 +173,7 @@ export async function startScene(scene: Scene) {
     }
   }
 
-  debug(`started scene: ${scene.id}`);
+  debug(`started "${scene.id}" `);
 }
 
 /** @internal Updates a scene's systems */
@@ -236,7 +236,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           scene.entities.push(newEntity);
           updateSceneEntityGroups(scene);
 
-          debug(`added entity: ${newEntity.__id} to scene: ${scene.id}`);
+          debug(`added "${newEntity.__id}" to "${scene.id}"`);
         }
       }
 
@@ -252,20 +252,26 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           if (currentComponent && !newComponent) {
             // Process removed components from existing entities
             delete currentEntity.components[compId];
-            debug(`removed component: ${currentComponent.__id} from entity: ${currentEntity.__id}`);
+            debug(`removed "${currentComponent.__id}" from "${currentEntity.__id}"`);
           } else if (!currentComponent && newComponent) {
             // Process added components to existing entities
             currentEntity.components[compId] = { ...newComponent };
-            debug(`added component: ${newComponent.__id} to entity: ${currentEntity.__id}`);
+            debug(`added "${newComponent.__id}" to "${currentEntity.__id}"`);
           } else if (currentComponent && newComponent) {
             // Process updated components of existing entities
             for (const newCompKey in newComponent) {
               if (!newComponent.__hmrFields.includes(newCompKey)) continue;
 
-              currentComponent[newCompKey] = newComponent[newCompKey];
-              debug(
-                `updated key: ${newCompKey} of component: ${newComponent.__id} of entity: ${currentEntity.__id}`,
-              );
+              if (currentComponent[newCompKey] === undefined) {
+                currentComponent[newCompKey] = newComponent[newCompKey];
+                debug(`added "${newComponent.__id}.${newCompKey}" to "${currentEntity.__id}"`);
+              } else if (
+                JSON.stringify(currentComponent[newCompKey]) !==
+                JSON.stringify(newComponent[newCompKey])
+              ) {
+                currentComponent[newCompKey] = newComponent[newCompKey];
+                debug(`updated "${newComponent.__id}.${newCompKey}" of "${currentEntity.__id}"`);
+              }
             }
 
             for (const currentCompKey in currentComponent) {
@@ -274,7 +280,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
               if (newComponent[currentCompKey] === undefined) {
                 delete currentComponent[currentCompKey];
                 debug(
-                  `removed key: ${currentCompKey} of component: ${newComponent.__id} of entity: ${currentEntity.__id}`,
+                  `removed "${newComponent.__id}.${currentCompKey}" from "${currentEntity.__id}"`,
                 );
               }
             }
@@ -296,7 +302,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           delete scene.systemStates[currentSystem.__id];
           delete scene.systems[currentSystem.__id];
 
-          debug(`removed system: ${currentSystem.__id} from scene: ${scene.id}`);
+          debug(`removed "${currentSystem.__id}" from "${scene.id}"`);
         }
       }
 
@@ -310,7 +316,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           const [state, entities] = getSystemSceneData(newSystem, scene);
 
           newSystem.start?.(state, entities);
-          debug(`added system: ${newSystem.__id} to scene: ${scene.id}`);
+          debug(`added "${newSystem.__id}" to "${scene.id}"`);
         }
       }
 
@@ -329,7 +335,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
             scene.systemStates[updatedSystem.__id] = mergedState;
             updateSceneEntityGroups(scene);
 
-            debug(`updated system: ${updatedSystem.__id} in scene: ${scene.id}`);
+            debug(`updated "${updatedSystem.__id}" in "${scene.id}"`);
           }
         }
       }
@@ -339,7 +345,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
 /** @internal Disposes of a scene's systems */
 export async function disposeScene(scene: Scene) {
-  debug(`disposing scene: ${scene.id}`);
+  debug(`disposing "${scene.id}"`);
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
@@ -350,7 +356,7 @@ export async function disposeScene(scene: Scene) {
     }
   }
 
-  debug(`disposed scene: ${scene.id}`);
+  debug(`disposed "${scene.id}"`);
 }
 
 /** @internal Updates a scene's entit groups */
