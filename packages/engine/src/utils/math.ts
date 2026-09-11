@@ -54,12 +54,11 @@ export function boundsContains(a: Bounds, b: Bounds) {
 
 /** Computes the area of the provided bounds */
 export function boundsArea(b: Bounds) {
-  const positiveArea = b[2] >= 0 && b[3] >= 0;
-  const sign = positiveArea ? 1 : -1;
-  return sign * b[2] * b[3];
+  return b[2] * b[3];
 }
 
 /** Checks if two bounds intersect */
 export function boundsIntersect(b1: Bounds, b2: Bounds) {
-  return boundsArea(boundsIntersection(b1, b2)) > 0;
+  const intersection = boundsIntersection(b1, b2);
+  return intersection[2] > 0 && intersection[3] > 0;
 }

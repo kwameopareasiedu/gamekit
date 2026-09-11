@@ -21,7 +21,7 @@ test("bounds-utils", (t) => {
   b2 = [100, 100, 20, 30];
 
   t.deepEqual(boundsIntersection(b1, b2), [100, 100, -90, -90]);
-  t.assert(boundsArea(boundsIntersection(b1, b2)) <= 0);
+  t.is(boundsArea(boundsIntersection(b1, b2)), 8100);
   t.false(boundsIntersect(b1, b2));
   t.false(boundsContains(b2, b1));
 });

@@ -150,9 +150,10 @@ export async function startScene(scene: Scene) {
     scene.assetAtlas = await createAtlas(assetImages, {
       width: maxTextureSize,
       height: maxTextureSize,
+      padding: 2,
     });
 
-    debug(`"${scene.id}" texture atlas`,scene.assetAtlas);
+    debug(`"${scene.id}" texture atlas`, scene.assetAtlas);
 
     setTextureAtlas(scene.assetAtlas);
   }

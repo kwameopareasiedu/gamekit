@@ -7,7 +7,7 @@ type Item = { id: string; w: number; h: number };
 /** Represents a bounds  (x,y,w,h) with a layer index (l) */
 type Rect = { x: number; y: number; w: number; h: number; l: number };
 /** Represents options to create a texture atlas */
-type AtlasOpts = { width: number; height: number };
+type AtlasOpts = { width: number; height: number; padding?: number };
 
 /** Represents layers of textures and information about individual images in each layer */
 export interface TextureAtlas {
@@ -65,6 +65,7 @@ export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
 
 /** @internal Packs a number of items into one or more rect layers */
 export function packItems(items: Item[], opts: AtlasOpts) {
+  const padding = opts.padding ?? 0;
   const layers: Rect[][] = [[{ x: 0, y: 0, w: opts.width, h: opts.height, l: 0 }]];
   const placements: Record<string, Rect> = {};
 
@@ -78,7 +79,14 @@ export function packItems(items: Item[], opts: AtlasOpts) {
     }
 
     placeRectInLayer(layers[rect.l], rect);
-    placements[item.id] = rect;
+
+    placements[item.id] = {
+      x: rect.x + padding,
+      y: rect.y + padding,
+      w: rect.w - 2 * padding,
+      h: rect.h - 2 * padding,
+      l: rect.l,
+    };
   }
 
   return placements;
@@ -86,26 +94,30 @@ export function packItems(items: Item[], opts: AtlasOpts) {
 
 /** @internal Finds a region in the provided layers which can fit the provided item, or null */
 function findItemRect(layers: Rect[][], item: Item, opts: AtlasOpts) {
+  const padding = opts.padding ?? 0;
+  const itemWidth = item.w + 2 * padding;
+  const itemHeight = item.h + 2 * padding;
+
   let itemRect: Rect | null = null;
   let bestShortSide = Infinity;
   let bestLongSide = Infinity;
 
   for (const layer of layers) {
     for (const free of layer) {
-      if (item.w > free.w || item.h > free.h) {
+      if (itemWidth > free.w || itemHeight > free.h) {
         // Skip fragments smaller than item
         continue;
       }
 
-      const remainingWidth = free.w - item.w;
-      const remainingHeight = free.h - item.h;
+      const remainingWidth = free.w - itemWidth;
+      const remainingHeight = free.h - itemHeight;
       const shortSide = Math.min(remainingWidth, remainingHeight);
       const longSide = Math.max(remainingWidth, remainingHeight);
 
       // Check for free regions which can hold the item with the least remaining short side
       // In essence, this consumes smaller fragments first, increasing the packing density
       if (shortSide < bestShortSide || (shortSide === bestShortSide && longSide < bestLongSide)) {
-        itemRect = { x: free.x, y: free.y, w: item.w, h: item.h, l: layers.indexOf(layer) };
+        itemRect = { x: free.x, y: free.y, w: itemWidth, h: itemHeight, l: layers.indexOf(layer) };
         bestShortSide = shortSide;
         bestLongSide = longSide;
       }
@@ -113,8 +125,8 @@ function findItemRect(layers: Rect[][], item: Item, opts: AtlasOpts) {
   }
 
   if (!itemRect) {
-    if (item.w <= opts.width && item.h <= opts.height) {
-      itemRect = { x: 0, y: 0, w: item.w, h: item.h, l: layers.length };
+    if (itemWidth <= opts.width && itemHeight <= opts.height) {
+      itemRect = { x: 0, y: 0, w: itemWidth, h: itemHeight, l: layers.length };
     }
   }
 
@@ -136,10 +148,10 @@ function placeRectInLayer(layer: Rect[], rect: Rect) {
     // Remove the intersecting free region
     layer.splice(ldx, 1);
 
-    const rectBottom = rect.y + rect.h;
     const rectRight = rect.x + rect.w;
-    const freeBottom = free.y + free.h;
+    const rectBottom = rect.y + rect.h;
     const freeRight = free.x + free.w;
+    const freeBottom = free.y + free.h;
 
     if (free.y < rect.y) {
       // Add region above intersection, if it exists
@@ -168,10 +180,10 @@ function placeRectInLayer(layer: Rect[], rect: Rect) {
     for (const b of layer) {
       if (a === b) continue;
 
-      const ab: Bounds = [a.x, a.y, a.w, a.h];
+      const aa: Bounds = [a.x, a.y, a.w, a.h];
       const bb: Bounds = [b.x, b.y, b.w, b.h];
 
-      if (boundsContains(ab, bb)) {
+      if (boundsContains(aa, bb)) {
         redundantRegions.push(b);
       }
     }
