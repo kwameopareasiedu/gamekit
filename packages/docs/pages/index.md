@@ -1,4 +1,4 @@
-![](assets/gamekit-logo.png){:style="display:block;width:75%"}
+![](./assets/gamekit-logo.png){:style="display:block;width:75%"}
 
 GameKit is a 2D game engine for creating simple games fast.
 

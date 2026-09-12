@@ -8,7 +8,14 @@ markdown_extensions:
   - attr_list
   - toc:
       permalink: "#"
+  - markdown_fenced_code_tabs_next:
+      template: 'bootstrap5'
 extra_css:
   - assets/css/custom.css
 extra_javascript:
   - assets/js/page-config.js
+nav:
+  - Home: index.md
+  - Tutorials:
+    - Getting Started: tutorials/getting-started.md
+    - Project Structure: tutorials/project-structure.md

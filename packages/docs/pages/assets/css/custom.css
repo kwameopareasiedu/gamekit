@@ -21,17 +21,17 @@ h2 {
   font-weight: 700;
 
   &:not(:first-child) {
-    margin-top: 48px;
+    margin-top: 24px;
   }
 }
 
 h3 {
   font-size: 24px;
   font-weight: 600;
-  color: darkblue;
+  color: darkolivegreen;
 
   &:not(:first-child) {
-    margin-top: 24px;
+    margin-top: 12px;
   }
 }
 
@@ -55,6 +55,7 @@ pre {
 
 img {
   margin: 0 auto !important;
+  width: 100%;
 }
 
 blockquote {
