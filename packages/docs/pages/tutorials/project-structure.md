@@ -24,4 +24,9 @@ does.
 | `package.json`          | Configuration file for Node/NPM                                                                                               |
 | `tsconfig.json`         | Configuration file for the Typescript compiler                                                                                |
 
+## Next Steps
+
+In the next tutorial, we'll go over GameKit's core [architecture](./architecture.md) and how you
+will think about your game world/scenes in order to realize them with the engine.
+
 <config hideTOC contentWidth="wide"/>

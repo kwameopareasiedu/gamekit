@@ -1,0 +1,121 @@
+# Architecture
+
+GameKit is designed around the **Entity-Component-System (ECS)** architecture. ECS separates game
+data from the logic that operates on it, providing a data-oriented alternative to the traditional
+object-oriented GameObject model.
+
+In GameKit, **components** contain only data, **entities** are collections of components identified
+by a unique ID, and **systems** contain the behavior that operates on entities.
+
+## Components
+
+Components describe individual pieces of an entity's state. They contain no behavior or lifecycle
+logic and are represented as plain data.
+
+For example, an entity's position, rotation, and scale may be stored in a `Transform` component,
+while its current and maximum health may be stored in a `Health` component.
+
+An entity's capabilities are therefore defined by the components it contains rather than by a class
+hierarchy.
+
+## Entities
+
+Entities represent individual objects within a scene. An entity consists of a unique ID and a
+collection of components.
+
+For example, a player might contain:
+
+```text
+Player
+- ID
+- Components 
+  - Transform
+  - Sprite
+  - Health
+  - PlayerMarker
+```
+
+An enemy could contain many of the same components:
+
+```text
+Enemy
+- ID
+- Components 
+  - Transform
+  - Sprite
+  - Health
+  - EnemyMarker
+```
+
+Neither entity contains movement, rendering, combat, or other game logic. They contain only the data
+required by systems.
+
+This also means that entities with the same component structure can still have completely different
+runtime values.
+
+## Systems
+
+Systems implement game behavior. Each system declares the components it requires, and GameKit
+provides it with the entities that match those requirements.
+
+As an example, the sprite render system requires an entity to have both `Transform` and `Sprite`
+components.
+
+It does not need to know whether an entity represents a player, enemy, tree, projectile or anything
+else. If the entity contains the required components, the system can operate on it.
+
+Systems follow a lifecycle managed by the scene:
+
+```text
+start → update → render → dispose
+          ↑        |
+          |________|
+```
+
+The scene is responsible for determining which entities match each system and passing those
+entities, along with the system's state into its lifecycle functions.
+
+Systems remain isolated from one another. They do not directly own entities or depend on references
+to other systems. Shared behavior emerges from multiple systems operating on the same component
+data.
+
+For example, a player entity containing `Transform`, `Sprite`, and `Health` may be processed by a
+movement system during `update` and a sprite rendering system during `render`. The systems remain
+independent and the entity's components are the common data they operate on.
+
+## Composition over inheritance
+
+GameKit uses composition rather than object inheritance to describe game objects.
+
+As an example, instead of defining a class hierarchy like so:
+
+```text
+GameObject -> Character -> Player
+```
+
+a player is constructed by composing the data it needs:
+
+```text
+Player Entity
+- ID
+- Components 
+  - Transform
+  - Sprite
+  - Health
+  - PlayerMarker
+```
+
+Adding or removing a component changes which systems can operate on the entity. This makes component
+composition the primary mechanism for defining an entity's capabilities.
+
+The resulting architecture can be summarized as:
+
+```text
+Components  →    Plain data
+Entities    →    Composition and identity
+Systems     →    Behavior/Logic
+Scenes      →    Orchestration
+```
+
+This separation is the foundation of GameKit's runtime architecture.
+

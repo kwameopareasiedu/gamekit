@@ -19,3 +19,4 @@ nav:
   - Tutorials:
     - Getting Started: tutorials/getting-started.md
     - Project Structure: tutorials/project-structure.md
+    - Architecture: tutorials/architecture.md
