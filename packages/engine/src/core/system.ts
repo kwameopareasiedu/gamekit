@@ -3,7 +3,16 @@ import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 import { HmrAware } from "@/types/hmr-aware";
 
 export type BaseSystemState = Record<string, Any>;
-export type SystemLifecycleFn<S> = (state: S, entities: Array<Entity>) => void | Promise<void>;
+
+export interface SystemEvent<D> {
+  readonly type: string;
+  readonly data: D;
+}
+
+export interface SystemContext {
+  /** Emits an event to the scene event queue */
+  readonly emit: (type: string, data: Any) => void;
+}
 
 /** Systems are processors for component data. Systems are essentially behavior functions */
 export interface System<S extends BaseSystemState> extends HmrAware {
@@ -14,15 +23,17 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   /** Creates the initial state for this system inside it's registered scene */
   readonly createState?: () => S | Promise<S>;
   /** Called **once** to initialize the system */
-  readonly start?: SystemLifecycleFn<S>;
-  /** Called (multiple times) every frame to update the system */
-  readonly update?: SystemLifecycleFn<S>;
+  readonly start?: (state: S, entities: Array<Entity>, ctx: SystemContext) => void | Promise<void>;
+  /** Called every frame to update the system */
+  readonly update?: (state: S, entities: Array<Entity>, ctx: SystemContext) => void | Promise<void>;
+  /** Called every frame to react to events generated in the update phase */
+  readonly react?: (state: S, events: Record<string, SystemEvent<Any>[]>) => void | Promise<void>;
   /** Called every frame to render the system */
-  readonly render?: SystemLifecycleFn<S>;
+  readonly render?: (state: S, entities: Array<Entity>) => void | Promise<void>;
   /** Called after every frame to run cleanup before the next frame */
-  readonly flush?: SystemLifecycleFn<S>;
+  readonly flush?: (state: S, entities: Array<Entity>) => void | Promise<void>;
   /** Called **once** to run cleanup when the scene is being disposed */
-  readonly dispose?: SystemLifecycleFn<S>;
+  readonly dispose?: (state: S, entities: Array<Entity>) => void | Promise<void>;
 }
 
 /** @internal Registry to track system objects. Used during HMR reconciliation */
@@ -43,6 +54,7 @@ export function createSystem<S extends BaseSystemState>(
     createState: args.createState,
     start: args.start,
     update: args.update,
+    react: args.react,
     render: args.render,
     flush: args.flush,
     dispose: args.dispose,

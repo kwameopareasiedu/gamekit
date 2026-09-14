@@ -25,4 +25,5 @@ nav:
       - Components: guide/core-concepts/components.md
       - Entities: guide/core-concepts/entities.md
       - Systems: guide/core-concepts/systems.md
+      - System Events: guide/core-concepts/system-events.md
     - HMR: tutorials/hot-module-replacement.md

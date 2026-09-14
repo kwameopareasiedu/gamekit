@@ -85,12 +85,13 @@ start → update → render → dispose
           |________|
 ```
 
-| Function  | Description                                            |
-|-----------|--------------------------------------------------------|
-| `start`   | Called once by the scene to initialize the system      |
-| `update`  | Called one or more times per frame to run update logic |
-| `render`  | Called once per frame during the frame render phase    |
-| `dispose` | Called once by the scene to perform cleanup            |
+| Function  | Description                                                                    |
+|-----------|--------------------------------------------------------------------------------|
+| `start`   | Called once by the scene to initialize the system                              |
+| `update`  | Called one or more times per frame to run update logic                         |
+| `react`   | Called one or more times per frame to process events generated during `update` |
+| `render`  | Called once per frame during the frame render phase                            |
+| `dispose` | Called once by the scene to perform cleanup                                    |
 
 ## Composition Over Inheritance
 

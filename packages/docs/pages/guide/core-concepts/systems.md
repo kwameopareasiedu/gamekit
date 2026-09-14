@@ -41,12 +41,13 @@ start → update → render → dispose
           |________|
 ```
 
-| Function  | Description                                            |
-|-----------|--------------------------------------------------------|
-| `start`   | Called once by the scene to initialize the system      |
-| `update`  | Called one or more times per frame to run update logic |
-| `render`  | Called once per frame during the frame render phase    |
-| `dispose` | Called once by the scene to perform cleanup            |
+| Function  | Description                                                                    |
+|-----------|--------------------------------------------------------------------------------|
+| `start`   | Called once by the scene to initialize the system                              |
+| `update`  | Called one or more times per frame to run update logic                         |
+| `react`   | Called one or more times per frame to process events generated during `update` |
+| `render`  | Called once per frame during the frame render phase                            |
+| `dispose` | Called once by the scene to perform cleanup                                    |
 
 A system may implement only the lifecycle functions it requires.
 
@@ -80,3 +81,8 @@ Entities    →    Composition and identity
 Systems     →    Behavior/Logic
 Scenes      →    Entity/System Orchestration
 ```
+
+## Next Steps
+
+In the next guide, we'll go over how [systems events](./system-events.md) and how they enable
+system-to-system communication.

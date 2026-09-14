@@ -1,4 +1,4 @@
-import { BaseSystemState, System } from "@/core/system";
+import { BaseSystemState, System, SystemContext, SystemEvent } from "@/core/system";
 import {
   Entity,
   entityFactoryRegistry,
@@ -17,6 +17,8 @@ export interface Scene {
   readonly entities: Entity[];
   readonly systems: Record<string, System<BaseSystemState>>;
   readonly systemStates: Record<string, BaseSystemState>;
+  readonly systemContext: SystemContext;
+  readonly events: Record<string, SystemEvent<Any>[]>;
   readonly assetPaths?: string[];
   entitiesByArchetype: Record<string, Entity[]>;
   entitiesById: Record<string, Entity[]>;
@@ -51,11 +53,25 @@ export function createScene(args: {
     {} as Scene["systemStates"],
   );
 
+  const systemEvents: Record<string, SystemEvent<Any>[]> = {};
+
+  const systemContext: SystemContext = {
+    emit: (type, data) => {
+      if (!systemEvents[type]) {
+        systemEvents[type] = [];
+      }
+
+      systemEvents[type].push({ type, data });
+    },
+  };
+
   const scene: Scene = {
     id: args.id,
     entities: args.entities,
     systems: uniqueSystems as never,
     systemStates: systemStates,
+    events: systemEvents,
+    systemContext: systemContext,
     assetPaths: args.assetPaths,
     assetAtlas: { info: {}, textures: [] },
     entitiesByArchetype: {},
@@ -168,7 +184,7 @@ export async function startScene(scene: Scene) {
 
     if (system.start) {
       const [state, entities] = getSystemSceneData(system, scene);
-      await system.start(state, entities);
+      await system.start(state, entities, scene.systemContext);
     }
   }
 
@@ -186,8 +202,22 @@ export async function updateScene(scene: Scene) {
 
     if (system.update) {
       const [state, entities] = getSystemSceneData(system, scene);
-      await system.update(state, entities);
+      await system.update(state, entities, scene.systemContext);
     }
+  }
+
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+
+    if (system.react) {
+      const [state] = getSystemSceneData(system, scene);
+      await system.react(state, scene.events);
+    }
+  }
+
+  // Clear the generated system events
+  for (const type in scene.events) {
+    delete scene.events[type];
   }
 
   scene.timeouts = scene.timeouts.filter((timeout) => {
@@ -314,7 +344,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
           const [state, entities] = getSystemSceneData(newSystem, scene);
 
-          newSystem.start?.(state, entities);
+          newSystem.start?.(state, entities, scene.systemContext);
           debug(`added "${newSystem.__id}" to "${scene.id}"`);
         }
       }
