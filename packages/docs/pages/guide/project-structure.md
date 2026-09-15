@@ -58,6 +58,6 @@ describes the function of each file/folder.
 
 ## Next Steps
 
-In the next tutorial, we'll go over core GameKit concepts you need to understand to use the engine,
+In the next guide, we'll go over core GameKit concepts you need to understand to use the engine,
 beginning with the engine [architecture](core-concepts/architecture.md).
 

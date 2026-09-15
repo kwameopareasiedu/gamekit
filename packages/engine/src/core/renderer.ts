@@ -1,10 +1,11 @@
 import { debug } from "@/utils/helpers";
-import { Bounds } from "@/types/shared";
+import { Bounds, Camera } from "@/types/shared";
 import { webglBackend } from "@/rendering/webgl";
 import { Resolution } from "@/core/settings";
 import { TextureAtlas } from "@/utils/atlas";
 
 import { Flip } from "@/types/prefabs";
+import { getCamera } from "@/core/camera";
 
 /** Represents the drawable bounds of the canvas */
 export type Viewport = Bounds;
@@ -25,6 +26,7 @@ export interface Backend {
     resolution?: Resolution;
     clearColor?: string;
     atlas?: TextureAtlas;
+    camera?: Camera;
   }) => void;
   /** Executes a list of draw commands */
   readonly draw: (drawables: Drawable[][]) => void;
@@ -121,6 +123,11 @@ export function setClearColor(color: string) {
 /** @internal Uploads the texture atlas to the backend for further rendering */
 export function setTextureAtlas(atlas: TextureAtlas) {
   backend.update({ atlas });
+}
+
+/** @internal Updates the view matrix of the backend with the camera */
+export function updateView() {
+  backend.update({ camera: getCamera() });
 }
 
 /** @internal Retrieves information about the current backend */

@@ -41,6 +41,6 @@ gamekit
 
 ## Next Steps
 
-In the next tutorial, [Project Structure](./project-structure.md), we'll create a GameKit project
+In the next guide, [Project Structure](./project-structure.md), we'll create a GameKit project
 and explore the project directory.
 

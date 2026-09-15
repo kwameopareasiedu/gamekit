@@ -71,6 +71,7 @@ const HEX_DEC_MAP: Record<string, number> = {
   e: 14,
   f: 15,
 };
+const UP = [0, 1, 0];
 
 const instanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
 const projectionMatrix = mat4.identity();
@@ -82,8 +83,8 @@ let vao: WebGLVertexArrayObject | null = null;
 let quadBuffer: WebGLBuffer | null = null;
 let instanceBuffer: WebGLBuffer | null = null;
 let shaderProgram: WebGLProgram | null = null;
-let projectionUniformLoc: WebGLUniformLocation | null = null;
-let viewUniformLoc: WebGLUniformLocation | null = null;
+let projectionMatUniformLoc: WebGLUniformLocation | null = null;
+let viewMatUniformLoc: WebGLUniformLocation | null = null;
 let textureUniformLoc: WebGLUniformLocation | null = null;
 let viewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
@@ -111,8 +112,8 @@ export const webglBackend: Backend = {
     quadBuffer = gl.createBuffer();
     instanceBuffer = gl.createBuffer();
     shaderProgram = createProgram(gl, DEFAULT_VERT_SRC, DEFAULT_FRAG_SRC);
-    projectionUniformLoc = gl.getUniformLocation(shaderProgram, "u_projection");
-    viewUniformLoc = gl.getUniformLocation(shaderProgram, "u_view");
+    projectionMatUniformLoc = gl.getUniformLocation(shaderProgram, "u_projection");
+    viewMatUniformLoc = gl.getUniformLocation(shaderProgram, "u_view");
     textureUniformLoc = gl.getUniformLocation(shaderProgram, "u_tex");
 
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
@@ -161,7 +162,7 @@ export const webglBackend: Backend = {
     gl.vertexAttribDivisor(5, 1);
     debug("initialized webgl backend");
   },
-  update({ viewport: vp, resolution: rs, clearColor: cc, atlas: at }) {
+  update({ viewport: vp, resolution: rs, clearColor: cc, atlas: at, camera: cam }) {
     if (cc) clearColor = transformColor(cc);
 
     if (vp) {
@@ -209,6 +210,13 @@ export const webglBackend: Backend = {
 
       atlas = at;
       debug("updated webgl textures");
+    }
+
+    if (cam) {
+      mat4.identity(viewMatrix);
+      mat4.scale(viewMatrix, [cam.zoom, cam.zoom, 1], viewMatrix);
+      mat4.rotate(viewMatrix, UP, -cam.rot, viewMatrix);
+      mat4.translate(viewMatrix, [-cam.x, -cam.y, 1], viewMatrix);
     }
   },
   draw(drawables) {
@@ -294,8 +302,8 @@ function flush(gl: WebGL2RenderingContext, atlasTextureIndex: number, instances:
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData);
 
   gl.useProgram(shaderProgram);
-  gl.uniformMatrix4fv(projectionUniformLoc, false, projectionMatrix);
-  gl.uniformMatrix4fv(viewUniformLoc, false, viewMatrix);
+  gl.uniformMatrix4fv(projectionMatUniformLoc, false, projectionMatrix);
+  gl.uniformMatrix4fv(viewMatUniformLoc, false, viewMatrix);
   gl.uniform1i(textureUniformLoc, atlasTextureIndex);
 
   gl.bindVertexArray(vao);

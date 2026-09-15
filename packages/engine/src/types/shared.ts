@@ -6,3 +6,10 @@ export interface HmrAware {
   readonly __id: string;
   readonly __version: number;
 }
+
+export interface Camera {
+  x: number;
+  y: number;
+  rot: number;
+  zoom: number;
+}

@@ -32,3 +32,8 @@ type Sprite = {
   readonly crop?: Bounds;           // Edge insets to crop sprite (Default: [0, 0, 0, 0])
 }
 ```
+
+## Next Steps
+
+In the next guide, we'll explore the [camera](./camera.md) and how you can use it to view more of
+the game world.

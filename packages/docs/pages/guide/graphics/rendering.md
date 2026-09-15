@@ -25,5 +25,5 @@ simply needs to control the properties of the `sprite` component.
 
 ## Next Steps
 
-In the next section, we'll take a look at the [`sprite`](./sprites.md) component which is
+In the next guide, we'll take a look at the [`sprite`](./sprites.md) component which is
 responsible for rendering entities to the screen.
