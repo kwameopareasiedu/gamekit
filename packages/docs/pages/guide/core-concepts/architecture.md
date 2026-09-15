@@ -12,8 +12,8 @@ by a unique ID, and **systems** contain the behavior that operates on entities.
 Components describe individual pieces of an entity's state. They contain no behavior or logic and
 are represented as plain data.
 
-As an example, an entity's position, rotation, and scale is stored in a `Transform` component,
-while its current and maximum health can be stored in a `Health` component.
+As an example, an entity's position, rotation, and scale is stored in a `transform` component,
+while its current and maximum health can be stored in a `health` component.
 
 An entity's capabilities are therefore defined by the components it contains rather than by a class
 hierarchy.
@@ -29,10 +29,10 @@ For example, a player entity might contain:
 Player
 - ID
 - Components 
-  - Transform
-  - Sprite
-  - Health
-  - PlayerMarker
+  - transform
+  - sprite
+  - health
+  - playerMarker
 ```
 
 And an enemy entity could contain many of the same components:
@@ -41,10 +41,10 @@ And an enemy entity could contain many of the same components:
 Enemy
 - ID
 - Components 
-  - Transform
-  - Sprite
-  - Health
-  - EnemyMarker
+  - transform
+  - sprite
+  - health
+  - enemyMarker
 ```
 
 Neither entity contains movement, rendering, combat or other game logic. They contain only the data
@@ -58,7 +58,7 @@ values.
 Systems implement game logic/behavior. Each system declares the components it requires, and GameKit
 provides it with the entities that match those requirements.
 
-As an example, the sprite render system requires an entity to have both `Transform` and `Sprite`
+As an example, the sprite render system requires an entity to have both `transform` and `sprite`
 components.
 
 It does not need to know whether an entity represents a player, enemy, tree, projectile or anything
@@ -71,9 +71,9 @@ Systems remain isolated from one another. They do not directly own entities or d
 to other systems. Shared behavior emerges from multiple systems operating on the same component
 data.
 
-For example, a player entity containing `Transform`, `Sprite`, and `Health` may be processed by a
-movement system during `update` and a sprite rendering system during `render`. The systems remain
-independent and the entity's components are the common data they operate on.
+For example, a player entity containing `transform`, `sprite`, and `health` components may be
+processed by a movement system during `update` and a sprite rendering system during `render`. The
+systems remain independent and the entity's components are the common data they operate on.
 
 ### System Lifecycle
 
@@ -109,10 +109,10 @@ a player is constructed by composing the data it needs:
 Player Entity
 - ID
 - Components 
-  - Transform
-  - Sprite
-  - Health
-  - PlayerMarker
+  - transform
+  - sprite
+  - health
+  - playerMarker
 ```
 
 Adding or removing a component changes which systems can operate on the entity. This makes component

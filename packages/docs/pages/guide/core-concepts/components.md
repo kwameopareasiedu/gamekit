@@ -3,8 +3,8 @@
 Components describe individual pieces of an entity's state. They contain no behavior or logic and
 are represented as plain data.
 
-As an example, an entity's position, rotation, and scale is stored in a `Transform` component,
-while its current and maximum health can be stored in a `Health` component.
+As an example, an entity's position, rotation, and scale is stored in a `transform` component,
+while its current and maximum health can be stored in a `health` component.
 
 An entity's capabilities are therefore defined by the components it contains rather than by a class
 hierarchy.
@@ -35,7 +35,7 @@ export const transform = createComponentFactory(
       pos: data?.pos ?? [0, 0],
       rot: data?.rot ?? 0,
       scale: data?.scale ?? [1, 1],
-    } satisfies Transform;
+    };
   },
 );
 

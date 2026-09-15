@@ -26,4 +26,7 @@ nav:
       - Entities: guide/core-concepts/entities.md
       - Systems: guide/core-concepts/systems.md
       - System Events: guide/core-concepts/system-events.md
+    - Graphics:
+      - Rendering: guide/graphics/rendering.md
+      - Sprites: guide/graphics/sprites.md
     - HMR: tutorials/hot-module-replacement.md
