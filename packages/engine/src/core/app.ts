@@ -11,6 +11,7 @@ import { debug, error, FRAME_INTERVAL_MS, MAX_FRAME_TIME_MS, warn } from "@/util
 import { freezeInputState, initInput, resetInputState } from "@/core/input";
 import { disposeRenderer, initRenderer } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
+import { clearCameraUpdatedState } from "@/core/camera";
 
 let appIsRunning = false;
 let resolution: Resolution = resolutions.hd;
@@ -93,6 +94,7 @@ async function beginGameLoop() {
         }
 
         resetInputState();
+        clearCameraUpdatedState();
       }
 
       if (currentScene) {

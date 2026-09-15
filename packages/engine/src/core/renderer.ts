@@ -1,9 +1,10 @@
 import { debug } from "@/utils/helpers";
-import { Bounds } from "@/types/common";
+import { Bounds } from "@/types/shared";
 import { webglBackend } from "@/rendering/webgl";
 import { Resolution } from "@/core/settings";
 import { TextureAtlas } from "@/utils/atlas";
-import { Flip } from "@/types/sprite";
+
+import { Flip } from "@/types/prefabs";
 
 /** Represents the drawable bounds of the canvas */
 export type Viewport = Bounds;

@@ -1,4 +1,4 @@
-import { Bounds } from "@/types/common";
+import { Bounds } from "@/types/shared";
 
 /** Represents a flip direction. `true` for both x and y */
 export type Flip = "x" | "y" | boolean;
@@ -10,4 +10,11 @@ export interface Sprite {
   readonly layer: number;
   readonly flip: Flip;
   readonly crop: Bounds;
+}
+
+/** Represents data describing the orientation of an object in 2D space */
+export interface Transform {
+  readonly pos: [number, number];
+  readonly rot: number;
+  readonly scale: [number, number];
 }

@@ -1,7 +1,7 @@
 import { createComponentFactory } from "@/core/component";
-import { Transform } from "@/types/transform";
-import { Bounds } from "@/types/common";
-import { Sprite } from "@/types/sprite";
+import { Bounds } from "@/types/shared";
+
+import { Sprite, Transform } from "@/types/prefabs";
 
 /**
  * Creates a metadata component consisting of a required `id` string and optional `description`,
