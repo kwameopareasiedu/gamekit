@@ -1,5 +1,6 @@
 import { isEqual } from "lodash";
-import { HmrAware } from "@/types/hmr-aware";
+
+import { HmrAware } from "@/types/common";
 
 /** Components are plain objects that hold data for a system to implement an engine feature */
 export type Component<C extends AnyObject> = C & { __hmrFields: (keyof C)[] } & HmrAware;

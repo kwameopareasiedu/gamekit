@@ -1,6 +1,7 @@
 import { Entity } from "@/core/entity";
 import { ComponentFactory, computeComponentArchetype } from "@/core/component";
-import { HmrAware } from "@/types/hmr-aware";
+
+import { HmrAware } from "@/types/common";
 
 export type BaseSystemState = Record<string, Any>;
 

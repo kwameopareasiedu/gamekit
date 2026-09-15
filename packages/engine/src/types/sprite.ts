@@ -5,7 +5,7 @@ export type Flip = "x" | "y" | boolean;
 
 /** Represents data describing a sprite image */
 export interface Sprite {
-  readonly path: string;
+  readonly src: string;
   readonly size: [number, number];
   readonly layer: number;
   readonly flip: Flip;

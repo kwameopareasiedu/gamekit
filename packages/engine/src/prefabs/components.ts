@@ -29,14 +29,14 @@ export const transform = createComponentFactory(
 export const sprite = createComponentFactory(
   "sprite",
   (data: {
-    path: string;
+    src: string;
     size?: [number, number];
     layer?: number;
     flip?: "x" | "y" | boolean;
     crop?: Bounds;
   }) => {
     return {
-      path: data.path,
+      src: data.src,
       size: data.size ?? [24, 24],
       layer: Math.max(0, data.layer ?? 0),
       flip: data.flip ?? false,
@@ -45,6 +45,6 @@ export const sprite = createComponentFactory(
   },
   {
     requires: [transform],
-    hmrFields: ["path", "size", "layer", "flip", "crop"],
+    hmrFields: ["src", "size", "layer", "flip", "crop"],
   },
 );

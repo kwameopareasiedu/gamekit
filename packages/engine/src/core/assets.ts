@@ -11,8 +11,8 @@ const assetUrls: AssetUrls = {};
 const assetCache: Record<string, HTMLImageElement | Blob> = {};
 
 /** Asset URLs import registrant (Called in _start.ts) */
-export async function __internal__loadAssetUrls(urlMap: AssetUrls) {
-  for (const [key, value] of Object.entries(urlMap)) {
+export async function __internal__loadAssetUrls(srcMap: AssetUrls) {
+  for (const [key, value] of Object.entries(srcMap)) {
     const newKey = key.split("../../src/assets/")[1];
     assetUrls[newKey] = value;
   }
@@ -20,24 +20,24 @@ export async function __internal__loadAssetUrls(urlMap: AssetUrls) {
   debug("loaded assets manifest", assetUrls);
 }
 
-/** Downloads an asset from the provided path, caches it and returns it */
-export async function downloadAsset<T extends string>(path: T): Promise<AssetTypeReturn<T>> {
-  if (assetCache[path]) return assetCache[path] as never;
+/** Downloads an asset from the provided src, caches it and returns it */
+export async function downloadAsset<T extends string>(src: T): Promise<AssetTypeReturn<T>> {
+  if (assetCache[src]) return assetCache[src] as never;
 
-  const url = assetUrls[path];
-  const ext = path.split(".").at(-1)?.trim().toLowerCase() ?? "";
+  const url = assetUrls[src];
+  const ext = src.split(".").at(-1)?.trim().toLowerCase() ?? "";
 
   if (IMAGE_FILE_EXTS.includes(ext)) {
     const image = new Image();
     image.src = url;
 
     await image.decode();
-    assetCache[path] = image;
+    assetCache[src] = image;
   } else {
-    assetCache[path] = await fetch(url).then((res) => res.blob());
+    assetCache[src] = await fetch(url).then((res) => res.blob());
   }
 
-  return assetCache[path] as never;
+  return assetCache[src] as never;
 }
 
 /** Retrieves an asset matching the provided path from the cache, else returns `undefined` */

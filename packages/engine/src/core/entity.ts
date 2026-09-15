@@ -1,6 +1,6 @@
 import { Component, ComponentFactory, computeComponentArchetype } from "@/core/component";
-import { HmrAware } from "@/types/hmr-aware";
 import { BaseSystemState, System } from "@/core/system";
+import { HmrAware } from "@/types/common";
 
 /** Entities are simply a group of components with an id that represent a game world object */
 export interface Entity extends HmrAware {
