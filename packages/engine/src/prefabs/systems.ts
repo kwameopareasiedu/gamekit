@@ -6,12 +6,12 @@ import { sprite, transform } from "@/prefabs/components";
 
 /** A system responsible for rendering sprite components in entities */
 export const spriteRenderer = createSystem({
-  id: "sprite-renderer",
+  id: "gamekit-sprite-renderer",
   componentFactories: [sprite, transform],
   render: (_, entities) => {
     for (const entity of entities) {
-      const { src, size, layer, flip, crop } = getEntityComponent(entity, sprite);
-      const { pos, rot, scale } = getEntityComponent(entity, transform);
+      const { src, size, layer, flip, crop } = getEntityComponent(entity, sprite)!;
+      const { pos, rot, scale } = getEntityComponent(entity, transform)!;
       const img = getAsset<HTMLImageElement>(src);
 
       drawImage(img, pos, rot, scale, size, layer, flip, crop);

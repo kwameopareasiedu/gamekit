@@ -67,7 +67,8 @@ export function getEntityComponent<C extends object>(
   entity: Entity,
   componentFactory: ComponentFactory<never, C>,
 ) {
-  return entity.components[componentFactory.__id] as Omit<C, keyof HmrAware | "__requires">;
+  return entity.components[componentFactory.__id] as
+    Omit<C, keyof HmrAware | "__requires"> | undefined;
 }
 
 /** Determines if an entity is compatible with a given system */

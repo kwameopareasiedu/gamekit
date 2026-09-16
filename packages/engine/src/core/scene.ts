@@ -43,7 +43,7 @@ export function createScene(args: {
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
-      throw new Error(`"${args.id}" duplicates "${system.__id}" system`);
+      throw new Error(`"${args.id}" scene duplicates "${system.__id}" system`);
     } else uniqueSystems[system.__id] = system;
   }
 
