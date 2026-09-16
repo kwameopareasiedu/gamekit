@@ -52,7 +52,7 @@ uniform sampler2D u_tex;
 void main() {
   color = texture(u_tex, f_uv);
 }`;
-const DEFAULT_FRAME_VERT_SRC = `#version 300 es
+const DEFAULT_SCREEN_VERT_SRC = `#version 300 es
 layout(location=0) in vec2  a_position;
 layout(location=1) in vec2  a_uv;
 
@@ -64,7 +64,7 @@ void main() {
 //  f_uv = vec2(a_uv.x, 1.0 - a_uv.y);
   f_uv = a_uv;
 }`;
-const DEFAULT_FRAME_FRAG_SRC = `#version 300 es
+const DEFAULT_SCREEN_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
@@ -100,24 +100,26 @@ const objectInstanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATC
 const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
 const textureBuffers: WebGLTexture[] = [];
+const shaderPrograms: Record<string, WebGLProgram> = {};
 
 let gl: WebGL2RenderingContext | null = null;
 let objectVao: WebGLVertexArrayObject | null = null;
 let objectQuadBuffer: WebGLBuffer | null = null;
 let objectInstanceDataBuffer: WebGLBuffer | null = null;
+let baseObjectShaderProgram: WebGLProgram | null = null;
 let objectShaderProgram: WebGLProgram | null = null;
 let objectProjectionMatUniformLoc: WebGLUniformLocation | null = null;
 let objectViewMatUniformLoc: WebGLUniformLocation | null = null;
 let objectTextureUniformLoc: WebGLUniformLocation | null = null;
-let frameBuffer: WebGLFramebuffer | null = null;
-let frameTexture: WebGLTexture | null = null;
-let frameVao: WebGLBuffer | null = null;
-let frameQuadBuffer: WebGLBuffer | null = null;
-let frameShaderProgram: WebGLProgram | null = null;
-let frameTextureUniformLoc: WebGLUniformLocation | null = null;
-//let resolution: Resolution | null = null;
-let sceneViewport: Viewport = [0, 0, 0, 0];
-let canvasViewport: Viewport = [0, 0, 0, 0];
+let screenBuffer: WebGLFramebuffer | null = null;
+let screenTexture: WebGLTexture | null = null;
+let screenVao: WebGLBuffer | null = null;
+let screenQuadBuffer: WebGLBuffer | null = null;
+let screenShaderProgram: WebGLProgram | null = null;
+let screenTextureUniformLoc: WebGLUniformLocation | null = null;
+let baseScreenShaderProgram: WebGLProgram | null = null;
+let resolutionViewport: Viewport = [0, 0, 0, 0];
+let screenViewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
 let atlas: TextureAtlas | null = null;
 
@@ -143,10 +145,11 @@ export const webglBackend: Backend = {
     objectVao = gl.createVertexArray();
     objectQuadBuffer = gl.createBuffer();
     objectInstanceDataBuffer = gl.createBuffer();
-    objectShaderProgram = createProgram(gl, DEFAULT_OBJECT_VERT_SRC, DEFAULT_OBJECT_FRAG_SRC);
-    objectProjectionMatUniformLoc = gl.getUniformLocation(objectShaderProgram, "u_projection");
-    objectViewMatUniformLoc = gl.getUniformLocation(objectShaderProgram, "u_view");
-    objectTextureUniformLoc = gl.getUniformLocation(objectShaderProgram, "u_tex");
+    baseObjectShaderProgram = createProgram(gl, DEFAULT_OBJECT_VERT_SRC, DEFAULT_OBJECT_FRAG_SRC);
+    objectProjectionMatUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_projection");
+    objectViewMatUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_view");
+    objectTextureUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_tex");
+    objectShaderProgram = baseObjectShaderProgram;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, objectQuadBuffer);
     gl.bufferData(
@@ -191,14 +194,15 @@ export const webglBackend: Backend = {
     gl.vertexAttribPointer(5, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 7 * FLOAT_SIZE);
     gl.vertexAttribDivisor(5, 1);
 
-    frameBuffer = createFrameBuffer(gl);
-    frameTexture = gl.createTexture();
-    frameVao = gl.createVertexArray();
-    frameQuadBuffer = gl.createBuffer();
-    frameShaderProgram = createProgram(gl, DEFAULT_FRAME_VERT_SRC, DEFAULT_FRAME_FRAG_SRC);
-    frameTextureUniformLoc = gl.getUniformLocation(frameShaderProgram, "u_tex");
+    screenBuffer = createFrameBuffer(gl);
+    screenTexture = gl.createTexture();
+    screenVao = gl.createVertexArray();
+    screenQuadBuffer = gl.createBuffer();
+    baseScreenShaderProgram = createProgram(gl, DEFAULT_SCREEN_VERT_SRC, DEFAULT_SCREEN_FRAG_SRC);
+    screenTextureUniformLoc = gl.getUniformLocation(baseScreenShaderProgram, "u_tex");
+    screenShaderProgram = baseScreenShaderProgram;
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, frameQuadBuffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER, screenQuadBuffer);
     gl.bufferData(
       gl.ARRAY_BUFFER,
       // prettier-ignore
@@ -214,20 +218,20 @@ export const webglBackend: Backend = {
       gl.STATIC_DRAW,
     );
 
-    gl.bindTexture(gl.TEXTURE_2D, frameTexture);
+    gl.bindTexture(gl.TEXTURE_2D, screenTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res[0], res[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, frameBuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, frameTexture, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, screenBuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, screenTexture, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    gl.bindVertexArray(frameVao);
+    gl.bindVertexArray(screenVao);
     gl.enableVertexAttribArray(0); // a_position
     gl.enableVertexAttribArray(1); // a_uv
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, frameQuadBuffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER, screenQuadBuffer);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, true, QUAD_ATTRS_STRIDE, 0);
     gl.vertexAttribDivisor(0, 0);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, true, QUAD_ATTRS_STRIDE, 2 * FLOAT_SIZE);
@@ -250,15 +254,15 @@ export const webglBackend: Backend = {
       const hh = 0.5 * res[1];
       mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
 
-      gl.bindTexture(gl.TEXTURE_2D, frameTexture);
+      gl.bindTexture(gl.TEXTURE_2D, screenTexture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res[0], res[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 
-      sceneViewport = [0, 0, ...res];
+      resolutionViewport = [0, 0, ...res];
       debug("updated webgl resolution");
     }
 
     if (vp) {
-      canvasViewport = [...vp];
+      screenViewport = [...vp];
       debug("updated webgl viewport");
     }
 
@@ -301,12 +305,20 @@ export const webglBackend: Backend = {
       mat4.translate(viewMatrix, [-cam.x, -cam.y, 1], viewMatrix);
     }
   },
+  loadShader(id, src) {
+    const gl = ensureContext();
+    const shaderProgram = createProgram(gl, DEFAULT_SCREEN_VERT_SRC, src);
+
+    if (shaderPrograms[id]) delete shaderPrograms[id];
+    shaderPrograms[id] = shaderProgram;
+    debug(`loaded "${id}" shader`);
+  },
   draw(drawables) {
     const gl = ensureContext();
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, frameBuffer);
-    clearViewport(gl, sceneViewport);
-    gl.viewport(...sceneViewport);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, screenBuffer);
+    clearViewport(gl, resolutionViewport);
+    gl.viewport(...resolutionViewport);
 
     if (drawables.length === 0 || !atlas) return;
 
@@ -356,8 +368,8 @@ export const webglBackend: Backend = {
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    clearViewport(gl, canvasViewport);
-    gl.viewport(...canvasViewport);
+    clearViewport(gl, screenViewport);
+    gl.viewport(...screenViewport);
 
     drawToCanvas(gl);
   },
@@ -405,12 +417,12 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
 /** @internal Draws the framebuffer pixels to the canvas */
 function drawToCanvas(gl: WebGL2RenderingContext) {
   gl.activeTexture(gl.TEXTURE0 + atlas!.textures.length);
-  gl.bindTexture(gl.TEXTURE_2D, frameTexture);
+  gl.bindTexture(gl.TEXTURE_2D, screenTexture);
 
-  gl.useProgram(frameShaderProgram);
-  gl.uniform1i(frameTextureUniformLoc, atlas!.textures.length);
+  gl.useProgram(screenShaderProgram);
+  gl.uniform1i(screenTextureUniformLoc, atlas!.textures.length);
 
-  gl.bindVertexArray(frameVao);
+  gl.bindVertexArray(screenVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 

@@ -28,6 +28,8 @@ export interface Backend {
     atlas?: TextureAtlas;
     camera?: Camera;
   }) => void;
+  /** Loads the fragment shader under the provided `id` */
+  readonly loadShader: (id: string, src: string) => void;
   /** Executes a list of draw commands */
   readonly draw: (drawables: Drawable[][]) => void;
   /** Disposes the backend */
@@ -118,6 +120,11 @@ export function disposeRenderer() {
 /** Sets the clear color of the renderer */
 export function setClearColor(color: string) {
   backend.update({ clearColor: color });
+}
+
+/** Loads a screen fragment shader */
+export function loadScreenShader(id: string, src: string) {
+  backend.loadShader(id, src);
 }
 
 /** @internal Uploads the texture atlas to the backend for further rendering */
