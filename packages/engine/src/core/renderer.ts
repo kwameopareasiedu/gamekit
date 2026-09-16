@@ -17,14 +17,14 @@ export interface Backend {
   /** Initializes the backend */
   readonly init: (args: {
     canvas: HTMLCanvasElement;
-    viewport: Viewport;
     resolution: Resolution;
+    viewport: Viewport;
   }) => void;
   /** Updates the backend parameters */
   readonly update: (args: {
-    viewport?: Viewport;
-    resolution?: Resolution;
     clearColor?: string;
+    resolution?: Resolution;
+    viewport?: Viewport;
     atlas?: TextureAtlas;
     camera?: Camera;
   }) => void;
