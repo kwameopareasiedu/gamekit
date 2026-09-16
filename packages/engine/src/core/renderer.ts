@@ -27,6 +27,7 @@ export interface Backend {
     viewport?: Viewport;
     atlas?: TextureAtlas;
     camera?: Camera;
+    screenShaderId?: string | null;
   }) => void;
   /** Loads the fragment shader under the provided `id` */
   readonly loadShader: (id: string, src: string) => void;
@@ -123,8 +124,16 @@ export function setClearColor(color: string) {
 }
 
 /** Loads a screen fragment shader */
-export function loadScreenShader(id: string, src: string) {
+export function loadShader(id: string, src: string) {
   backend.loadShader(id, src);
+}
+
+/**
+ * Set the screen shader with `id` as the active shader.
+ * Passing `null` to fall back to the default screen shader
+ */
+export function useShader(id: string | null) {
+  backend.update({ screenShaderId: id });
 }
 
 /** @internal Uploads the texture atlas to the backend for further rendering */

@@ -1,5 +1,5 @@
 import { mat4 } from "wgpu-matrix";
-import { debug, error } from "@/utils/helpers";
+import { debug, error, warn } from "@/utils/helpers";
 import { Backend, Viewport } from "@/core/renderer";
 import { TextureAtlas } from "@/utils/atlas";
 
@@ -241,7 +241,14 @@ export const webglBackend: Backend = {
 
     debug("initialized webgl backend");
   },
-  update({ clearColor: cc, resolution: res, viewport: vp, atlas: at, camera: cam }) {
+  update({
+    clearColor: cc,
+    resolution: res,
+    viewport: vp,
+    atlas: at,
+    camera: cam,
+    screenShaderId: ssId,
+  }) {
     if (!gl) return;
 
     if (cc) {
@@ -303,6 +310,20 @@ export const webglBackend: Backend = {
       mat4.scale(viewMatrix, [cam.zoom, cam.zoom, 1], viewMatrix);
       mat4.rotate(viewMatrix, UP, -cam.rot, viewMatrix);
       mat4.translate(viewMatrix, [-cam.x, -cam.y, 1], viewMatrix);
+    }
+
+    if (ssId !== undefined) {
+      if (ssId === null) {
+        screenShaderProgram = baseScreenShaderProgram;
+        screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
+        debug("using default screen shader");
+      } else if (!shaderPrograms[ssId]) {
+        warn(`shader: "${ssId}" not found`);
+      } else {
+        screenShaderProgram = shaderPrograms[ssId];
+        screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
+        debug(`using "${ssId}" screen shader`);
+      }
     }
   },
   loadShader(id, src) {
