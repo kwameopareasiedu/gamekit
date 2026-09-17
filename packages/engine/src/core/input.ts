@@ -178,6 +178,8 @@ export function resetInputState() {
 
 /** @internal Initializes the input module */
 export function initInput() {
+  debug("initializing input module");
+
   window.removeEventListener("keydown", handleKeyEvent, true);
   window.removeEventListener("keyup", handleKeyEvent, true);
   window.removeEventListener("pointerdown", handlePointerEvent, true);

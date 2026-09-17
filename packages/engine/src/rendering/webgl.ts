@@ -136,6 +136,7 @@ export const webglBackend: Backend = {
     if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) throw new Error("webgl2 not supported");
 
+    debug("initializing webgl backend");
     this.update({ viewport: vp, resolution: res });
 
     gl.enable(gl.SCISSOR_TEST);

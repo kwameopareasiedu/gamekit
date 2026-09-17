@@ -10,7 +10,6 @@ import { Sprite, Transform } from "@/types/prefabs";
 export const metadata = createComponentFactory(
   "gamekit-metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
-  { hmrFields: ["id", "description", "tags", "categories"] },
 );
 
 /** Creates a transform component which contains position, rotation and scale data */
@@ -23,6 +22,7 @@ export const transform = createComponentFactory(
       scale: data?.scale ?? [1, 1],
     } satisfies Transform;
   },
+  { updateDuringHmr: false }
 );
 
 /** Creates a sprite component to render images on an entity */
@@ -43,8 +43,5 @@ export const sprite = createComponentFactory(
       crop: data.crop ?? [0, 0, 0, 0],
     } satisfies Sprite;
   },
-  {
-    requires: [transform],
-    hmrFields: ["src", "size", "layer", "flip", "crop"],
-  },
+  { requires: [transform] },
 );

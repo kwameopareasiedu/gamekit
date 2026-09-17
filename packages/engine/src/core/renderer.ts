@@ -60,6 +60,8 @@ const drawables: Drawable[][] = [];
 
 /** @internal Initializes the renderer module */
 export function initRenderer(args: { resolution: Resolution }) {
+  debug("initializing renderer module");
+
   const { resolution } = args;
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
   const aspect = resolution[0] / resolution[1];
@@ -139,6 +141,11 @@ export function useShader(id: string | null) {
 /** @internal Uploads the texture atlas to the backend for further rendering */
 export function setTextureAtlas(atlas: TextureAtlas) {
   backend.update({ atlas });
+}
+
+/** @internal Updates the resolution of the renderer */
+export function setResolution(resolution: Resolution) {
+  backend.update({ resolution });
 }
 
 /** @internal Updates the view matrix of the backend with the camera */

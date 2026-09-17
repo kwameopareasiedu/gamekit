@@ -8,58 +8,41 @@ export interface Entity extends HmrAware {
   readonly components: Record<string, Component<AnyObject> | undefined>;
   /** A unique key of the sorted system's component ids */
   componentArchetype: string;
+  /** @internal Declaration ID which is set if the scene created before runtime */
+  __staticId?: string;
 }
 
-/** Represents an entity factory function */
-export type EntityFactory<A> = ((...[init]: A extends void ? [] : [A]) => Entity) & HmrAware;
+/** Creates and returns an entity instance */
+export function createEntity(type: string, components: Component<object>[]) {
+  const uniqueComponents = {} as Record<string, Component<AnyObject>>;
 
-/** @internal Registry to track entity factory functions. Used during HMR reconciliation */
-export const entityFactoryRegistry: Record<string, EntityFactory<Any>> = {};
-
-/** Registers and returns an entity factory function used to create entity instances */
-export function createEntityFactory<A = void>(
-  type: string,
-  factory: (init: A) => Component<Any>[],
-) {
-  function wrappedFactory(...[init]: A extends void ? [] : [A]) {
-    const components = factory(init as never) as Component<AnyObject>[];
-    const uniqueComponents = {} as Record<string, Component<AnyObject>>;
-
-    for (const comp of components) {
-      if (uniqueComponents[comp.__id]) {
-        throw new Error(`"${type}" entity duplicates "${comp.__id}" component`);
-      }
-
-      uniqueComponents[comp.__id] = comp;
+  for (const comp of components) {
+    if (uniqueComponents[comp.__id]) {
+      throw new Error(`"${type}" entity duplicates "${comp.__id}" component`);
     }
 
-    for (const comp of components) {
-      const requirements = (comp as { __requires?: string[] }).__requires ?? [];
-      const requirementsSatisfied =
-        requirements.every((reqCompId) => !!uniqueComponents[reqCompId]) ?? true;
-
-      if (!requirementsSatisfied) {
-        const requirementIds = requirements.map((reqCompId) => reqCompId);
-        throw new Error(`"${comp.__id}" entity requires components: ${requirementIds.join(", ")}`);
-      }
-    }
-
-    const entity: Entity = {
-      __id: type,
-      __version: Date.now(),
-      components: uniqueComponents,
-      componentArchetype: computeComponentArchetype(components),
-    };
-
-    return entity;
+    uniqueComponents[comp.__id] = comp;
   }
 
-  const hmrProps: HmrAware = { __id: type, __version: Date.now() };
-  const hmrAwareFactory = Object.assign(wrappedFactory, hmrProps);
+  for (const comp of components) {
+    const requirements = (comp as { __requires?: string[] }).__requires ?? [];
+    const requirementsSatisfied =
+      requirements.every((reqCompId) => !!uniqueComponents[reqCompId]) ?? true;
 
-  entityFactoryRegistry[type] = hmrAwareFactory as never;
+    if (!requirementsSatisfied) {
+      const requirementIds = requirements.map((reqCompId) => reqCompId);
+      throw new Error(`"${comp.__id}" entity requires components: ${requirementIds.join(", ")}`);
+    }
+  }
 
-  return hmrAwareFactory;
+  const entity: Entity = {
+    __id: type,
+    __version: Date.now(),
+    components: uniqueComponents,
+    componentArchetype: computeComponentArchetype(components),
+  };
+
+  return entity;
 }
 
 /** Extracts the typed component object from an entity, given its corresponding factory function */

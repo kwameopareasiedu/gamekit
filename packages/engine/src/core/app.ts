@@ -7,9 +7,9 @@ import {
   startScene,
   updateScene,
 } from "@/core/scene";
-import { debug, error, FRAME_INTERVAL_MS, MAX_FRAME_TIME_MS, warn } from "@/utils/helpers";
+import { debug, error, FRAME_INTERVAL_MS, MAX_FRAME_TIME_MS } from "@/utils/helpers";
 import { freezeInputState, initInput, resetInputState } from "@/core/input";
-import { disposeRenderer, initRenderer, updateView } from "@/core/renderer";
+import { disposeRenderer, initRenderer, setResolution, updateView } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
 import { cameraUpdated, resetCameraUpdated } from "@/core/camera";
 
@@ -22,7 +22,12 @@ let hmrAvailable = false;
 /** Initializes GameKit and starts the fixed-step game loop */
 export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
   if (appIsRunning) {
-    warn("already initialized, skipping...");
+    debug("updating application");
+    resolution = args.resolution ?? resolutions.hd;
+
+    setResolution(resolution);
+
+    hmrAvailable = true;
     return;
   }
 
@@ -51,12 +56,6 @@ export function loadScene(scene: Scene) {
 /** Notifies the application to quit */
 export function quit() {
   appIsRunning = false;
-}
-
-/** Engine-level HMR handler (Called in _start.ts) */
-export async function __internal__handleHmr() {
-  debug("hmr detected");
-  hmrAvailable = true;
 }
 
 /** @internal Processes a frame in the game loop */

@@ -37,9 +37,6 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   readonly dispose?: (state: S, entities: Array<Entity>) => void | Promise<void>;
 }
 
-/** @internal Registry to track system objects. Used during HMR reconciliation */
-export const systemRegistry: Record<string, System<BaseSystemState>> = {};
-
 /** Creates and returns a system */
 export function createSystem<S extends BaseSystemState>(
   args: Omit<System<S>, keyof HmrAware | "componentIds" | "componentArchetype"> & {
@@ -61,6 +58,5 @@ export function createSystem<S extends BaseSystemState>(
     dispose: args.dispose,
   };
 
-  systemRegistry[args.id] = system as never;
   return system;
 }
