@@ -103,15 +103,30 @@ async function createRuntime(rootDir: string) {
       import tailwindcss from "@tailwindcss/vite";
 
       const __dirname = import.meta.dirname;
+      const srcRoot = resolve(__dirname, "../../src");
+      const assetsRoot = resolve(__dirname, "../../src/assets");
 
       export default defineConfig({
-        plugins: [tailwindcss()],
+        plugins: [
+          tailwindcss(),
+          {
+            name: "watch-gamekit-assets",
+            configureServer(server) {
+              server.watcher.add(assetsRoot);
+            },
+          },
+        ],
         build: {
           outDir: "dist/web",
         },
         resolve: {
           alias: {
-            "@": resolve(__dirname, "../../src"),
+            "@": srcRoot,
+          },
+        },
+        server: {
+          fs: {
+            allow: [__dirname, srcRoot],
           },
         }
       });`,
@@ -137,7 +152,6 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
-      import { __internal__handleHmr } from "gamekit-engine/core/app";
       import { __internal__loadAssetUrls } from "gamekit-engine/core/assets";
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -149,7 +163,6 @@ async function createRuntime(rootDir: string) {
           (mod: ModuleNamespace | undefined) => {
             if (mod && "default" in mod) {
               mod.default();
-              __internal__handleHmr();
             }
           }
         );
