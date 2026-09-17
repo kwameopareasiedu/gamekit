@@ -404,6 +404,13 @@ export const webglBackend: Backend = {
       gl.deleteTexture(textureBuffer);
     }
 
+    for (const shaderId in shaderPrograms) {
+      gl.deleteProgram(shaderPrograms[shaderId]);
+    }
+
+    gl.deleteProgram(baseObjectShaderProgram);
+    gl.deleteProgram(baseScreenShaderProgram);
+
     debug("disposed webgl backend");
   },
 };
