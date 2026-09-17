@@ -2,7 +2,7 @@ import { createSystem } from "@/core/system";
 import { drawImage } from "@/core/renderer";
 import { getAsset } from "@/core/assets";
 import { getEntityComponent } from "@/core/entity";
-import { sprite, transform } from "@/prefabs/components";
+import { sprite, transform } from "@/prefabs/component";
 
 /** A system responsible for rendering sprite components in entities */
 export const spriteRenderer = createSystem({

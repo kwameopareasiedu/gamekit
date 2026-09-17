@@ -366,8 +366,8 @@ export const webglBackend: Backend = {
         const bufferIdx = drawableCount * INSTANCE_ATTRS;
         const u0 = (rect.x + drawable.crop[0]) / MAX_TEXTURE_SIZE;
         const v0 = (rect.y + drawable.crop[1]) / MAX_TEXTURE_SIZE;
-        const u1 = (rect.x + rect.w - drawable.crop[2]) / MAX_TEXTURE_SIZE;
-        const v1 = (rect.y + rect.h - drawable.crop[3]) / MAX_TEXTURE_SIZE;
+        const u1 = (rect.x + drawable.crop[0] + (drawable.crop[2] || rect.w)) / MAX_TEXTURE_SIZE;
+        const v1 = (rect.y + drawable.crop[1] + (drawable.crop[3] || rect.h)) / MAX_TEXTURE_SIZE;
 
         //noinspection PointlessArithmeticExpressionJS
         objectInstanceData[bufferIdx + 0] /* u0 */ = u0;

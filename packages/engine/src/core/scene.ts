@@ -1,7 +1,6 @@
 import { BaseSystemState, System, SystemContext, SystemEvent } from "@/core/system";
 import {
   Entity,
-  entityFactoryRegistry,
   entityIsCompatibleWithSystem,
   updateEntityComponentArchetype,
 } from "@/core/entity";
@@ -270,9 +269,11 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
       }
 
       // Process existing entities
-      for (const currentEntity of scene.entities) {
-        const newEntityFactory = entityFactoryRegistry[currentEntity.__id];
-        const newEntity = newEntityFactory({});
+      for (let i = 0; i < scene.entities.length; i++) {
+        const currentEntity = scene.entities[i];
+        const newEntity = newScene.entities[i];
+
+        if (!newEntity || currentEntity.__id !== newEntity.__id) continue;
 
         for (const compId in currentEntity.components) {
           const currentComponent = currentEntity.components[compId];
