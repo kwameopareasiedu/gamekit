@@ -1,20 +1,20 @@
 import { debug } from "@/utils/helpers";
 
-export const KEY_ENTER = "Enter";
-export const KEY_TAB = "Tab";
+export const KEY_ENTER = "ENTER";
+export const KEY_TAB = "TAB";
 export const KEY_SPACE = " ";
-export const KEY_ESCAPE = "Escape";
-export const KEY_BACK_SPACE = "Backspace";
-export const KEY_DELETE = "Delete";
-export const KEY_CAPS_LOCK = "CapsLock";
-export const KEY_NUM_LOCK = "NumLock";
-export const KEY_SCROLL_LOCK = "ScrollLock";
+export const KEY_ESCAPE = "ESCAPE";
+export const KEY_BACK_SPACE = "BACKSPACE";
+export const KEY_DELETE = "DELETE";
+export const KEY_CAPS_LOCK = "CAPSLOCK";
+export const KEY_NUM_LOCK = "NUMLOCK";
+export const KEY_SCROLL_LOCK = "SCROLLLOCK";
 
-export const KEY_SHIFT = "Shift";
-export const KEY_CONTROL = "Control";
-export const KEY_ALT = "Alt";
-export const KEY_ALT_GR = "AltGraph";
-export const KEY_META = "Meta";
+export const KEY_SHIFT = "SHIFT";
+export const KEY_CONTROL = "CONTROL";
+export const KEY_ALT = "ALT";
+export const KEY_ALT_GR = "ALTGRAPH";
+export const KEY_META = "META";
 
 export const KEY_F1 = "F1";
 export const KEY_F2 = "F2";
@@ -29,15 +29,15 @@ export const KEY_F10 = "F10";
 export const KEY_F11 = "F11";
 export const KEY_F12 = "F12";
 
-export const KEY_UP = "ArrowUp";
-export const KEY_RIGHT = "ArrowRight";
-export const KEY_DOWN = "ArrowDown";
-export const KEY_LEFT = "ArrowLeft";
-export const KEY_HOME = "Home";
-export const KEY_END = "End";
-export const KEY_INSERT = "Insert";
-export const KEY_PAGE_UP = "PageUp";
-export const KEY_PAGE_DOWN = "PageDown";
+export const KEY_UP = "ARROWUP";
+export const KEY_RIGHT = "ARROWRIGHT";
+export const KEY_DOWN = "ARROWDOWN";
+export const KEY_LEFT = "ARROWLEFT";
+export const KEY_HOME = "HOME";
+export const KEY_END = "END";
+export const KEY_INSERT = "INSERT";
+export const KEY_PAGE_UP = "PAGEUP";
+export const KEY_PAGE_DOWN = "PAGEDOWN";
 
 export const KEY_A = "A";
 export const KEY_B = "B";
