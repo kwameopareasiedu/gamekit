@@ -58,6 +58,11 @@ export function quit() {
   appIsRunning = false;
 }
 
+/** Returns the current resolution */
+export function getResolution() {
+  return resolution;
+}
+
 /** @internal Processes a frame in the game loop */
 async function beginGameLoop() {
   try {

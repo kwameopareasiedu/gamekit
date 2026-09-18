@@ -11,6 +11,11 @@ export function isPracticallyZero(value: number) {
   return Math.abs(value) < EPSILON;
 }
 
+/** Returns `true` if `abs(a - b)` is less than the engine's epsilon, else `false` */
+export function isPracticallyEqual(a: number, b: number) {
+  return Math.abs(a - b) < EPSILON;
+}
+
 /** Clamps the `value` to a range if the `min` and `max */
 export function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -61,4 +66,9 @@ export function boundsArea(b: Bounds) {
 export function boundsIntersect(b1: Bounds, b2: Bounds) {
   const intersection = boundsIntersection(b1, b2);
   return intersection[2] > 0 && intersection[3] > 0;
+}
+
+/** Linearly interpolates between two values using a specified rate */
+export function lerp(start: number, end: number, rate: number) {
+  return start + rate * (end - start);
 }

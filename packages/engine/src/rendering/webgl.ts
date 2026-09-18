@@ -12,7 +12,7 @@ const QUAD_ATTRS = 4; // x, y, u, v
 const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
 const INSTANCE_ATTRS = 9; // u0, v0, u1, v1, tx, ty, r, sx, sy
 const INSTANCE_ATTRS_STRIDE = INSTANCE_ATTRS * FLOAT_SIZE;
-const DEFAULT_OBJECT_VERT_SRC = `#version 300 es
+const BASE_OBJECT_VERT_SRC = `#version 300 es
 layout(location=0) in vec2  a_position;
 layout(location=1) in vec2  a_uv;
 
@@ -40,7 +40,7 @@ void main() {
   
   f_uv = mix(uv0, uv1, a_uv);
 }`;
-const DEFAULT_OBJECT_FRAG_SRC = `#version 300 es
+const BASE_OBJECT_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
@@ -52,7 +52,7 @@ uniform sampler2D u_tex;
 void main() {
   color = texture(u_tex, f_uv);
 }`;
-const DEFAULT_SCREEN_VERT_SRC = `#version 300 es
+const BASE_SCREEN_VERT_SRC = `#version 300 es
 layout(location=0) in vec2  a_position;
 layout(location=1) in vec2  a_uv;
 
@@ -64,7 +64,7 @@ void main() {
 //  f_uv = vec2(a_uv.x, 1.0 - a_uv.y);
   f_uv = a_uv;
 }`;
-const DEFAULT_SCREEN_FRAG_SRC = `#version 300 es
+const BASE_SCREEN_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
@@ -146,7 +146,7 @@ export const webglBackend: Backend = {
     objectVao = gl.createVertexArray();
     objectQuadBuffer = gl.createBuffer();
     objectInstanceDataBuffer = gl.createBuffer();
-    baseObjectShaderProgram = createProgram(gl, DEFAULT_OBJECT_VERT_SRC, DEFAULT_OBJECT_FRAG_SRC);
+    baseObjectShaderProgram = createProgram(gl, BASE_OBJECT_VERT_SRC, BASE_OBJECT_FRAG_SRC);
     objectProjectionMatUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_projection");
     objectViewMatUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_view");
     objectTextureUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_tex");
@@ -199,7 +199,7 @@ export const webglBackend: Backend = {
     screenTexture = gl.createTexture();
     screenVao = gl.createVertexArray();
     screenQuadBuffer = gl.createBuffer();
-    baseScreenShaderProgram = createProgram(gl, DEFAULT_SCREEN_VERT_SRC, DEFAULT_SCREEN_FRAG_SRC);
+    baseScreenShaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, BASE_SCREEN_FRAG_SRC);
     screenTextureUniformLoc = gl.getUniformLocation(baseScreenShaderProgram, "u_tex");
     screenShaderProgram = baseScreenShaderProgram;
 
@@ -329,7 +329,7 @@ export const webglBackend: Backend = {
   },
   loadShader(id, src) {
     const gl = ensureContext();
-    const shaderProgram = createProgram(gl, DEFAULT_SCREEN_VERT_SRC, src);
+    const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
 
     if (shaderPrograms[id]) delete shaderPrograms[id];
     shaderPrograms[id] = shaderProgram;
@@ -477,7 +477,7 @@ function transformColor(color: string) {
   return [r, g, b, a] as RGBA;
 }
 
-/** @internal Creates vertex and fragment shaders and links to a new shader program */
+/** @internal Creates a shader program from vertex and fragment shaders source code */
 function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string) {
   const vs = createShader(gl, vertexSource, gl.VERTEX_SHADER);
   const fs = createShader(gl, fragmentSource, gl.FRAGMENT_SHADER);
