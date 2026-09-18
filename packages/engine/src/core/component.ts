@@ -3,24 +3,25 @@ import { isEqual } from "lodash";
 import { HmrAware } from "@/types/shared";
 
 /** Components are plain objects that hold data for a system to implement an engine feature */
-export type Component<C extends AnyObject> = C & { __updateDuringHmr: boolean } & HmrAware;
+export type Component<C extends object> = C & { __hmr: boolean } & HmrAware;
+
+/** The base arguments for a component factory */
+export type BaseFactoryArgs = { hmr?: boolean };
 
 /** Represents a component factory function */
-export type ComponentFactory<A, R extends AnyObject> = ((init: A) => R) & HmrAware;
+export type ComponentFactory<A, R extends object> = ((args: A) => R) & HmrAware;
 
 /** Returns a component factory function which is used to create component instances */
-export function createComponentFactory<C extends AnyObject, A = void>(
+export function createComponentFactory<A extends void | object, C extends object>(
   type: string,
-  factory: (init: A) => C,
-  opts?: {
-    requires?: ComponentFactory<never, object>[];
-    updateDuringHmr?: boolean;
-  },
+  factory: (args: A) => C,
+  opts?: { requires?: ComponentFactory<never, object>[]; hmr?: boolean },
 ) {
   const hmrProps: HmrAware = { __id: type, __version: Date.now() };
 
-  return Object.assign((...[init]: A extends void ? [] : [A | undefined]) => {
-    const data = factory(init as never);
+  return Object.assign((args: A extends void ? void | BaseFactoryArgs : A & BaseFactoryArgs) => {
+    const data = factory(args as never);
+    const instanceHmr = (args as BaseFactoryArgs)?.hmr;
 
     if (!isEqual(data, JSON.parse(JSON.stringify(data))))
       throw new Error(`"${type}" component data must be serializable`);
@@ -30,12 +31,12 @@ export function createComponentFactory<C extends AnyObject, A = void>(
       __id: type,
       __version: Date.now(),
       __requires: opts?.requires?.map((fac) => fac.__id),
-      __updateDuringHmr: opts?.updateDuringHmr ?? true,
+      __hmr: instanceHmr ?? opts?.hmr ?? true,
     } satisfies Component<C>;
   }, hmrProps);
 }
 
-/** Computes the archetype string from a list of components or component factories */
+/** Computes the archetype string from an ordered list of components or component factories */
 export function computeComponentArchetype(
   items?: Component<Any>[] | ComponentFactory<Any, never>[],
 ) {

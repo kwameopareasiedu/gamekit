@@ -1,6 +1,6 @@
 # Scenes
 
-A **scene** represents a self-contained game world. It groups the entities, systems, and assets
+A **scene** represents a self-contained game world. It groups the entities, systems and assets
 required for a particular part of the game and manages their runtime.
 
 A scene can be a game level, menu, loading screen or separate game state.
@@ -33,7 +33,7 @@ const scene = createScene({
 When the scene starts, GameKit prepares its declared assets, creates its entities, initializes its
 systems, and begins processing the scene.
 
-## Entity & System Management
+## System Orchestration
 
 The scene acts as the runtime orchestrator for its systems, managing their lifecycle.
 
@@ -43,24 +43,34 @@ of each system to initialize them.
 The scene groups all entities based on the components each system declares (known as **archetype**),
 and passes them to the system during the update/render phase of the engine.
 
-## System Lifecycle
+## Entity Management
 
-The scene controls system execution through the GameKit lifecycle:
+During runtime, entities can be added to and removed from the scene using the `addEntity` and
+`removeEntity` functions.
 
-```text
-start → update → render → dispose
-          ↑        |
-          |________|
+```typescript
+import { addEntity, removeEntity } from "gamekit-engine/core/scene";
+
+...
+
+const spawnSystem = createSystem({
+  id: "spawn-system",
+  update() {
+    if (/* Some condition is met */) {
+      addEntity(/* Entity instance */);
+    }
+  }
+});
+
+const cleanupSystem = createSystem({
+  id: "cleanup-system",
+  update() {
+    if (/* Some condition is met */) {
+      removeEntity(/* Entity instance */);
+    }
+  }
+});
 ```
-
-| Function  | Description                                            |
-|-----------|--------------------------------------------------------|
-| `start`   | Called once by the scene to initialize the system      |
-| `update`  | Called one or more times per frame to run update logic |
-| `render`  | Called once per frame during the frame render phase    |
-| `dispose` | Called once by the scene to perform cleanup            |
-
-When a scene ends, its systems are disposed and scene-owned resources are released.
 
 ## Scene Isolation
 

@@ -9,10 +9,10 @@ For example, a player entity might contain:
 Player
 - ID
 - Components 
-  - Transform
-  - Sprite
-  - Health
-  - PlayerMarker
+  - transform
+  - sprite
+  - health
+  - playerMarker
 ```
 
 And an enemy entity could contain many of the same components:
@@ -21,10 +21,10 @@ And an enemy entity could contain many of the same components:
 Enemy
 - ID
 - Components 
-  - Transform
-  - Sprite
-  - Health
-  - EnemyMarker
+  - transform
+  - sprite
+  - health
+  - enemyMarker
 ```
 
 Neither entity contains movement, rendering, combat or other game logic. They contain only the data
@@ -48,8 +48,6 @@ in the previous guide:
 ```typescript
 import { createEntityFactory } from "gamekit-engine/core/entity";
 
-/* ... */
-
 export const createPlayer = createEntityFactory("player", () => [
   transform(),
   sprite({ path: "player.png", size: [64, 64], layer: 0 }),
@@ -57,14 +55,35 @@ export const createPlayer = createEntityFactory("player", () => [
 ]);
 ```
 
-> Declaring an entity factory at the top-level of a file makes it eligible for HMR.
-
 ## Composition
 
 An entity's component composition determines which systems can operate on it.
 
 A system requiring `transform` and `sprite`, for example, automatically matches every entity
 containing both components.
+
+## Entity HMR
+
+HMR (Hot Module Reload) allows updates made to an entity source code to be applied to a running
+scene.
+
+While component factories can specify whether they participate in HMR or not, an entity can override
+that at creation time.
+
+As an example, the `transform` component is excluded from HMR, however if you want it enabled for a
+particular entity, you can specify when using `createEntity` as shown below:
+
+```typescript
+import { createEntity } from "gamekit-engine/core/entity";
+
+export const player = createEntity(
+  "player",
+  [
+    transform({ hmr: true }), // <- This instance of the `transform` component will response to HMR
+    ...
+  ]
+);
+```
 
 ## Next Steps
 

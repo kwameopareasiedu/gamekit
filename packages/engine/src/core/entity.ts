@@ -6,6 +6,8 @@ import { HmrAware } from "@/types/shared";
 export interface Entity extends HmrAware {
   /** List of components making up this entity */
   readonly components: Record<string, Component<AnyObject> | undefined>;
+  /** Map of component ids to whether or not it should participate in HMR */
+  readonly hmr: Record<string, boolean>;
   /** A unique key of the sorted system's component ids */
   componentArchetype: string;
   /** @internal Declaration ID which is set if the scene created before runtime */
@@ -13,7 +15,10 @@ export interface Entity extends HmrAware {
 }
 
 /** Creates and returns an entity instance */
-export function createEntity(type: string, components: Component<object>[]) {
+export function createEntity(
+  type: string,
+  components: Component<object>[],
+) {
   const uniqueComponents = {} as Record<string, Component<AnyObject>>;
 
   for (const comp of components) {
@@ -38,6 +43,7 @@ export function createEntity(type: string, components: Component<object>[]) {
   const entity: Entity = {
     __id: type,
     __version: Date.now(),
+    hmr: {},
     components: uniqueComponents,
     componentArchetype: computeComponentArchetype(components),
   };
@@ -51,7 +57,7 @@ export function getEntityComponent<C extends object>(
   componentFactory: ComponentFactory<never, C>,
 ) {
   return entity.components[componentFactory.__id] as
-    Omit<C, keyof HmrAware | "__requires"> | undefined;
+    Omit<C, keyof HmrAware | "__requires" | "__hmr"> | undefined;
 }
 
 /** Determines if an entity is compatible with a given system */

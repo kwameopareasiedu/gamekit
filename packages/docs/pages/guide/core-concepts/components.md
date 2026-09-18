@@ -37,6 +37,7 @@ export const transform = createComponentFactory(
       scale: data?.scale ?? [1, 1],
     };
   },
+  { hmr: false }
 );
 
 ```
@@ -49,7 +50,56 @@ const transformComponent1 = transform();                // { pos: [0, 0], rot: 0
 const transformComponent2 = transform({ pos: [9, 2] }); // { pos: [9, 2], rot: 0, scale: [1, 1] }
 ```
 
-> Declaring a component factory at the top-level of a file makes it eligible for HMR.
+## Dependencies
+
+Sometimes, a component may require another component to function properly. As an example, for a
+`sprite` component to be rendered, it requires position, rotation and scale from a `transform`
+component.
+
+This makes the sprite `sprite` dependent on the `transform` component. This relationship needs to be
+specified when using `createComponentFactory` as shown below:
+
+```typescript
+export const transform = createComponentFactory(/* ... */);
+
+export const sprite = createComponentFactory(
+  "sprite",
+  ...
+  { requires: [transform] },
+);
+```
+
+So an entity which includes the `sprite` component but not the `transform` component will throw an
+error.
+
+```typescript
+const entity1 = createEntity("player", [sprite]);            // ❌ Error (sprite requires transform)
+const entity2 = createEntity("player", [transform, sprite]); // ✅ Works
+```
+
+## Component HMR
+
+HMR (Hot Module Reload) allows updates made to a component source code to be applied to a running
+scene.
+
+Components by default have HMR enabled, meaning changing a component value in your source code will
+update all live entities which contain that component.
+
+This can be useful for some components and unnecessary for some. As an example, you wouldn't want
+your player to reset position anytime you make a change to your source code.
+
+To prevent a component from being updated during a code change by default, indicate it using the
+options argument when using `createComponentFactory` as shown below:
+
+```typescript
+export const transform = createComponentFactory(
+  "transform",
+  ...
+    { hmr: false } // <- Indicates that transform fields will not be updated during an HMR event
+);
+```
+
+> Component HMR can be overridden by entity HMR (More on this in the entity guide)
 
 ## Next Steps
 

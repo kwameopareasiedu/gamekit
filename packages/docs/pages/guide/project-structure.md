@@ -8,16 +8,14 @@ file/folder.
 Run the following command to create a new GameKit project at the provided path:
 
 ```bash
-gamekit init <project-folder> # Create a new folder for the project
+gamekit init <project-folder> # Create a new folder and create the project files in it
 # or 
-gamekit init . # Create the project files in the current directory
+gamekit init . # Create the project files in the current directory (directory must be empty)
 ```
 
 You'll be prompted for the project name, description, version, author and package manager.
 
 ![](../assets/gamekit-init-dialog.png)
-
-> `gamekit init` will fail if the target directory is not empty.
 
 Next, you need to install the project dependencies. The exact command will depend on the package
 manager you chose in the prompt above:

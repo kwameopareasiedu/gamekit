@@ -39,9 +39,18 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   readonly dispose?: (state: S, entities: Array<Entity>) => void | Promise<void>;
 }
 
+/** Built in system event names enum */
+export enum NativeSystemEvent {
+  ADD_ENTITY = "gamekit::add-entity",
+  REMOVE_ENTITY = "gamekit::remove-entity",
+}
+
 /** Creates and returns a system */
 export function createSystem<S extends BaseSystemState>(
-  args: Omit<System<S>, keyof HmrAware | "updateInterval" | "componentIds" | "componentArchetype"> & {
+  args: Omit<
+    System<S>,
+    keyof HmrAware | "updateInterval" | "componentIds" | "componentArchetype"
+  > & {
     readonly id: System<S>["__id"];
     readonly componentFactories?: ComponentFactory<never, object>[];
     readonly updateInterval?: number;

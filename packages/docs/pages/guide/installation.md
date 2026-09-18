@@ -4,11 +4,11 @@ In this guide, you will set up GameKit on your machine.
 
 ## Prerequisites
 
-Before you can use GameKit, you need have experience with the following:
+To use GameKit, you must be familiar with the following:
 
 - TypeScript
 - Node.js
-- A node package manager (NPM, Yarn)
+- NPM or Yarn
 
 ## Requirements
 

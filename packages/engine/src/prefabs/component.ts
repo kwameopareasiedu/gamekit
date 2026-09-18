@@ -22,7 +22,7 @@ export const transform = createComponentFactory(
       scale: data?.scale ?? [1, 1],
     } satisfies Transform;
   },
-  { updateDuringHmr: false }
+  { hmr: false },
 );
 
 /** Creates a sprite component to render images on an entity */
