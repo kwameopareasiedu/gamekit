@@ -17,6 +17,8 @@ export interface SystemContext {
 
 /** Systems are processors for component data. Systems are essentially behavior functions */
 export interface System<S extends BaseSystemState> extends HmrAware {
+  /** Indicates the frames per update rate (E.g. A value of 5 means update every 5 frames) */
+  readonly updateInterval: number;
   /** A unique key of the sorted system's component ids */
   readonly componentArchetype: string;
   /** Component ids to filter entities passed to the lifecycle functions */
@@ -39,14 +41,16 @@ export interface System<S extends BaseSystemState> extends HmrAware {
 
 /** Creates and returns a system */
 export function createSystem<S extends BaseSystemState>(
-  args: Omit<System<S>, keyof HmrAware | "componentIds" | "componentArchetype"> & {
+  args: Omit<System<S>, keyof HmrAware | "updateInterval" | "componentIds" | "componentArchetype"> & {
     readonly id: System<S>["__id"];
     readonly componentFactories?: ComponentFactory<never, object>[];
+    readonly updateInterval?: number;
   },
 ) {
   const system: System<S> = {
     __id: args.id,
     __version: Date.now(),
+    updateInterval: Math.max(1, args.updateInterval || 0),
     componentIds: args.componentFactories?.map((factory) => factory.__id),
     componentArchetype: computeComponentArchetype(args.componentFactories),
     createState: args.createState,

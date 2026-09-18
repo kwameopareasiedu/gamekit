@@ -16,8 +16,9 @@ export interface Scene {
   readonly entities: Entity[];
   readonly systems: Record<string, System<BaseSystemState>>;
   readonly systemStates: Record<string, BaseSystemState>;
+  readonly systemUpdateCountdowns: Record<string, number>;
   readonly systemContext: SystemContext;
-  readonly events: Record<string, SystemEvent<Any>[]>;
+  readonly systemEvents: Record<string, SystemEvent<Any>[]>;
   readonly assetPaths?: string[];
   entitiesByArchetype: Record<string, Entity[]>;
   entitiesById: Record<string, Entity[]>;
@@ -49,6 +50,11 @@ export function createScene(args: {
   const systemStates = args.systems.reduce(
     (states, system) => ({ ...states, [system.__id]: {} }),
     {} as Scene["systemStates"],
+  );
+
+  const systemUpdateCountdowns = args.systems.reduce(
+    (tickRates, system) => ({ ...tickRates, [system.__id]: system.updateInterval }),
+    {} as Scene["systemUpdateCountdowns"],
   );
 
   const systemEvents: Record<string, SystemEvent<Any>[]> = {};
@@ -83,7 +89,8 @@ export function createScene(args: {
     entities: entities,
     systems: uniqueSystems as never,
     systemStates: systemStates,
-    events: systemEvents,
+    systemUpdateCountdowns: systemUpdateCountdowns,
+    systemEvents: systemEvents,
     systemContext: systemContext,
     assetPaths: args.assetPaths,
     assetAtlas: { info: {}, textures: [] },
@@ -195,6 +202,8 @@ export async function startScene(scene: Scene) {
       ? ((await system.createState()) ?? {})
       : {};
 
+    scene.systemUpdateCountdowns[system.__id] = system.updateInterval;
+
     if (system.start) {
       const [state, entities] = getSystemSceneData(system, scene);
       await system.start(state, entities, scene.systemContext);
@@ -212,8 +221,9 @@ export async function updateScene(scene: Scene) {
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
+    const updateCountdown = scene.systemUpdateCountdowns[systemId];
 
-    if (system.update) {
+    if (system.update && updateCountdown === 1) {
       const [state, entities] = getSystemSceneData(system, scene);
       await system.update(state, entities, scene.systemContext);
     }
@@ -221,16 +231,17 @@ export async function updateScene(scene: Scene) {
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
+    const updateCountdown = scene.systemUpdateCountdowns[systemId];
 
-    if (system.react) {
+    if (system.react && updateCountdown === 1) {
       const [state] = getSystemSceneData(system, scene);
-      await system.react(state, scene.events);
+      await system.react(state, scene.systemEvents);
     }
   }
 
   // Clear the generated system events
-  for (const type in scene.events) {
-    delete scene.events[type];
+  for (const type in scene.systemEvents) {
+    delete scene.systemEvents[type];
   }
 
   scene.timeouts = scene.timeouts.filter((timeout) => {
@@ -261,6 +272,16 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
       const [state, entities] = getSystemSceneData(system, scene);
       await system.flush(state, entities);
     }
+  }
+
+  /** Decrement/Reset system update countdowns */
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+    const updateCountdown = scene.systemUpdateCountdowns[systemId];
+
+    if (updateCountdown === undefined || updateCountdown <= 1) {
+      scene.systemUpdateCountdowns[systemId] = Math.max(1, system.updateInterval);
+    } else scene.systemUpdateCountdowns[systemId]--;
   }
 
   // To prevent concurrent modification errors, we add new timeouts
@@ -368,6 +389,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
         if (currentSystems.every((sys) => sys.__id !== newSystem.__id)) {
           scene.systems[newSystem.__id] = newSystem;
           scene.systemStates[newSystem.__id] = newSystem.createState?.() ?? {};
+          scene.systemUpdateCountdowns[newSystem.__id] = newSystem.updateInterval ?? 1;
           updateSceneEntityGroups(scene);
 
           const [state, entities] = getSystemSceneData(newSystem, scene);
@@ -381,6 +403,8 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
         if (newSystems.every((sys) => sys.__id !== currentSystem.__id)) {
           const [state, entities] = getSystemSceneData(currentSystem, scene);
           currentSystem.dispose?.(state, entities);
+
+          delete scene.systemUpdateCountdowns[currentSystem.__id];
           delete scene.systemStates[currentSystem.__id];
           delete scene.systems[currentSystem.__id];
 
@@ -401,6 +425,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
             scene.systems[updatedSystem.__id] = updatedSystem;
             scene.systemStates[updatedSystem.__id] = mergedState;
+            scene.systemUpdateCountdowns[updatedSystem.__id] = updatedSystem.updateInterval;
             updateSceneEntityGroups(scene);
 
             const [state, entities] = getSystemSceneData(updatedSystem, scene);
