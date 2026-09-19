@@ -5,14 +5,16 @@ import { HmrAware } from "@/types/shared";
 
 export type BaseSystemState = Record<string, Any>;
 
+/** Represents a system event instance */
 export interface SystemEvent<D> {
   readonly type: string;
   readonly data: D;
 }
 
-export interface SystemContext {
-  /** Emits an event to the scene event queue */
-  readonly emit: (type: string, data: Any) => void;
+/** @internal Built in system event names enum */
+export enum NativeSystemEvent {
+  ADD_ENTITY = "gamekit::add-entity",
+  REMOVE_ENTITY = "gamekit::remove-entity",
 }
 
 /** Systems are processors for component data. Systems are essentially behavior functions */
@@ -26,9 +28,9 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   /** Creates the initial state for this system inside it's registered scene */
   readonly createState?: () => S | Promise<S>;
   /** Called **once** to initialize the system */
-  readonly start?: (state: S, entities: Array<Entity>, ctx: SystemContext) => void | Promise<void>;
+  readonly start?: (state: S, entities: Array<Entity>) => void | Promise<void>;
   /** Called every frame to update the system */
-  readonly update?: (state: S, entities: Array<Entity>, ctx: SystemContext) => void | Promise<void>;
+  readonly update?: (state: S, entities: Array<Entity>) => void | Promise<void>;
   /** Called every frame to react to events generated in the update phase */
   readonly react?: (state: S, events: Record<string, SystemEvent<Any>[]>) => void | Promise<void>;
   /** Called every frame to render the system */
@@ -37,12 +39,6 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   readonly flush?: (state: S, entities: Array<Entity>) => void | Promise<void>;
   /** Called **once** to run cleanup when the scene is being disposed */
   readonly dispose?: (state: S, entities: Array<Entity>) => void | Promise<void>;
-}
-
-/** Built in system event names enum */
-export enum NativeSystemEvent {
-  ADD_ENTITY = "gamekit::add-entity",
-  REMOVE_ENTITY = "gamekit::remove-entity",
 }
 
 /** Creates and returns a system */

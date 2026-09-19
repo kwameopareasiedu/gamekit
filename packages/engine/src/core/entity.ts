@@ -61,7 +61,7 @@ export function getEntityComponent<C extends object>(
 }
 
 /** Determines if an entity is compatible with a given system */
-export function entityIsCompatibleWithSystem(entity: Entity, system: System<BaseSystemState>) {
+export function entityMatchesSystem(entity: Entity, system: System<BaseSystemState>) {
   return entity.componentArchetype.includes(system.componentArchetype);
 }
 

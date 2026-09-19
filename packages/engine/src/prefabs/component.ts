@@ -8,13 +8,13 @@ import { Sprite, Transform } from "@/types/prefabs";
  * `tags` and `categories`.
  */
 export const metadata = createComponentFactory(
-  "gamekit-metadata",
+  "gamekit::metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
 );
 
 /** Creates a transform component which contains position, rotation and scale data */
 export const transform = createComponentFactory(
-  "gamekit-transform",
+  "gamekit::transform",
   (data?: { pos?: [number, number]; rot?: number; scale?: [number, number] }) => {
     return {
       pos: data?.pos ?? [0, 0],
@@ -27,7 +27,7 @@ export const transform = createComponentFactory(
 
 /** Creates a sprite component to render images on an entity */
 export const sprite = createComponentFactory(
-  "gamekit-sprite",
+  "gamekit::sprite",
   (data: {
     src: string;
     size?: [number, number];
