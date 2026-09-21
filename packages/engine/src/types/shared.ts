@@ -13,3 +13,5 @@ export interface Camera {
   rot: number;
   zoom: number;
 }
+
+export type Vector2 = [x: number, y: number];

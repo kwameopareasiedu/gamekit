@@ -1,4 +1,4 @@
-import { Bounds } from "@/types/shared";
+import { Bounds, Vector2 } from "@/types/shared";
 
 export const EPSILON = 1e-6;
 export const TWO_PI = 6.283185307179586;
@@ -71,4 +71,27 @@ export function boundsIntersect(b1: Bounds, b2: Bounds) {
 /** Linearly interpolates between two values using a specified rate */
 export function lerp(start: number, end: number, rate: number) {
   return start + rate * (end - start);
+}
+
+/** Computes the magnitude of the vector */
+export function vectorMag(v: Vector2) {
+  return Math.sqrt(v[0] * v[0] + v[1] * v[1]);
+}
+
+/** Computes the squared magnitude of the vector */
+export function vectorSqrMag(v: Vector2) {
+  return v[0] * v[0] + v[1] * v[1];
+}
+
+/** Returns the normalized version of the vector */
+export function vectorNorm(v: Vector2) {
+  const mag = vectorMag(v);
+  return [v[0] / mag, v[1] / mag];
+}
+
+/** Computes the dot product between two vectors */
+export function vectorDot(v1: Vector2, v2: Vector2) {
+  const [v1x, v1y] = vectorNorm(v1);
+  const [v2x, v2y] = vectorNorm(v2);
+  return v1x * v2x + v1y * v2y;
 }

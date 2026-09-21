@@ -47,8 +47,11 @@ export function createSystem<S extends BaseSystemState>(
     System<S>,
     keyof HmrAware | "updateInterval" | "componentIds" | "componentArchetype"
   > & {
+    /** Unique system id in scene */
     readonly id: System<S>["__id"];
+    /** A unique key of the sorted system's component ids */
     readonly componentFactories?: ComponentFactory<never, object>[];
+    /** Indicates the frames per update rate (E.g. A value of 5 means update every 5 frames) */
     readonly updateInterval?: number;
   },
 ) {

@@ -1,10 +1,10 @@
-import { FRAME_INTERVAL_MS } from "@/utils/helpers";
+import { getTimeDelta } from "@/utils/helpers";
 import { isPracticallyZero } from "@/utils/math";
 
 /** Timeout is a wrapper for a task function which executes after its timeout has elapsed. */
 export interface Timeout {
   readonly task: () => void | Promise<void>;
-  timeoutMs: number;
+  timeoutSeconds: number;
   completed: boolean;
 }
 
@@ -15,16 +15,17 @@ export function cancelTimeout(timeout: Timeout) {
 
 /** @internal Creates a new timeout object */
 export function createTimeout(timeoutMs: number, task: () => void) {
-  return { task, timeoutMs, completed: false } as Timeout;
+  const timeoutSeconds = timeoutMs * 1000;
+  return { task, timeoutSeconds, completed: false } as Timeout;
 }
 
 /** @internal Decrements the timeout's timeoutMs till it reaches 0, then invokes its task */
 export async function updateTimeout(timeout: Timeout) {
   if (timeout.completed) return;
 
-  timeout.timeoutMs = Math.max(0, timeout.timeoutMs - FRAME_INTERVAL_MS);
+  timeout.timeoutSeconds = Math.max(0, timeout.timeoutSeconds - getTimeDelta());
 
-  if (isPracticallyZero(timeout.timeoutMs)) {
+  if (isPracticallyZero(timeout.timeoutSeconds)) {
     timeout.completed = true;
     await timeout.task();
   }

@@ -7,7 +7,7 @@ import {
   startScene,
   updateScene,
 } from "@/core/scene";
-import { debug, error, FRAME_INTERVAL_MS, MAX_FRAME_TIME_MS } from "@/utils/helpers";
+import { debug, error, setTimeDelta } from "@/utils/helpers";
 import { freezeInputState, initInput, resetInputState } from "@/core/input";
 import { disposeRenderer, initRenderer, setResolution, updateView } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
@@ -18,6 +18,7 @@ let resolution: Resolution = resolutions.hd;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
+let lastFrameTime = 0;
 
 /** Initializes GameKit and starts the fixed-step game loop */
 export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
@@ -44,7 +45,16 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   debug("starting application");
 
-  await beginGameLoop();
+  if (currentScene) {
+    toggleLoader(true);
+    await startScene(currentScene);
+    setCurrentScene(currentScene);
+    toggleLoader(false);
+  }
+
+  await processFrame();
+
+  debug("started application");
 }
 
 /** Stages a scene to be loaded in after the current frame */
@@ -64,41 +74,22 @@ export function getResolution() {
 }
 
 /** @internal Processes a frame in the game loop */
-async function beginGameLoop() {
+async function processFrame() {
   try {
-    const nextFrame = () => {
-      return new Promise((resolve) => requestAnimationFrame(resolve));
-    };
-
-    let lastFrameTime = 0;
-    let frameTimeAcc = 0;
-
-    if (currentScene) {
-      toggleLoader(true);
-
-      await startScene(currentScene);
-      setCurrentScene(currentScene);
-
-      toggleLoader(false);
-    }
-
-    while (appIsRunning) {
+    if (appIsRunning) {
       const currentFrameTime = performance.now();
-      const elapsedTime = Math.min(currentFrameTime - lastFrameTime, MAX_FRAME_TIME_MS);
+      const timeDelta = 0.001 * (currentFrameTime - lastFrameTime);
       lastFrameTime = currentFrameTime;
-      frameTimeAcc += elapsedTime;
 
-      while (frameTimeAcc >= FRAME_INTERVAL_MS && appIsRunning) {
-        frameTimeAcc -= FRAME_INTERVAL_MS;
+      setTimeDelta(timeDelta);
 
-        freezeInputState();
+      freezeInputState();
 
-        if (currentScene) {
-          await updateScene(currentScene);
-        }
-
-        resetInputState();
+      if (currentScene) {
+        await updateScene(currentScene);
       }
+
+      resetInputState();
 
       if (currentScene) {
         if (cameraUpdated()) {
@@ -129,24 +120,27 @@ async function beginGameLoop() {
 
       hmrAvailable = false;
 
-      await nextFrame();
-    }
+      requestAnimationFrame(processFrame);
+    } else await dispose();
   } catch (err) {
     error("uncaught exception", err);
-    throw err;
-  } finally {
-    debug("disposing application");
-
-    if (currentScene) {
-      await disposeScene(currentScene);
-    }
-
-    disposeRenderer();
-
-    appIsRunning = false;
-
-    debug("application disposed");
+    await dispose();
   }
+}
+
+/** @internal Disposes the application before exit */
+async function dispose() {
+  debug("disposing application");
+
+  if (currentScene) {
+    await disposeScene(currentScene);
+  }
+
+  disposeRenderer();
+
+  appIsRunning = false;
+
+  debug("application disposed");
 }
 
 /** @internal Toggles the visibility of the loading div */

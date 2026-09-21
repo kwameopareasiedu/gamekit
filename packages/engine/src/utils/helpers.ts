@@ -1,7 +1,16 @@
 import { GameKitConfig } from "shared/gamekit-config";
 
-export const FRAME_INTERVAL_MS = (1000 / 240) | 0;
-export const MAX_FRAME_TIME_MS = 250;
+let timeDelta = 0;
+
+/** @internal Called by the app module to update the time delta */
+export function setTimeDelta(dt: number) {
+  timeDelta = dt;
+}
+
+/** Returns the instantaneous time between frames **in seconds** */
+export function getTimeDelta() {
+  return timeDelta;
+}
 
 /** Type-helper function for defining the GameKit config object */
 export function defineConfig(config: GameKitConfig) {
