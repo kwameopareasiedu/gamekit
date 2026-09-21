@@ -83,6 +83,16 @@ export function vectorSqrMag(v: Vector2) {
   return v[0] * v[0] + v[1] * v[1];
 }
 
+/** Computes the distance between vectors */
+export function vectorDistance(v1: Vector2, v2: Vector2) {
+  return vectorMag([v2[0] - v1[0], v2[1] - v1[1]]);
+}
+
+/** Computes the squared distance between vectors */
+export function vectorSqrDistance(v1: Vector2, v2: Vector2) {
+  return vectorSqrMag([v2[0] - v1[0], v2[1] - v1[1]]);
+}
+
 /** Returns the normalized version of the vector */
 export function vectorNorm(v: Vector2) {
   const mag = vectorMag(v);

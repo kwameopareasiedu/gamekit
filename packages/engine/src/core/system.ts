@@ -19,7 +19,7 @@ export enum NativeSystemEvent {
 
 /** Systems are processors for component data. Systems are essentially behavior functions */
 export interface System<S extends BaseSystemState> extends HmrAware {
-  /** Indicates the frames per update rate (E.g. A value of 5 means update every 5 frames) */
+  /** Wait time between update calls in seconds */
   readonly updateInterval: number;
   /** A unique key of the sorted system's component ids */
   readonly componentArchetype: string;
@@ -28,17 +28,21 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   /** Creates the initial state for this system inside it's registered scene */
   readonly createState?: () => S | Promise<S>;
   /** Called **once** to initialize the system */
-  readonly start?: (state: S, entities: Array<Entity>) => void | Promise<void>;
+  readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called every frame to update the system */
-  readonly update?: (state: S, entities: Array<Entity>) => void | Promise<void>;
+  readonly update?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called every frame to react to events generated in the update phase */
-  readonly react?: (state: S, events: Record<string, SystemEvent<Any>[]>) => void | Promise<void>;
+  readonly react?: (args: {
+    state: S;
+    entities: Array<Entity>;
+    events: Record<string, SystemEvent<Any>[]>;
+  }) => void | Promise<void>;
   /** Called every frame to render the system */
-  readonly render?: (state: S, entities: Array<Entity>) => void | Promise<void>;
+  readonly render?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called after every frame to run cleanup before the next frame */
-  readonly flush?: (state: S, entities: Array<Entity>) => void | Promise<void>;
+  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called **once** to run cleanup when the scene is being disposed */
-  readonly dispose?: (state: S, entities: Array<Entity>) => void | Promise<void>;
+  readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
 }
 
 /** Creates and returns a system */
@@ -51,14 +55,14 @@ export function createSystem<S extends BaseSystemState>(
     readonly id: System<S>["__id"];
     /** A unique key of the sorted system's component ids */
     readonly componentFactories?: ComponentFactory<never, object>[];
-    /** Indicates the frames per update rate (E.g. A value of 5 means update every 5 frames) */
-    readonly updateInterval?: number;
+    /** Wait time between update calls in milliseconds (E.g. A value of 50 means update every 50ms) */
+    readonly updateIntervalMs?: number;
   },
 ) {
   const system: System<S> = {
     __id: args.id,
     __version: Date.now(),
-    updateInterval: Math.max(1, args.updateInterval || 0),
+    updateInterval: 0.001 * Math.max(0, args.updateIntervalMs || 0),
     componentIds: args.componentFactories?.map((factory) => factory.__id),
     componentArchetype: computeComponentArchetype(args.componentFactories),
     createState: args.createState,

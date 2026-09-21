@@ -8,7 +8,7 @@ import { sprite, transform } from "@/prefabs/component";
 export const spriteRenderer = createSystem({
   id: "gamekit::sprite-renderer",
   componentFactories: [sprite, transform],
-  render: (_, entities) => {
+  render: ({ entities }) => {
     for (const entity of entities) {
       const { src, size, layer, flip, crop } = getEntityComponent(entity, sprite)!;
       const { pos, rot, scale } = getEntityComponent(entity, transform)!;

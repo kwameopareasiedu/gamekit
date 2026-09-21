@@ -5,6 +5,12 @@ import {
   boundsIntersection,
   randFloat,
   randInt,
+  vectorDistance,
+  vectorDot,
+  vectorMag,
+  vectorNorm,
+  vectorSqrDistance,
+  vectorSqrMag,
 } from "../dist/utils/math.js";
 import test from "ava";
 
@@ -39,4 +45,16 @@ test("randomization", (t) => {
 
   t.throws(() => randFloat(0.6, 0.4));
   t.throws(() => randInt(50, 35));
+});
+
+test("vector-utils", (t) => {
+  t.is(vectorMag([3, 4]), 5);
+  t.is(vectorSqrMag([3, 4]), 25);
+  t.is(vectorDistance([0, 0], [3, 4]), 5);
+  t.is(vectorSqrDistance([0, 0], [3, 4]), 25);
+  t.deepEqual(vectorNorm([0, 10]), [0, 1]);
+  t.is(vectorDot([0, 1], [0, 1]), 1);
+  t.is(vectorDot([0, 1], [1, 0]), 0);
+  t.is(vectorDot([0, 1], [0, -1]), -1);
+  t.is(vectorDot([0, 1], [-1, 0]), 0);
 });
