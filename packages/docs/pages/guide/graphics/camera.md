@@ -36,3 +36,8 @@ Camera changes affect rendering only. Entity positions and other world-space dat
 
 Internally, the camera updates the view matrix used by the rendering backend, which transforms
 world-space coordinates into the visible scene.
+
+## Next Steps
+
+In the next guide, we'll take a look at [`post-processing shaders`](./shaders.md) which allow you to
+apply full-screen post-processing to your game.

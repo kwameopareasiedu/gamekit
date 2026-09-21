@@ -1,6 +1,6 @@
 import { mat4 } from "wgpu-matrix";
 import { debug, error, warn } from "@/utils/helpers";
-import { Backend, Viewport } from "@/core/renderer";
+import { Backend, ShaderUniformArgs, Viewport } from "@/core/renderer";
 import { TextureAtlas } from "@/utils/atlas";
 
 type RGBA = [number, number, number, number];
@@ -242,14 +242,7 @@ export const webglBackend: Backend = {
 
     debug("initialized webgl backend");
   },
-  update({
-    clearColor: cc,
-    resolution: res,
-    viewport: vp,
-    atlas: at,
-    camera: cam,
-    screenShaderId: ssId,
-  }) {
+  update({ clearColor: cc, resolution: res, viewport: vp, atlas: at, camera: cam }) {
     if (!gl) return;
 
     if (cc) {
@@ -312,20 +305,6 @@ export const webglBackend: Backend = {
       mat4.rotate(viewMatrix, UP, -cam.rot, viewMatrix);
       mat4.translate(viewMatrix, [-cam.x, -cam.y, 1], viewMatrix);
     }
-
-    if (ssId !== undefined) {
-      if (ssId === null) {
-        screenShaderProgram = baseScreenShaderProgram;
-        screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
-        debug("using default screen shader");
-      } else if (!shaderPrograms[ssId]) {
-        warn(`shader: "${ssId}" not found`);
-      } else {
-        screenShaderProgram = shaderPrograms[ssId];
-        screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
-        debug(`using "${ssId}" screen shader`);
-      }
-    }
   },
   loadShader(id, src) {
     const gl = ensureContext();
@@ -334,6 +313,91 @@ export const webglBackend: Backend = {
     if (shaderPrograms[id]) delete shaderPrograms[id];
     shaderPrograms[id] = shaderProgram;
     debug(`loaded "${id}" shader`);
+  },
+  activateShader(ssId) {
+    const gl = ensureContext();
+
+    if (ssId === null) {
+      screenShaderProgram = baseScreenShaderProgram;
+      gl.useProgram(screenShaderProgram);
+      screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
+      debug("using default screen shader");
+    } else if (!shaderPrograms[ssId]) {
+      warn(`shader: "${ssId}" not found`);
+    } else {
+      screenShaderProgram = shaderPrograms[ssId];
+      gl.useProgram(screenShaderProgram);
+      screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
+      debug(`using "${ssId}" screen shader`);
+    }
+  },
+  setShaderUniform(name, type, ...args) {
+    const gl = ensureContext();
+
+    const loc = gl.getUniformLocation(screenShaderProgram!, name);
+    if (!loc) return warn(`"${name}" (${type}) not found in active shader`);
+
+    if (type === "float") {
+      gl.uniform1f(loc, ...(args as ShaderUniformArgs["float"]));
+    } else if (type === "vec2") {
+      gl.uniform2f(loc, ...(args as ShaderUniformArgs["vec2"]));
+    } else if (type === "vec2v") {
+      gl.uniform2fv(loc, ...(args as ShaderUniformArgs["vec2v"]));
+    } else if (type === "vec3") {
+      gl.uniform3f(loc, ...(args as ShaderUniformArgs["vec3"]));
+    } else if (type === "vec3v") {
+      gl.uniform3fv(loc, ...(args as ShaderUniformArgs["vec3v"]));
+    } else if (type === "vec4") {
+      gl.uniform4f(loc, ...(args as ShaderUniformArgs["vec4"]));
+    } else if (type === "vec4v") {
+      gl.uniform4fv(loc, ...(args as ShaderUniformArgs["vec4v"]));
+    } else if (type === "int" || type === "bool" || type === "sampler") {
+      gl.uniform1i(loc, ...(args as ShaderUniformArgs["int"]));
+    } else if (type === "ivec2" || type === "bvec2") {
+      gl.uniform2i(loc, ...(args as ShaderUniformArgs["ivec2"]));
+    } else if (type === "ivec2v" || type === "bvec2v") {
+      gl.uniform2iv(loc, ...(args as ShaderUniformArgs["ivec2v"]));
+    } else if (type === "ivec3" || type === "bvec3") {
+      gl.uniform3i(loc, ...(args as ShaderUniformArgs["ivec3"]));
+    } else if (type === "ivec3v" || type === "bvec3v") {
+      gl.uniform3iv(loc, ...(args as ShaderUniformArgs["ivec3v"]));
+    } else if (type === "ivec4" || type === "bvec4") {
+      gl.uniform4i(loc, ...(args as ShaderUniformArgs["ivec4"]));
+    } else if (type === "ivec4v" || type === "bvec4v") {
+      gl.uniform4iv(loc, ...(args as ShaderUniformArgs["ivec4v"]));
+    } else if (type === "uint") {
+      gl.uniform1ui(loc, ...(args as ShaderUniformArgs["uint"]));
+    } else if (type === "uivec2") {
+      gl.uniform2ui(loc, ...(args as ShaderUniformArgs["uivec2"]));
+    } else if (type === "uivec2v") {
+      gl.uniform2uiv(loc, ...(args as ShaderUniformArgs["uivec2v"]));
+    } else if (type === "uivec3") {
+      gl.uniform3ui(loc, ...(args as ShaderUniformArgs["uivec3"]));
+    } else if (type === "uivec3v") {
+      gl.uniform3uiv(loc, ...(args as ShaderUniformArgs["uivec3v"]));
+    } else if (type === "uivec4") {
+      gl.uniform4ui(loc, ...(args as ShaderUniformArgs["uivec4"]));
+    } else if (type === "uivec4v") {
+      gl.uniform4uiv(loc, ...(args as ShaderUniformArgs["uivec4v"]));
+    } else if (type === "mat2x2") {
+      gl.uniformMatrix2fv(loc, ...(args as ShaderUniformArgs["mat2x2"]));
+    } else if (type === "mat2x3") {
+      gl.uniformMatrix2x3fv(loc, ...(args as ShaderUniformArgs["mat2x3"]));
+    } else if (type === "mat2x4") {
+      gl.uniformMatrix2x4fv(loc, ...(args as ShaderUniformArgs["mat2x4"]));
+    } else if (type === "mat3x2") {
+      gl.uniformMatrix3x2fv(loc, ...(args as ShaderUniformArgs["mat3x2"]));
+    } else if (type === "mat3x3") {
+      gl.uniformMatrix3fv(loc, ...(args as ShaderUniformArgs["mat3x3"]));
+    } else if (type === "mat3x4") {
+      gl.uniformMatrix3x4fv(loc, ...(args as ShaderUniformArgs["mat3x4"]));
+    } else if (type === "mat4x2") {
+      gl.uniformMatrix4x2fv(loc, ...(args as ShaderUniformArgs["mat4x2"]));
+    } else if (type === "mat4x3") {
+      gl.uniformMatrix4x3fv(loc, ...(args as ShaderUniformArgs["mat4x3"]));
+    } else if (type === "mat4x4") {
+      gl.uniformMatrix4fv(loc, ...(args as ShaderUniformArgs["mat4x4"]));
+    }
   },
   draw(drawables) {
     const gl = ensureContext();

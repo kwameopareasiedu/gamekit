@@ -10,6 +10,59 @@ import { getCamera } from "@/core/camera";
 /** Represents the drawable bounds of the canvas */
 export type Viewport = Bounds;
 
+// prettier-ignore
+/** Represents supported webgl shader uniform types */
+export type ShaderUniformType =
+  | "float" | "vec2" | "vec2v" | "vec3" | "vec3v" | "vec4" | "vec4v"
+  | "int" | "ivec2" | "ivec2v" | "ivec3" | "ivec3v" | "ivec4" | "ivec4v"
+  | "uint" | "uivec2" | "uivec2v" | "uivec3" | "uivec3v" | "uivec4" | "uivec4v"
+  | "bool" | "bvec2" | "bvec2v" | "bvec3" | "bvec3v" | "bvec4" | "bvec4v"
+  | "sampler"
+  | "mat2x2" | "mat2x3" | "mat2x4"
+  | "mat3x2" | "mat3x3" | "mat3x4"
+  | "mat4x2" | "mat4x3" | "mat4x4";
+
+export interface ShaderUniformArgs {
+  float: [v: number];
+  vec2: [x: number, y: number];
+  vec2v: [v: Float32Array, offset?: number, length?: number];
+  vec3: [x: number, y: number, z: number];
+  vec3v: [v: Float32Array, offset?: number, length?: number];
+  vec4: [x: number, y: number, z: number, w: number];
+  vec4v: [v: Float32Array, offset?: number, length?: number];
+  int: [v: number];
+  ivec2: [x: number, y: number];
+  ivec2v: [v: Float32Array, offset?: number, length?: number];
+  ivec3: [x: number, y: number, z: number];
+  ivec3v: [v: Float32Array, offset?: number, length?: number];
+  ivec4: [x: number, y: number, z: number, w: number];
+  ivec4v: [v: Float32Array, offset?: number, length?: number];
+  uint: [v: number];
+  uivec2: [x: number, y: number];
+  uivec2v: [v: Float32Array, offset?: number, length?: number];
+  uivec3: [x: number, y: number, z: number];
+  uivec3v: [v: Float32Array, offset?: number, length?: number];
+  uivec4: [x: number, y: number, z: number, w: number];
+  uivec4v: [v: Float32Array, offset?: number, length?: number];
+  bool: [b: number];
+  bvec2: [x: number, y: number];
+  bvec2v: [v: Float32Array, offset?: number, length?: number];
+  bvec3: [x: number, y: number, z: number];
+  bvec3v: [v: Float32Array, offset?: number, length?: number];
+  bvec4: [x: number, y: number, z: number, w: number];
+  bvec4v: [v: Float32Array, offset?: number, length?: number];
+  sampler: [v: number];
+  mat2x2: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat2x3: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat2x4: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat3x2: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat3x3: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat3x4: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat4x2: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat4x3: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+  mat4x4: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
+}
+
 /** Represents a backend which translates drawables into screen operations */
 export interface Backend {
   /** Gets the backend's features */
@@ -27,10 +80,17 @@ export interface Backend {
     viewport?: Viewport;
     atlas?: TextureAtlas;
     camera?: Camera;
-    screenShaderId?: string | null;
   }) => void;
   /** Loads the fragment shader under the provided `id` */
   readonly loadShader: (id: string, src: string) => void;
+  /** Activates the screen shader with the given `id`. Passing `null` deactivates all shaders */
+  readonly activateShader: (id: string | null) => void;
+  /** Sets the value of a uniform field within the active shader */
+  readonly setShaderUniform: <S extends ShaderUniformType>(
+    name: string,
+    type: S,
+    ...args: ShaderUniformArgs[S]
+  ) => void;
   /** Executes a list of draw commands */
   readonly draw: (drawables: Drawable[][]) => void;
   /** Disposes the backend */
@@ -130,12 +190,18 @@ export function loadShader(id: string, src: string) {
   backend.loadShader(id, src);
 }
 
-/**
- * Set the screen shader with `id` as the active shader.
- * Passing `null` to fall back to the default screen shader
- */
-export function useShader(id: string | null) {
-  backend.update({ screenShaderId: id });
+/** Activates the screen shader with the given `id`. Passing `null` deactivates all shaders */
+export function activateShader(id: string | null) {
+  backend.activateShader(id);
+}
+
+/** Sets the value of a uniform field within the active shader */
+export function setShaderUniform<S extends ShaderUniformType>(
+  name: string,
+  type: S,
+  ...args: ShaderUniformArgs[S]
+) {
+  backend.setShaderUniform(name, type, ...args);
 }
 
 /** @internal Uploads the texture atlas to the backend for further rendering */
