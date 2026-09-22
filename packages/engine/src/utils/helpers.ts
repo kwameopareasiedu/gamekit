@@ -7,7 +7,7 @@ export function setTimeDelta(dt: number) {
   timeDelta = dt;
 }
 
-/** Returns the instantaneous time between frames **in seconds** */
+/** Returns the time (in seconds) since the last frame */
 export function getTimeDelta() {
   return timeDelta;
 }
