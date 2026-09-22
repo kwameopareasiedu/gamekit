@@ -54,6 +54,16 @@ export function getEntityComponent<C extends object>(
     Omit<C, keyof HmrAware | "__requires" | "__hmr"> | undefined;
 }
 
+/** Returns `true` if an entity has the specified component(s) */
+export function entityHasComponent(
+  entity: Entity,
+  componentFactory: ComponentFactory<never, object> | ComponentFactory<never, object>[],
+) {
+  if (Array.isArray(componentFactory)) {
+    return componentFactory.every((fac) => entity.components[fac.__id]);
+  } else return !!entity.components[componentFactory.__id];
+}
+
 /** @internal Determines if an entity is compatible with a given system */
 export function entityMatchesSystem(entity: Entity, system: System<BaseSystemState>) {
   return system.componentArchetype && entity.componentArchetype.includes(system.componentArchetype);
