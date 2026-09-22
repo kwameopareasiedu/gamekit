@@ -78,7 +78,7 @@ export function createScene(args: {
     timeouts: [],
   };
 
-  regroupSceneEntities(scene);
+  updateSceneEntitiesByArchetype(scene);
 
   sceneRegistry[args.id] = scene;
 
@@ -94,14 +94,15 @@ export function addEntity(entity: Entity) {
 
     for (const systemId in currentScene!.systems) {
       const system = currentScene!.systems[systemId];
+      const entitiesByArchetype = currentScene!.entitiesByArchetype[system.componentArchetype];
 
-      if (entityMatchesSystem(entity, system)) {
-        currentScene!.entitiesByArchetype[system.componentArchetype].push(entity);
+      if (entityMatchesSystem(entity, system) && !entitiesByArchetype.includes(entity)) {
+        entitiesByArchetype.push(entity);
       }
     }
 
     emitEvent(NativeSystemEvent.ADD_ENTITY, entity);
-    debug(`added "${entity.__id}" to "${currentScene!.id}"`);
+    debug(`added "${entity.__id}" to "${currentScene!.id}" scene`);
   });
 }
 
@@ -117,12 +118,14 @@ export function removeEntity(entity: Entity) {
 
       if (entityMatchesSystem(entity, system)) {
         const entitiesByArchetype = currentScene!.entitiesByArchetype[system.componentArchetype];
-        entitiesByArchetype.splice(entitiesByArchetype.indexOf(entity), 1);
+        const entityIndex = entitiesByArchetype.indexOf(entity);
+
+        if (entityIndex >= 0) entitiesByArchetype.splice(entityIndex, 1);
       }
     }
 
     emitEvent(NativeSystemEvent.REMOVE_ENTITY, entity);
-    debug(`removed "${entity.__id}" from "${currentScene!.id}"`);
+    debug(`removed "${entity.__id}" from "${currentScene!.id}" scene`);
   });
 }
 
@@ -159,13 +162,13 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
 
 /** @internal Called by the app module to set the current scene */
 export function setCurrentScene(scene: Scene) {
-  if (!scene) throw new Error("cannot set a null current scene");
+  if (!scene) throw new Error("cannot set a null scene");
   currentScene = scene;
 }
 
 /** @internal Initializes a scene's systems */
 export async function startScene(scene: Scene) {
-  debug(`starting "${scene.id}"`);
+  debug(`starting "${scene.id}" scene`);
 
   if (scene.assetPaths) {
     await Promise.all(scene.assetPaths.map(downloadAsset));
@@ -201,7 +204,7 @@ export async function startScene(scene: Scene) {
     }
   }
 
-  debug(`started "${scene.id}" `);
+  debug(`started "${scene.id}" scene`);
 }
 
 /** @internal Updates a scene's systems */
@@ -216,13 +219,29 @@ export async function updateScene(scene: Scene) {
     }
   }
 
-  for (let tdx = scene.timeouts.length - 1; tdx >= 0; tdx--) {
-    const timeout = scene.timeouts[tdx];
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+
+    if (system.react) {
+      const events = scene.systemEvents;
+      const [state, entities] = getSystemSceneData(scene, system);
+      await system.react({ state, entities, events });
+    }
+  }
+
+  const completedTimeouts: Timeout[] = [];
+
+  for (const timeout of scene.timeouts) {
     await updateTimeout(timeout);
 
     if (timeout.completed) {
-      scene.timeouts.splice(tdx, 1);
+      completedTimeouts.push(timeout);
     }
+  }
+
+  for (const timeout of completedTimeouts) {
+    const index = scene.timeouts.indexOf(timeout);
+    scene.timeouts.splice(index, 1);
   }
 }
 
@@ -242,16 +261,6 @@ export async function renderScene(scene: Scene) {
 
 /** @internal Flushes a scene's systems at the end of a frame */
 export async function flushScene(scene: Scene, hmrAvailable: boolean) {
-  for (const systemId in scene.systems) {
-    const system = scene.systems[systemId];
-
-    if (system.react) {
-      const events = scene.systemEvents;
-      const [state, entities] = getSystemSceneData(scene, system);
-      await system.react({ state, entities, events });
-    }
-  }
-
   for (const type in scene.systemEvents) {
     delete scene.systemEvents[type];
   }
@@ -276,6 +285,8 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
   }
 
   if (hmrAvailable) {
+    debug(`performing HMR for "${scene.id}" scene`);
+
     const newScene = sceneRegistry[scene.id];
 
     if (newScene) {
@@ -283,7 +294,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
       for (const newEntity of newScene.entities) {
         if (scene.entities.every((ent) => ent.__staticId !== newEntity.__staticId)) {
           scene.entities.push(newEntity);
-          regroupSceneEntities(scene);
+          updateSceneEntitiesByArchetype(scene);
 
           debug(`added "${newEntity.__id}" to "${scene.id}"`);
         }
@@ -295,8 +306,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
         if (newScene.entities.every((ent) => ent.__staticId !== currentEntity.__staticId)) {
           scene.entities.splice(scene.entities.indexOf(currentEntity), 1);
-          // TODO: Emit removed entity event
-          regroupSceneEntities(scene);
+          updateSceneEntitiesByArchetype(scene);
 
           debug(`removed "${currentEntity.__id}" to "${scene.id}"`);
         }
@@ -364,7 +374,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
         }
 
         updateEntityComponentArchetype(currentEntity);
-        regroupSceneEntities(scene);
+        updateSceneEntitiesByArchetype(scene);
       }
 
       const currentSystems = Object.values(scene.systems);
@@ -376,7 +386,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
           scene.systems[newSystem.__id] = newSystem;
           scene.systemStates[newSystem.__id] = newSystem.createState?.() ?? {};
           scene.systemUpdateCountdowns[newSystem.__id] = newSystem.updateInterval;
-          regroupSceneEntities(scene);
+          updateSceneEntitiesByArchetype(scene);
 
           const [state, entities] = getSystemSceneData(scene, newSystem);
           newSystem.start?.({ state, entities });
@@ -411,7 +421,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
             scene.systems[updatedSystem.__id] = updatedSystem;
             scene.systemStates[updatedSystem.__id] = mergedState;
-            regroupSceneEntities(scene);
+            updateSceneEntitiesByArchetype(scene);
 
             const [state, entities] = getSystemSceneData(scene, updatedSystem);
             updatedSystem.start?.({ state, entities });
@@ -420,12 +430,14 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
         }
       }
     }
+
+    debug(`finished HMR for "${scene.id}" scene`);
   }
 }
 
 /** @internal Disposes of a scene's systems */
 export async function disposeScene(scene: Scene) {
-  debug(`disposing "${scene.id}"`);
+  debug(`disposing "${scene.id}" scene`);
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
@@ -436,11 +448,11 @@ export async function disposeScene(scene: Scene) {
     }
   }
 
-  debug(`disposed "${scene.id}"`);
+  debug(`disposed "${scene.id}" scene`);
 }
 
 /** @internal Regroups a scene's entities by system component archetype */
-function regroupSceneEntities(scene: Scene) {
+function updateSceneEntitiesByArchetype(scene: Scene) {
   scene.entitiesByArchetype = Object.values(scene.systems).reduce(
     (map, system) => {
       if (map[system.componentArchetype]) return map;
