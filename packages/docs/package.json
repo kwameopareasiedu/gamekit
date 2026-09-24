@@ -6,6 +6,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev": "properdocs serve"
+    "dev": "properdocs serve",
+    "build": "properdocs build"
   }
 }
