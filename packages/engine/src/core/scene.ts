@@ -3,8 +3,14 @@ import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/c
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
-import { downloadAsset, getAsset } from "@/core/assets";
-import { createAtlas, TextureAtlas } from "@/utils/atlas";
+import { AssetCategory, downloadAsset, getAsset } from "@/core/assets";
+import { createAtlas, ImageAtlas } from "@/utils/atlas";
+
+/** Represents metadata about a scene asset */
+export interface AssetInfo<C extends AssetCategory = AssetCategory> {
+  readonly category: C;
+  readonly path: string;
+}
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -14,10 +20,10 @@ export interface Scene {
   readonly systemStates: Record<string, BaseSystemState>;
   readonly systemUpdateCountdowns: Record<string, number>;
   readonly systemEvents: Record<string, SystemEvent<Any>[]>;
-  readonly assetPaths?: string[];
+  readonly assets?: AssetInfo[];
   readonly timeouts: Timeout[];
   entitiesByArchetype: Record<string, Entity[]>;
-  assetAtlas: TextureAtlas;
+  imageAtlas: ImageAtlas;
 }
 
 /** @internal Registry to track scene objects. Used during HMR reconciliation */
@@ -30,7 +36,7 @@ export function createScene(args: {
   id: string;
   entities: Record<string, Entity>;
   systems: System<Any>[];
-  assetPaths?: string[];
+  assets?: AssetInfo[];
 }) {
   const uniqueSystems: Record<string, System<Any>> = {};
 
@@ -72,8 +78,8 @@ export function createScene(args: {
     systemStates: systemStates,
     systemUpdateCountdowns: systemUpdateCountdowns,
     systemEvents: {},
-    assetPaths: args.assetPaths,
-    assetAtlas: { info: {}, textures: [] },
+    assets: args.assets,
+    imageAtlas: { info: {}, images: [] },
     entitiesByArchetype: {},
     timeouts: [],
   };
@@ -170,22 +176,24 @@ export function setCurrentScene(scene: Scene) {
 export async function startScene(scene: Scene) {
   debug(`starting "${scene.id}" scene`);
 
-  if (scene.assetPaths) {
-    await Promise.all(scene.assetPaths.map(downloadAsset));
-    debug(`fetched ${scene.assetPaths.length} assets for "${scene.id}" [${scene.assetPaths}]`);
+  if (scene.assets) {
+    await Promise.all(scene.assets.map((info) => downloadAsset(info.path, info.category)));
+    debug(`fetched ${scene.assets.length} assets for "${scene.id}"`, scene.assets);
 
     const { maxTextureSize } = getRendererInfo();
-    const assetImages = scene.assetPaths.map((path) => getAsset<HTMLImageElement>(path));
+    const assetImages = scene.assets
+      .filter((info) => info.category === "image")
+      .map((info) => getAsset(info.path, "image"));
 
-    scene.assetAtlas = await createAtlas(assetImages, {
+    scene.imageAtlas = await createAtlas(assetImages, {
       width: maxTextureSize,
       height: maxTextureSize,
       padding: 2,
     });
 
-    debug(`"${scene.id}" texture atlas`, scene.assetAtlas);
+    debug(`"${scene.id}" texture atlas`, scene.imageAtlas);
 
-    setTextureAtlas(scene.assetAtlas);
+    setTextureAtlas(scene.imageAtlas);
   }
 
   for (const systemId in scene.systems) {

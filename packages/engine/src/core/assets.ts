@@ -1,46 +1,55 @@
 import { debug } from "@/utils/helpers";
 
-type AssetUrls = Record<string, string>;
-type ImageTypePattern =
-  `${string}.png` | `${string}.jpg` | `${string}.jpeg` | `${string}.bmp` | `${string}.svg`;
-type AssetTypeReturn<T extends string> = T extends ImageTypePattern ? HTMLImageElement : Blob;
+export type AssetCategory = "image" | "raw";
 
-const IMAGE_FILE_EXTS = ["png", "jpg", "jpeg", "bmp", "svg"];
+type AssetType<T extends AssetCategory> = T extends "image" ? HTMLImageElement : Blob;
 
-const assetUrls: AssetUrls = {};
-const assetCache: Record<string, HTMLImageElement | Blob> = {};
+const urlMap: Record<string, string> = {};
+const cache = {
+  image: {} as Record<string, HTMLImageElement>,
+  raw: {} as Record<string, Blob>,
+} as const;
 
 /** Asset URLs import registrant (Called in _start.ts) */
-export async function __internal__loadAssetUrls(srcMap: AssetUrls) {
-  for (const [key, value] of Object.entries(srcMap)) {
+export async function __internal__loadAssetUrls(rawMap: Record<string, string>) {
+  for (const [key, value] of Object.entries(rawMap)) {
     const newKey = key.split("../../src/assets/")[1];
-    assetUrls[newKey] = value;
+    urlMap[newKey] = value;
   }
 
-  debug("loaded assets manifest", assetUrls);
+  debug("loaded assets manifest", urlMap);
 }
 
-/** Downloads an asset from the provided src, caches it and returns it */
-export async function downloadAsset<T extends string>(src: T): Promise<AssetTypeReturn<T>> {
-  if (assetCache[src]) return assetCache[src] as never;
+/** Downloads an asset from the provided info, caches it and returns it */
+export async function downloadAsset<C extends AssetCategory>(
+  path: string,
+  category: C
+): Promise<AssetType<C>> {
+  if (cache[category][path]) return cache[category][path] as never;
 
-  const url = assetUrls[src];
-  const ext = src.split(".").at(-1)?.trim().toLowerCase() ?? "";
+  const url = urlMap[path];
 
-  if (IMAGE_FILE_EXTS.includes(ext)) {
-    const image = new Image();
-    image.src = url;
+  switch (category) {
+    case "image": {
+      const image = new Image();
+      image.src = url;
 
-    await image.decode();
-    assetCache[src] = image;
-  } else {
-    assetCache[src] = await fetch(url).then((res) => res.blob());
+      await image.decode();
+      cache[category][path] = image;
+      break;
+    }
+    case "raw": {
+      cache[category][path] = await fetch(url).then((res) => res.blob());
+      break;
+    }
+    default:
+      throw new Error(`unknown category: ${category}`);
   }
 
-  return assetCache[src] as never;
+  return cache[category][path] as AssetType<C>;
 }
 
-/** Retrieves an asset matching the provided path from the cache, else returns `undefined` */
-export function getAsset<R = AssetTypeReturn<string>>(path: string): R {
-  return assetCache[path] as never;
+/** Retrieves a cached asset and returns it, else returns `undefined` */
+export function getAsset<C extends AssetCategory>(path: string, category: C): AssetType<C> {
+  return cache[category][path] as AssetType<C>;
 }

@@ -1,7 +1,7 @@
 import { mat4 } from "wgpu-matrix";
 import { debug, error, warn } from "@/utils/helpers";
 import { Backend, ShaderUniformArgs, Viewport } from "@/core/renderer";
-import { TextureAtlas } from "@/utils/atlas";
+import { ImageAtlas } from "@/utils/atlas";
 
 type RGBA = [number, number, number, number];
 
@@ -121,7 +121,7 @@ let baseScreenShaderProgram: WebGLProgram | null = null;
 let resolutionViewport: Viewport = [0, 0, 0, 0];
 let screenViewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
-let atlas: TextureAtlas | null = null;
+let atlas: ImageAtlas | null = null;
 
 /** @internal A backend which renders to a canvas using WebGL */
 export const webglBackend: Backend = {
@@ -278,11 +278,11 @@ export const webglBackend: Backend = {
 
       textureBuffers.length = 0;
 
-      if (at.textures.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
+      if (at.images.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
         throw new Error("atlas textures exceed max GPU texture units");
 
-      for (let i = 0; i < at.textures.length; i++) {
-        const texture = at.textures[i];
+      for (let i = 0; i < at.images.length; i++) {
+        const texture = at.images[i];
         const textureBuffer = gl.createTexture();
 
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -509,11 +509,11 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
 
 /** @internal Draws the framebuffer pixels to the canvas */
 function drawToCanvas(gl: WebGL2RenderingContext) {
-  gl.activeTexture(gl.TEXTURE0 + atlas!.textures.length);
+  gl.activeTexture(gl.TEXTURE0 + atlas!.images.length);
   gl.bindTexture(gl.TEXTURE_2D, screenTexture);
 
   gl.useProgram(screenShaderProgram);
-  gl.uniform1i(screenTextureUniformLoc, atlas!.textures.length);
+  gl.uniform1i(screenTextureUniformLoc, atlas!.images.length);
 
   gl.bindVertexArray(screenVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);

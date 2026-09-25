@@ -12,7 +12,7 @@ export const spriteRenderer = createSystem({
     for (const entity of entities) {
       const { src, size, layer, flip, crop } = getEntityComponent(entity, sprite)!;
       const { pos, rot, scale } = getEntityComponent(entity, transform)!;
-      const img = getAsset<HTMLImageElement>(src);
+      const img = getAsset(src, "image");
 
       drawImage(img, pos, rot, scale, size, layer, flip, crop);
     }

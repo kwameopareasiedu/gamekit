@@ -46,7 +46,12 @@ export default async function () {
     resolution: resolutions.vga,
     initialScene: createScene({
       id: "test",
-      assetPaths: ["grass-tile-set.png", "prop-tile.png", "player.png", "zombie.png"],
+      assets: [
+        { path: "grass-tile-set.png", category: "image" },
+        { path: "prop-tile.png", category: "image" },
+        { path: "player.png", category: "image" },
+        { path: "zombie.png", category: "image" },
+      ],
       entities: {
         center: groundTile({ pos: [0, 0], crop: [128, 0, 32, 32] }),
         left: groundTile({ pos: [-256, 0], crop: [160, 0, 32, 32] }),

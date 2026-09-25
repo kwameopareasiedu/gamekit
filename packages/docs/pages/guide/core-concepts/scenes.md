@@ -17,7 +17,10 @@ import { createScene } from "gamekit-engine/core/scene";
 
 const scene = createScene({
   id: "game",
-  assetPaths: ["player.png", "enemy.png"],
+  assets: [
+    { path: "player.png", category: "image" },
+    { path: "enemy.png", category: "image" },
+  ],
   entities: [player, enemy],
   systems: [
     physics,

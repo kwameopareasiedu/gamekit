@@ -9,10 +9,10 @@ type Rect = { x: number; y: number; w: number; h: number; l: number };
 /** Represents options to create a texture atlas */
 type AtlasOpts = { width: number; height: number; padding?: number };
 
-/** Represents layers of textures and information about individual images in each layer */
-export interface TextureAtlas {
+/** Represents layers of images and information about individual images in each layer */
+export interface ImageAtlas {
   readonly info: Record<string, Rect>;
-  readonly textures: HTMLImageElement[];
+  readonly images: HTMLImageElement[];
 }
 
 /** Creates a texture atlas from the provided images and also returns metadata */
@@ -60,7 +60,7 @@ export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
 
   if (imageRectEntries.length > 0) await flushCanvasToTexture();
 
-  return { info: imageRects, textures } satisfies TextureAtlas as TextureAtlas;
+  return { info: imageRects, images: textures } satisfies ImageAtlas as ImageAtlas;
 }
 
 /** @internal Packs a number of items into one or more rect layers */
