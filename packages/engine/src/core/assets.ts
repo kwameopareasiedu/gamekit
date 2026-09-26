@@ -1,55 +1,30 @@
 import { debug } from "@/utils/helpers";
 
-export type AssetCategory = "image" | "raw";
-
-type AssetType<T extends AssetCategory> = T extends "image" ? HTMLImageElement : Blob;
-
-const urlMap: Record<string, string> = {};
-const cache = {
-  image: {} as Record<string, HTMLImageElement>,
-  raw: {} as Record<string, Blob>,
-} as const;
+/** @internal The URL map of the consumer project's `assets` directory */
+const assetUrls: Record<string, string> = {};
+/** @internal Internal image download cache */
+const imageCache: Record<string, HTMLImageElement> = {};
 
 /** Asset URLs import registrant (Called in _start.ts) */
-export async function __internal__loadAssetUrls(rawMap: Record<string, string>) {
-  for (const [key, value] of Object.entries(rawMap)) {
+export async function __internal__registerAssetUrls($assetUrls: Record<string, string>) {
+  for (const [key, value] of Object.entries($assetUrls)) {
     const newKey = key.split("../../src/assets/")[1];
-    urlMap[newKey] = value;
+    assetUrls[newKey] = value;
   }
 
-  debug("loaded assets manifest", urlMap);
+  debug("registered asset urls", assetUrls);
 }
 
-/** Downloads an asset from the provided info, caches it and returns it */
-export async function downloadAsset<C extends AssetCategory>(
-  path: string,
-  category: C
-): Promise<AssetType<C>> {
-  if (cache[category][path]) return cache[category][path] as never;
+/** Downloads an image asset, caches it and returns it */
+export async function getImageAsset(src: string) {
+  if (imageCache[src]) return imageCache[src] as never;
 
-  const url = urlMap[path];
+  const url = assetUrls[src];
+  const image = new Image();
+  image.src = url;
 
-  switch (category) {
-    case "image": {
-      const image = new Image();
-      image.src = url;
+  await image.decode();
+  imageCache[src] = image;
 
-      await image.decode();
-      cache[category][path] = image;
-      break;
-    }
-    case "raw": {
-      cache[category][path] = await fetch(url).then((res) => res.blob());
-      break;
-    }
-    default:
-      throw new Error(`unknown category: ${category}`);
-  }
-
-  return cache[category][path] as AssetType<C>;
-}
-
-/** Retrieves a cached asset and returns it, else returns `undefined` */
-export function getAsset<C extends AssetCategory>(path: string, category: C): AssetType<C> {
-  return cache[category][path] as AssetType<C>;
+  return image;
 }

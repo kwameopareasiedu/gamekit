@@ -47,10 +47,10 @@ export default async function () {
     initialScene: createScene({
       id: "test",
       assets: [
-        { path: "grass-tile-set.png", category: "image" },
-        { path: "prop-tile.png", category: "image" },
-        { path: "player.png", category: "image" },
-        { path: "zombie.png", category: "image" },
+        { src: "grass-tile-set.png", type: "image" },
+        { src: "prop-tile.png", type: "image" },
+        { src: "player.png", type: "image" },
+        { src: "zombie.png", type: "image" },
       ],
       entities: {
         center: groundTile({ pos: [0, 0], crop: [128, 0, 32, 32] }),

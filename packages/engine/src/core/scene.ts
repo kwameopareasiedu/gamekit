@@ -3,13 +3,13 @@ import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/c
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
-import { AssetCategory, downloadAsset, getAsset } from "@/core/assets";
+import { getImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 
 /** Represents metadata about a scene asset */
-export interface AssetInfo<C extends AssetCategory = AssetCategory> {
-  readonly category: C;
-  readonly path: string;
+export interface AssetInfo {
+  readonly src: string;
+  readonly type: "image";
 }
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
@@ -177,15 +177,12 @@ export async function startScene(scene: Scene) {
   debug(`starting "${scene.id}" scene`);
 
   if (scene.assets) {
-    await Promise.all(scene.assets.map((info) => downloadAsset(info.path, info.category)));
-    debug(`fetched ${scene.assets.length} assets for "${scene.id}"`, scene.assets);
-
     const { maxTextureSize } = getRendererInfo();
-    const assetImages = scene.assets
-      .filter((info) => info.category === "image")
-      .map((info) => getAsset(info.path, "image"));
+    const imageAssets = await Promise.all(
+      scene.assets.filter((info) => info.type === "image").map((info) => getImageAsset(info.src)),
+    );
 
-    scene.imageAtlas = await createAtlas(assetImages, {
+    scene.imageAtlas = await createAtlas(imageAssets, {
       width: maxTextureSize,
       height: maxTextureSize,
       padding: 2,
