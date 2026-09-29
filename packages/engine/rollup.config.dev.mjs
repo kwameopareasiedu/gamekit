@@ -7,8 +7,6 @@ import { resolve, relative } from "node:path";
 import { dts } from "rollup-plugin-dts";
 import fs from "fs-extra";
 
-fs.removeSync(resolve("dist"));
-
 const sourceInput = fs
   .readdirSync(resolve("src"), { recursive: true, encoding: "utf-8" })
   .filter((filename) => fs.lstatSync(resolve("src", filename)).isFile())

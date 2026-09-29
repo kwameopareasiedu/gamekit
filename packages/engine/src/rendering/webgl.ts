@@ -126,7 +126,7 @@ let atlas: ImageAtlas | null = null;
 /** @internal A backend which renders to a canvas using WebGL */
 export const webglBackend: Backend = {
   describe() {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     const maxTextureSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), MAX_TEXTURE_SIZE);
 
@@ -307,7 +307,7 @@ export const webglBackend: Backend = {
     }
   },
   loadShader(id, src) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
     const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
 
     if (shaderPrograms[id]) delete shaderPrograms[id];
@@ -315,7 +315,7 @@ export const webglBackend: Backend = {
     debug(`loaded "${id}" shader`);
   },
   activateShader(ssId) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     if (ssId === null) {
       screenShaderProgram = baseScreenShaderProgram;
@@ -332,7 +332,7 @@ export const webglBackend: Backend = {
     }
   },
   setShaderUniform(name, type, ...args) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     const loc = gl.getUniformLocation(screenShaderProgram!, name);
     if (!loc) return warn(`"${name}" (${type}) not found in active shader`);
@@ -400,7 +400,7 @@ export const webglBackend: Backend = {
     }
   },
   draw(drawables) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, screenBuffer);
     clearViewport(gl, resolutionViewport);
@@ -460,7 +460,7 @@ export const webglBackend: Backend = {
     drawToCanvas(gl);
   },
   dispose() {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     for (let i = 0; i < textureBuffers.length; i++) {
       const textureBuffer = textureBuffers[i];
@@ -481,7 +481,7 @@ export const webglBackend: Backend = {
 };
 
 /** @internal Asserts that the `WebGL2RenderingContext` object is not null */
-function ensureContext() {
+function ensureGlContext() {
   if (!gl) throw new Error("unable to acquire canvas webgl context");
   return gl;
 }

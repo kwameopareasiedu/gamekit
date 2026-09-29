@@ -3,13 +3,13 @@ import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/c
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
-import { getImageAsset } from "@/core/assets";
+import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
   readonly src: string;
-  readonly type: "image";
+  readonly type: "image" | "audio";
 }
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
@@ -178,9 +178,8 @@ export async function startScene(scene: Scene) {
 
   if (scene.assets) {
     const { maxTextureSize } = getRendererInfo();
-    const imageAssets = await Promise.all(
-      scene.assets.filter((info) => info.type === "image").map((info) => getImageAsset(info.src)),
-    );
+    const imageAssetsInfo = scene.assets.filter((info) => info.type === "image");
+    const imageAssets = await Promise.all(imageAssetsInfo.map((info) => downloadImageAsset(info.src)));
 
     scene.imageAtlas = await createAtlas(imageAssets, {
       width: maxTextureSize,
@@ -191,6 +190,9 @@ export async function startScene(scene: Scene) {
     debug(`"${scene.id}" texture atlas`, scene.imageAtlas);
 
     setTextureAtlas(scene.imageAtlas);
+
+    const audioAssetsInfo = scene.assets.filter((info) => info.type === "audio");
+    await Promise.all(audioAssetsInfo.map((info) => downloadAudioAsset(info.src)));
   }
 
   for (const systemId in scene.systems) {

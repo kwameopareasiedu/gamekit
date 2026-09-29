@@ -180,17 +180,24 @@ export function resetInputState() {
 export function initInput() {
   debug("initializing input module");
 
-  window.removeEventListener("keydown", handleKeyEvent, true);
-  window.removeEventListener("keyup", handleKeyEvent, true);
-  window.removeEventListener("pointerdown", handlePointerEvent, true);
-  window.removeEventListener("pointerup", handlePointerEvent, true);
-
   window.addEventListener("keydown", handleKeyEvent, true);
   window.addEventListener("keyup", handleKeyEvent, true);
   window.addEventListener("pointerdown", handlePointerEvent, true);
   window.addEventListener("pointerup", handlePointerEvent, true);
 
   debug("initialized input module");
+}
+
+/** @internal Disposes the input module */
+export function disposeInput() {
+  debug("disposing input module");
+
+  window.removeEventListener("keydown", handleKeyEvent, true);
+  window.removeEventListener("keyup", handleKeyEvent, true);
+  window.removeEventListener("pointerdown", handlePointerEvent, true);
+  window.removeEventListener("pointerup", handlePointerEvent, true);
+
+  debug("disposes input module");
 }
 
 /** @internal Window listener to handle keydown/keyup events */

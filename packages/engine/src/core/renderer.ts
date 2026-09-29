@@ -171,8 +171,10 @@ export function flushRenderer() {
   drawables.length = 0;
 }
 
-/** @internal Dispose the renderer module */
+/** @internal Disposes the renderer module */
 export function disposeRenderer() {
+  debug("disposing renderer module");
+
   backend.dispose();
 
   drawables.length = 0;
