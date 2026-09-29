@@ -257,12 +257,12 @@ function generateNewProjectFileTree(args: {
         await init({
           initialScene: createScene({
             id: "first-scene",
-            assets: [{ path: "sample.svg", category: "image" }],
-            entities: [],
+            assets: [{ src: "sample.svg", type: "image" }],
+            entities: {},
             systems: [
               createSystem({
                 id: "first-system",
-                update: () => {
+                update() {
                   // Detects if the space bar has been pressed, held and released
                   if (keyDown(KEY_SPACE)) info("Spacebar down");
                   if (keyHeld(KEY_SPACE)) info("Spacebar held");
