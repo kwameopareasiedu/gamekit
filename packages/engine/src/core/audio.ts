@@ -1,4 +1,4 @@
-import { debug, warn } from "@/utils/helpers";
+import { debug, defined, warn } from "@/utils/helpers";
 import { getAudioAsset } from "@/core/assets";
 
 /** Represent a playing instance of an audio file */
@@ -6,9 +6,14 @@ interface Playback {
   readonly id: number;
   readonly src: string;
   readonly duration: number;
-  readonly node: AudioBufferSourceNode;
+  readonly nodes: {
+    readonly source: AudioBufferSourceNode;
+    readonly pan: StereoPannerNode;
+    readonly output: GainNode;
+  }
   state: "idle" | "playing" | "paused" | "stopped" | "ended";
   volume: number;
+  pan: number;
   loop: boolean;
   muted: boolean;
   onend?: () => void;
@@ -32,19 +37,6 @@ let ctx: AudioContext | null = null;
 const channels: Record<string, AudioChannel> = {};
 /** @internal A list of tracked audio source nodes */
 const playbacks: Playback[] = [];
-
-interface PlaybackOptions {
-  /** Indicates whether playback is looping */
-  readonly loop?: boolean;
-  /** The filter channel to apply to the playback */
-  readonly channel?: string;
-  /** The volume value (0 - 1) */
-  readonly volume?: string;
-  /** The stereo pan value (-1 to 1) */
-  readonly pan?: string;
-  /** Indicates whether playback is muted or not */
-  readonly muted?: string;
-}
 
 /** Creates and registers a new audio channel, which are just a list of sequential filter nodes */
 export function createChannel(/***/ id: string, nodes: AudioNode[]) {
@@ -73,7 +65,7 @@ export function startPlayback(src: string, opts?: { loop?: boolean }) {
   const id = createPlayback(src, opts);
   const playback = playbacks[id];
 
-  playback.node.start();
+  playback.nodes.source.start();
   playback.state = "playing";
   return id;
 }
@@ -84,7 +76,7 @@ export function pausePlayback(id: number) {
   if (!playback) throw new Error(`invalid playback id: ${id}`);
   if (playback.state !== "playing") return warn(`playback state not "playing"`);
 
-  playback.node.playbackRate.value = 0;
+  playback.nodes.source.playbackRate.value = 0;
   playback.state = "paused";
 }
 
@@ -94,7 +86,7 @@ export function resumePlayback(id: number) {
   if (!playback) throw new Error(`invalid playback id: ${id}`);
   if (playback.state !== "paused") return warn(`playback state not "paused"`);
 
-  playback.node.playbackRate.value = 1;
+  playback.nodes.source.playbackRate.value = 1;
   playback.state = "playing";
 }
 
@@ -105,16 +97,16 @@ export function stopPlayback(id: number) {
   if (playback.state !== "playing") return warn(`playback state not "playing"`);
 
   playback.state = "stopped";
-  playback.node.stop();
+  playback.nodes.source.stop();
 }
 
-/** Restarts an audio playback instance */
+/** Restarts a playback instance */
 export function restartPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
 
-  playback.node.stop();
-  playback.node.disconnect();
+  playback.nodes.source.stop();
+  playback.nodes.output.disconnect();
 
   createPlayback(playback.src, {
     id,
@@ -126,8 +118,21 @@ export function restartPlayback(id: number) {
   startPlayback(playback.src, { id, loop: playback.loop } as never);
 }
 
-/** Update properties of an audio playback instance */
-export function configurePlayback(id: number, opts: PlaybackOptions) {}
+/** Update properties of a playback instance */
+export function configurePlayback(id: number, opts: {volume?: number, pan?: number}) {
+  const playback = playbacks[id];
+  if (!playback) throw new Error(`invalid playback id: ${id}`);
+
+  if (defined(opts.volume)) {
+    playback.volume = opts.volume;
+    playback.nodes.output.gain.value = opts.volume;
+  }
+
+  if (defined(opts.pan)) {
+    playback.pan = opts.pan;
+    playback.nodes.pan.pan.value = opts.pan;
+  }
+}
 
 /** @internal Initializes the audio module */
 export function initAudio() {
@@ -159,24 +164,31 @@ export async function disposeAudio() {
 /** @internal Creates and returns a playback instance from the `src` path, but does not start it */
 function createPlayback(src: string, opts?: { id?: number; loop?: boolean; onend?: () => void }) {
   const ctx = ensureAudioContext();
-  const node = ctx.createBufferSource();
+  const sourceNode = ctx.createBufferSource();
+  const gainNode = ctx.createGain();
+  const panNode = ctx.createStereoPanner();
   const id = opts?.id ?? playbacks.length;
   const buffer = getAudioAsset(src);
   const playback: Playback = {
     id: id,
     src: src,
-    node: node,
+    nodes: {
+      source: sourceNode,
+      output: gainNode,
+      pan: panNode
+    },
     state: "idle",
     duration: buffer.duration,
-    loop: node.loop,
+    loop: sourceNode.loop,
     muted: false,
+    pan: 0,
     volume: 1,
     onend: opts?.onend,
   };
 
-  node.buffer = buffer;
-  node.loop = opts?.loop ?? false;
-  node.onended = () => {
+  sourceNode.buffer = buffer;
+  sourceNode.loop = opts?.loop ?? false;
+  sourceNode.onended = () => {
     const pb = playbacks[id];
     const state: Playback["state"] = pb.state === "playing" ? "ended" : "stopped";
     pb.state = state;
@@ -189,7 +201,9 @@ function createPlayback(src: string, opts?: { id?: number; loop?: boolean; onend
   //    const channel =
   //  }
 
-  node.connect(ctx.destination);
+  sourceNode.connect(panNode);
+  panNode.connect(gainNode);
+  gainNode.connect(ctx.destination);
 
   playbacks[id] = playback;
   debug(playbacks);

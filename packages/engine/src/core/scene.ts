@@ -179,7 +179,9 @@ export async function startScene(scene: Scene) {
   if (scene.assets) {
     const { maxTextureSize } = getRendererInfo();
     const imageAssetsInfo = scene.assets.filter((info) => info.type === "image");
-    const imageAssets = await Promise.all(imageAssetsInfo.map((info) => downloadImageAsset(info.src)));
+    const imageAssets = await Promise.all(
+      imageAssetsInfo.map((info) => downloadImageAsset(info.src)),
+    );
 
     scene.imageAtlas = await createAtlas(imageAssets, {
       width: maxTextureSize,

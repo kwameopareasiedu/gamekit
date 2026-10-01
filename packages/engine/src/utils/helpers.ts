@@ -37,7 +37,12 @@ export function error(...data: unknown[]) {
   console.error("error:", ...data);
 }
 
-/**  Returns a promise which waits for at least `ms` milliseconds*/
+/** Returns a promise which waits for at least `ms` milliseconds */
 export function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Returns true if the `val` is not `null` and is not `undefined` */
+export function defined<T>(val: T | null | undefined): val is NonNullable<T> {
+  return val !== null && val !== undefined;
 }

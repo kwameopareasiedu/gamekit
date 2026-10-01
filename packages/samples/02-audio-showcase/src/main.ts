@@ -1,18 +1,26 @@
 import { init } from "gamekit-engine/core/app";
 import { createScene } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { KEY_ENTER, KEY_SPACE, keyDown } from "gamekit-engine/core/input";
 import {
+  KEY_A,
+  KEY_D,
+  KEY_ENTER,
+  KEY_S,
+  KEY_SPACE,
+  KEY_W,
+  keyDown,
+  keyHeld,
+} from "gamekit-engine/core/input";
+import {
+  configurePlayback,
   getPlaybackState,
   pausePlayback,
-  restartPlayback,
   resumePlayback,
   startPlayback,
   stopPlayback,
 } from "gamekit-engine/core/audio";
-import { debug } from "gamekit-engine/utils/helpers";
-
-let playback: number | null = null;
+import { defined, getTimeDelta } from "gamekit-engine/utils/helpers";
+import { clamp } from "gamekit-engine/utils/math";
 
 export default async function () {
   await init({
@@ -27,34 +35,38 @@ export default async function () {
       systems: [
         createSystem({
           id: "first-system",
-          update() {
-            if (keyDown(KEY_SPACE)) {
-              if (playback === null) {
-                playback = startPlayback("clipper.mp3", { loop: true });
-              } else {
-                switch (getPlaybackState(playback!)) {
-                  case "playing":
-                    debug("pausing playback");
-                    pausePlayback(playback);
-                    break;
-                  case "paused":
-                    debug("resuming playback");
-                    resumePlayback(playback);
-                    break;
-                }
+          createState() {
+            return {
+              playback: null as number | null,
+              volume: 1,
+              pan: 0,
+            };
+          },
+          update({ state }) {
+            if (keyDown(KEY_ENTER)) {
+              if (defined(state.playback)) stopPlayback(state.playback);
+              state.playback = startPlayback("gta-sa.mp3");
+            }
+
+            if (defined(state.playback)) {
+              const playbackState = getPlaybackState(state.playback);
+              const dtt = getTimeDelta();
+
+              if (keyDown(KEY_SPACE)) {
+                if (playbackState === "playing") pausePlayback(state.playback);
+                else if (playbackState === "paused") resumePlayback(state.playback);
               }
-            } else if (keyDown(KEY_ENTER)) {
-              if (playback !== null) {
-                switch (getPlaybackState(playback)) {
-                  case "playing":
-                    debug("stopping playback");
-                    stopPlayback(playback);
-                    break;
-                  case "stopped":
-                    debug("restarting playback");
-                    restartPlayback(playback);
-                    break;
-                }
+
+              if (keyHeld(KEY_W) || keyHeld(KEY_S)) {
+                if (keyHeld(KEY_W)) state.volume = clamp(state.volume + dtt, 0, 2);
+                if (keyHeld(KEY_S)) state.volume = clamp(state.volume - dtt, 0, 2);
+                configurePlayback(state.playback, { volume: state.volume });
+              }
+
+              if (keyHeld(KEY_D) || keyHeld(KEY_A)) {
+                if (keyHeld(KEY_D)) state.pan = clamp(state.pan + dtt, -1, 1);
+                if (keyHeld(KEY_A)) state.pan = clamp(state.pan - dtt, -1, 1);
+                configurePlayback(state.playback, { pan: state.pan });
               }
             }
           },
