@@ -10,7 +10,7 @@ interface Playback {
     readonly source: AudioBufferSourceNode;
     readonly pan: StereoPannerNode;
     readonly output: GainNode;
-  }
+  };
   state: "idle" | "playing" | "paused" | "stopped" | "ended";
   volume: number;
   pan: number;
@@ -21,11 +21,8 @@ interface Playback {
 
 /** Represents an audio channel containing a sequential list of audio filter nodes */
 interface AudioChannel {
-  /** List of filter nodes of this audio channel */
   readonly filters: AudioNode[];
-  /** Gain node of the channel */
   readonly gain: GainNode;
-  /** Muted status of the channel */
   muted: boolean;
 }
 
@@ -119,18 +116,26 @@ export function restartPlayback(id: number) {
 }
 
 /** Update properties of a playback instance */
-export function configurePlayback(id: number, opts: {volume?: number, pan?: number}) {
+export function configurePlayback(
+  id: number,
+  opts: { volume?: number; pan?: number; mute?: boolean },
+) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
 
   if (defined(opts.volume)) {
     playback.volume = opts.volume;
-    playback.nodes.output.gain.value = opts.volume;
+    playback.nodes.output.gain.value = playback.muted ? 0 : opts.volume;
   }
 
   if (defined(opts.pan)) {
     playback.pan = opts.pan;
     playback.nodes.pan.pan.value = opts.pan;
+  }
+
+  if (defined(opts.mute)) {
+    playback.muted = opts.mute;
+    playback.nodes.output.gain.value = opts.mute ? 0 : playback.volume;
   }
 }
 
@@ -175,7 +180,7 @@ function createPlayback(src: string, opts?: { id?: number; loop?: boolean; onend
     nodes: {
       source: sourceNode,
       output: gainNode,
-      pan: panNode
+      pan: panNode,
     },
     state: "idle",
     duration: buffer.duration,

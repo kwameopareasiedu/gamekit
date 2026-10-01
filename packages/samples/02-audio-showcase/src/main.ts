@@ -8,6 +8,7 @@ import {
   KEY_S,
   KEY_SPACE,
   KEY_W,
+  KEY_M,
   keyDown,
   keyHeld,
 } from "gamekit-engine/core/input";
@@ -40,6 +41,7 @@ export default async function () {
               playback: null as number | null,
               volume: 1,
               pan: 0,
+              mute: false,
             };
           },
           update({ state }) {
@@ -67,6 +69,11 @@ export default async function () {
                 if (keyHeld(KEY_D)) state.pan = clamp(state.pan + dtt, -1, 1);
                 if (keyHeld(KEY_A)) state.pan = clamp(state.pan - dtt, -1, 1);
                 configurePlayback(state.playback, { pan: state.pan });
+              }
+
+              if (keyDown(KEY_M)) {
+                state.mute = !state.mute;
+                configurePlayback(state.playback, { mute: state.mute });
               }
             }
           },
