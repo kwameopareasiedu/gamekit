@@ -3,4 +3,4 @@ type Any = any;
 
 type AnyObject = Record<string, Any>;
 
-type Writeable<T> = { -readonly [P in keyof T]: T[P] };
+type NonEmptyString<T extends string> = "" extends T ? never : T;

@@ -19,6 +19,13 @@ import {
   resumePlayback,
   startPlayback,
   stopPlayback,
+  createChannel,
+  allpass,
+  reverb,
+  highpass,
+  bandpass,
+  lowpass,
+  comb,
 } from "gamekit-engine/core/audio";
 import { defined, getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp } from "gamekit-engine/utils/math";
@@ -46,8 +53,12 @@ export default async function () {
           },
           update({ state }) {
             if (keyDown(KEY_ENTER)) {
+              if (state.playback === null) {
+                createChannel("test-channel", { filter: reverb(0.1, 0.3) });
+              }
+
               if (defined(state.playback)) stopPlayback(state.playback);
-              state.playback = startPlayback("gta-sa.mp3");
+              state.playback = startPlayback("gta-sa.mp3", { channelId: "test-channel" });
             }
 
             if (defined(state.playback)) {
