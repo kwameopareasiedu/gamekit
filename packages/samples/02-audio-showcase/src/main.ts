@@ -5,27 +5,24 @@ import {
   KEY_A,
   KEY_D,
   KEY_ENTER,
+  KEY_M,
+  KEY_N,
   KEY_S,
   KEY_SPACE,
   KEY_W,
-  KEY_M,
   keyDown,
   keyHeld,
 } from "gamekit-engine/core/input";
 import {
+  configureChannel,
   configurePlayback,
+  createChannel,
   getPlaybackState,
   pausePlayback,
   resumePlayback,
+  reverb,
   startPlayback,
   stopPlayback,
-  createChannel,
-  allpass,
-  reverb,
-  highpass,
-  bandpass,
-  lowpass,
-  comb,
 } from "gamekit-engine/core/audio";
 import { defined, getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp } from "gamekit-engine/utils/math";
@@ -49,6 +46,7 @@ export default async function () {
               volume: 1,
               pan: 0,
               mute: false,
+              muteChannel: false,
             };
           },
           update({ state }) {
@@ -85,6 +83,11 @@ export default async function () {
               if (keyDown(KEY_M)) {
                 state.mute = !state.mute;
                 configurePlayback(state.playback, { mute: state.mute });
+              }
+
+              if (keyDown(KEY_N)) {
+                state.muteChannel = !state.muteChannel;
+                configureChannel("master", { mute: state.muteChannel });
               }
             }
           },

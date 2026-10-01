@@ -29,8 +29,8 @@ interface FilterNode {
 /** Represents an audio channel containing a sequential list of audio filter nodes */
 interface AudioChannel {
   readonly id: string;
-  readonly input: AudioNode;
-  readonly output: AudioNode;
+  readonly input: GainNode;
+  readonly output: GainNode;
   volume: number;
   muted: boolean;
 }
@@ -192,19 +192,6 @@ export function feedback(node: FilterNode) {
   return { input, output } as FilterNode;
 }
 
-///** Creates a feedforward filter audio node, which adds a delayed input onto the original */
-//export function feedforward(node: FilterNode) {
-//  const ctx = ensureAudioContext();
-//  const input = ctx.createGain();
-//  const output = ctx.createGain();
-//
-//  input.connect(node.input);
-//  input.connect(output);
-//  node.output.connect(output);
-//
-//  return { input, output } as FilterNode;
-//}
-
 /** Creates a new filter which connects all the given filter audio nodes in serial */
 export function serial(...nodes: FilterNode[]) {
   if (nodes.length < 2) throw new Error("serial needs at least 2 filter nodes");
@@ -307,6 +294,25 @@ export function createChannel(
   }
 
   channels[id] = channel;
+}
+
+/** Update properties of an audio channel instance */
+export function configureChannel(
+  id: string,
+  args: { volume?: number; mute?: boolean },
+) {
+  const channel = channels[id];
+  if (!channel) throw new Error(`invalid channel id: ${id}`);
+
+  if (defined(args.volume)) {
+    channel.volume = args.volume;
+    channel.output.gain.value = channel.muted ? 0 : args.volume;
+  }
+
+  if (defined(args.mute)) {
+    channel.muted = args.mute;
+    channel.output.gain.value = args.mute ? 0 : channel.volume;
+  }
 }
 
 /** @internal Initializes the audio module */
