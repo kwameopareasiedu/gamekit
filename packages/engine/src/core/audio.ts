@@ -8,6 +8,7 @@ interface Playback {
   readonly src: string;
   readonly duration: number;
   readonly channelId?: string;
+  readonly effects: Record<string, AudioEffectNode<Any>>;
   readonly nodes: {
     readonly in: AudioBufferSourceNode;
     readonly pan: StereoPannerNode;
@@ -88,7 +89,10 @@ export function getPlaybackState(id: number) {
 }
 
 /** Starts a **new** playback of the audio at the `src` path and returns its id */
-export function startPlayback(src: string, args?: { loop?: boolean; channelId?: string }) {
+export function startPlayback(
+  src: string,
+  args?: { loop?: boolean; channelId?: string; effects?: AudioEffect[] },
+) {
   const id = createPlayback(src, args);
   const playback = playbacks[id];
 
@@ -144,7 +148,7 @@ export function restartPlayback(id: number) {
 /** Update properties of a playback instance */
 export function configurePlayback(
   id: number,
-  args: { volume?: number; pan?: number; mute?: boolean },
+  args: { volume?: number; pan?: number; mute?: boolean; effect?: AudioEffect },
 ) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -163,6 +167,14 @@ export function configurePlayback(
     playback.muted = args.mute;
     playback.nodes.out.gain.value = args.mute ? 0 : playback.volume;
   }
+
+  if (defined(args.effect)) {
+    const effectNode = playback.effects[args.effect.id];
+
+    if (!effectNode) {
+      warn(`effect: ${args.effect.id} (${args.effect.type}) not found on playback: ${id}`);
+    } else updateEffect(effectNode, args.effect);
+  }
 }
 
 /** Creates a new audio channel, which are just a list of sequential filter nodes */
@@ -175,45 +187,14 @@ export function createChannel(
   const ctx = ensureAudioContext();
   const input = ctx.createGain();
   const output = ctx.createGain();
-  const effectNodes: Record<string, AudioEffectNode<Any>> = {};
+  let effectNodes: Record<string, AudioEffectNode<Any>> = {};
 
   if (args?.effects && args.effects.length > 0) {
-    let lastEffectNode: AudioEffectNode<Any> | null = null;
+    const { nodes, first, last } = createEffectChain(args?.effects);
 
-    for (const effect of args.effects) {
-      const effectNode = (() => {
-        switch (effect.type) {
-          case "delay":
-            return createDelayEffect(Math.max(0, effect.delayTime));
-          case "gain":
-            return createGainEffect(Math.max(0, effect.gain));
-          case "lowpass":
-            return createLowpassEffect(clamp(effect.cutoff, 0, 24000));
-          case "highpass":
-            return createHighpassEffect(clamp(effect.cutoff, 0, 24000));
-          case "bandpass":
-            return createBandpassEffect(
-              clamp(effect.minCutoff, 0, 24000),
-              clamp(effect.maxCutoff, 0, 24000),
-            );
-          case "reverb":
-            return createReverbEffect(clamp(effect.damping, 0, 1), clamp(effect.mixRatio, 0, 1));
-        }
-      })();
-
-      if (lastEffectNode) {
-        lastEffectNode.out.connect(effectNode.in);
-      } else input.connect(effectNode.in);
-
-      lastEffectNode = effectNode;
-
-      if (effectNodes[effect.id])
-        throw new Error(`duplicate effect id: ${effect.id} in audio channel: ${id}`);
-
-      effectNodes[effect.id] = effectNode;
-    }
-
-    if (lastEffectNode) lastEffectNode.out.connect(output);
+    input.connect(first.in);
+    last.out.connect(output);
+    effectNodes = nodes;
   } else input.connect(output);
 
   output.gain.value = args?.muted ? 0 : (args?.volume ?? 1);
@@ -253,45 +234,10 @@ export function configureChannel(
 
   if (defined(args.effect)) {
     const effectNode = channel.effects[args.effect.id];
-    if (!effectNode)
-      return warn(
-        `effect: ${args.effect.id} (${args.effect.type}) not found on audio channel: ${id}`,
-      );
 
-    switch (args.effect.type) {
-      case "delay":
-        (effectNode as DelayEffectNode).params.time.value = Math.max(0, args.effect.delayTime);
-        break;
-      case "gain":
-        (effectNode as GainEffectNode).params.gain.value = Math.max(0, args.effect.gain);
-        break;
-      case "lowpass":
-        (effectNode as LowPassEffectNode).params.freq.value = clamp(args.effect.cutoff, 0, 24000);
-        break;
-      case "highpass":
-        (effectNode as HighPassEffectNode).params.freq.value = clamp(args.effect.cutoff, 0, 24000);
-        break;
-      case "bandpass": {
-        const minCutoff = clamp(args.effect.minCutoff, 0, 24000);
-        const maxCutoff = clamp(args.effect.maxCutoff, 0, 24000);
-        const frequency = Math.sqrt(minCutoff * maxCutoff);
-        const q = frequency / (maxCutoff - minCutoff);
-        (effectNode as BandPassEffectNode).params.freq.value = frequency;
-        (effectNode as BandPassEffectNode).params.q.value = q;
-        break;
-      }
-      case "reverb": {
-        const damping = clamp(args.effect.damping, 0, 1);
-        const mixRatio = clamp(args.effect.mixRatio, 0, 1);
-        (effectNode as ReverbEffectNode).params.c1.gain.value = 1 - damping;
-        (effectNode as ReverbEffectNode).params.c2.gain.value = 1 - damping;
-        (effectNode as ReverbEffectNode).params.c3.gain.value = 1 - damping;
-        (effectNode as ReverbEffectNode).params.c4.gain.value = 1 - damping;
-        (effectNode as ReverbEffectNode).params.wetGain.value = mixRatio;
-        (effectNode as ReverbEffectNode).params.dryGain.value = 1 - mixRatio;
-        break;
-      }
-    }
+    if (!effectNode) {
+      warn(`effect: ${args.effect.id} (${args.effect.type}) not found on audio channel: ${id}`);
+    } else updateEffect(effectNode, args.effect);
   }
 }
 
@@ -325,7 +271,13 @@ export async function disposeAudio() {
 /** @internal Creates a playback instance from the `src` path, but does not start it */
 function createPlayback(
   src: string,
-  args?: { id?: number; loop?: boolean; channelId?: string; onend?: () => void },
+  args?: {
+    id?: number;
+    loop?: boolean;
+    channelId?: string;
+    effects?: AudioEffect[];
+    onend?: () => void;
+  },
 ) {
   if (args?.channelId) {
     const channel = channels[args.channelId];
@@ -339,11 +291,36 @@ function createPlayback(
   const channelId = args?.channelId ?? MASTER_CHANNEL_NAME;
   const id = args?.id ?? playbacks.length;
   const buffer = getAudioAsset(src);
-  const playback: Playback = {
+  let effectNodes: Record<string, AudioEffectNode<Any>> = {};
+
+  sourceNode.buffer = buffer;
+  sourceNode.loop = args?.loop ?? false;
+  sourceNode.onended = () => {
+    const pb = playbacks[id];
+    const state: Playback["state"] = pb.state === "playing" ? "ended" : "stopped";
+    pb.state = state;
+
+    debug(`playback: ${id} ${state}`);
+    args?.onend?.();
+  };
+
+  if (args?.effects && args.effects.length > 0) {
+    const { nodes, first, last } = createEffectChain(args?.effects);
+
+    sourceNode.connect(first.in);
+    last.out.connect(panNode);
+    effectNodes = nodes;
+  } else sourceNode.connect(panNode);
+
+  panNode.connect(outputNode);
+  outputNode.connect(channels[channelId].in);
+
+  playbacks[id] = {
     id: id,
     src: src,
     duration: buffer.duration,
     channelId: args?.channelId,
+    effects: effectNodes,
     onend: args?.onend,
     nodes: {
       in: sourceNode,
@@ -357,23 +334,6 @@ function createPlayback(
     volume: 1,
   };
 
-  sourceNode.buffer = buffer;
-  sourceNode.loop = args?.loop ?? false;
-  sourceNode.onended = () => {
-    const pb = playbacks[id];
-    const state: Playback["state"] = pb.state === "playing" ? "ended" : "stopped";
-    pb.state = state;
-
-    debug(`playback: ${id} ${state}`);
-    args?.onend?.();
-  };
-
-  sourceNode.connect(panNode);
-  panNode.connect(outputNode);
-  outputNode.connect(channels[channelId].in);
-
-  playbacks[id] = playback;
-  debug(playbacks);
   return id;
 }
 
@@ -428,7 +388,7 @@ function feedbackConnect(node: AudioEffectNode<Any>) {
 }
 
 /** @internal Creates a delay (seconds) audio effect node */
-function createDelayEffect(delayTime: number) {
+function createDelayEffectNode(delayTime: number) {
   const ctx = ensureAudioContext();
   const node = ctx.createDelay(delayTime);
   const params = { time: node.delayTime };
@@ -438,7 +398,7 @@ function createDelayEffect(delayTime: number) {
 }
 
 /** @internal Creates a gain audio effect node */
-function createGainEffect(factor: number) {
+function createGainEffectNode(factor: number) {
   const ctx = ensureAudioContext();
   const node = ctx.createGain();
   const params = { gain: node.gain };
@@ -448,7 +408,7 @@ function createGainEffect(factor: number) {
 }
 
 /** @internal Creates a low pass audio effect node */
-function createLowpassEffect(cutoff: number) {
+function createLowpassEffectNode(cutoff: number) {
   const ctx = ensureAudioContext();
   const node = ctx.createBiquadFilter();
   const params = { freq: node.frequency };
@@ -459,7 +419,7 @@ function createLowpassEffect(cutoff: number) {
 }
 
 /** @internal Creates a high pass audio effect node */
-function createHighpassEffect(cutoff: number) {
+function createHighpassEffectNode(cutoff: number) {
   const ctx = ensureAudioContext();
   const node = ctx.createBiquadFilter();
   const params = { freq: node.frequency };
@@ -470,7 +430,7 @@ function createHighpassEffect(cutoff: number) {
 }
 
 /** @internal Creates a band pass audio effect node */
-function createBandpassEffect(minCutoff: number, maxCutoff: number) {
+function createBandpassEffectNode(minCutoff: number, maxCutoff: number) {
   const ctx = ensureAudioContext();
   const node = ctx.createBiquadFilter();
   const params = { freq: node.frequency, q: node.Q };
@@ -482,9 +442,9 @@ function createBandpassEffect(minCutoff: number, maxCutoff: number) {
 }
 
 /** @internal Creates a feedback comb filter which adds a delayed version of the audio to itself */
-function createCombEffect(delayTime: number, feedbackGain: number) {
-  const delayNode = createDelayEffect(delayTime);
-  const gainNode = createGainEffect(feedbackGain);
+function createCombEffectNode(delayTime: number, feedbackGain: number) {
+  const delayNode = createDelayEffectNode(delayTime);
+  const gainNode = createGainEffectNode(feedbackGain);
   const effect = feedbackConnect(serialConnect(delayNode, gainNode));
 
   (effect as Writable<CombEffectNode>).params = {
@@ -496,11 +456,11 @@ function createCombEffect(delayTime: number, feedbackGain: number) {
 }
 
 /** @internal Creates and all-pass audio effect node */
-function createAllpassEffect(delayTime: number, feedbackGain: number) {
-  const combNode = createCombEffect(delayTime, feedbackGain);
-  const delayNode = createDelayEffect(delayTime);
-  const pGainNode = createGainEffect(1 - feedbackGain * feedbackGain);
-  const nGainNode = createGainEffect(-feedbackGain);
+function createAllpassEffectNode(delayTime: number, feedbackGain: number) {
+  const combNode = createCombEffectNode(delayTime, feedbackGain);
+  const delayNode = createDelayEffectNode(delayTime);
+  const pGainNode = createGainEffectNode(1 - feedbackGain * feedbackGain);
+  const nGainNode = createGainEffectNode(-feedbackGain);
   const effect = parallelConnect(serialConnect(combNode, delayNode, pGainNode), nGainNode);
 
   (effect as Writable<AllPassEffectNode>).params = {
@@ -514,15 +474,15 @@ function createAllpassEffect(delayTime: number, feedbackGain: number) {
 }
 
 /** @internal Creates a reverb filter */
-function createReverbEffect(damping: number, mixRatio: number) {
-  const c1Node = createCombEffect(0.0297, 1 - damping);
-  const c2Node = createCombEffect(0.0371, 1 - damping);
-  const c3Node = createCombEffect(0.0411, 1 - damping);
-  const c4Node = createCombEffect(0.0437, 1 - damping);
-  const ap1Node = createAllpassEffect(0.005, 0.7);
-  const ap2Node = createAllpassEffect(0.017, 0.7);
-  const wetGainNode = createGainEffect(mixRatio);
-  const dryGainNode = createGainEffect(1 - mixRatio);
+function createReverbEffectNode(damping: number, mixRatio: number) {
+  const c1Node = createCombEffectNode(0.0297, 1 - damping);
+  const c2Node = createCombEffectNode(0.0371, 1 - damping);
+  const c3Node = createCombEffectNode(0.0411, 1 - damping);
+  const c4Node = createCombEffectNode(0.0437, 1 - damping);
+  const ap1Node = createAllpassEffectNode(0.005, 0.7);
+  const ap2Node = createAllpassEffectNode(0.017, 0.7);
+  const wetGainNode = createGainEffectNode(mixRatio);
+  const dryGainNode = createGainEffectNode(1 - mixRatio);
 
   const effect = parallelConnect(
     serialConnect(parallelConnect(c1Node, c2Node, c3Node, c4Node), ap1Node, ap2Node, wetGainNode),
@@ -541,4 +501,83 @@ function createReverbEffect(damping: number, mixRatio: number) {
   };
 
   return effect as ReverbEffectNode;
+}
+
+/** @internal Creates a chain of audio effect nodes connected serially */
+function createEffectChain(effects: AudioEffect[]) {
+  if (effects.length === 0) throw new Error("at least one effect required for a chain");
+
+  const effectNodes: Record<string, AudioEffectNode<Any>> = {};
+  const effectNodeList: AudioEffectNode<Any>[] = [];
+  let lastEffectNode: AudioEffectNode<Any> | null = null;
+
+  for (const effect of effects) {
+    const effectNode = (() => {
+      switch (effect.type) {
+        case "delay":
+          return createDelayEffectNode(Math.max(0, effect.delayTime));
+        case "gain":
+          return createGainEffectNode(Math.max(0, effect.gain));
+        case "lowpass":
+          return createLowpassEffectNode(clamp(effect.cutoff, 0, 24000));
+        case "highpass":
+          return createHighpassEffectNode(clamp(effect.cutoff, 0, 24000));
+        case "bandpass":
+          return createBandpassEffectNode(
+            clamp(effect.minCutoff, 0, 24000),
+            clamp(effect.maxCutoff, 0, 24000),
+          );
+        case "reverb":
+          return createReverbEffectNode(clamp(effect.damping, 0, 1), clamp(effect.mixRatio, 0, 1));
+      }
+    })();
+
+    if (!lastEffectNode) lastEffectNode = effectNode;
+    else lastEffectNode.out.connect(effectNode.in);
+
+    if (effectNodes[effect.id]) throw new Error(`duplicate effect id: ${effect.id}`);
+
+    effectNodes[effect.id] = effectNode;
+    effectNodeList.push(effectNode);
+  }
+
+  return { nodes: effectNodes, first: effectNodeList[0], last: effectNodeList.at(-1)! };
+}
+
+/** @internal Applies the updated object to the given audio effect node */
+function updateEffect(effectNode: AudioEffectNode<Any>, update: AudioEffect) {
+  switch (update.type) {
+    case "delay":
+      (effectNode as DelayEffectNode).params.time.value = Math.max(0, update.delayTime);
+      break;
+    case "gain":
+      (effectNode as GainEffectNode).params.gain.value = Math.max(0, update.gain);
+      break;
+    case "lowpass":
+      (effectNode as LowPassEffectNode).params.freq.value = clamp(update.cutoff, 0, 24000);
+      break;
+    case "highpass":
+      (effectNode as HighPassEffectNode).params.freq.value = clamp(update.cutoff, 0, 24000);
+      break;
+    case "bandpass": {
+      const minCutoff = clamp(update.minCutoff, 0, 24000);
+      const maxCutoff = clamp(update.maxCutoff, 0, 24000);
+      const frequency = Math.sqrt(minCutoff * maxCutoff);
+      const q = frequency / (maxCutoff - minCutoff);
+      (effectNode as BandPassEffectNode).params.freq.value = frequency;
+      (effectNode as BandPassEffectNode).params.q.value = q;
+      break;
+    }
+    case "reverb": {
+      const damping = clamp(update.damping, 0, 1);
+      const mixRatio = clamp(update.mixRatio, 0, 1);
+      (effectNode as ReverbEffectNode).params.c1.gain.value = 1 - damping;
+      (effectNode as ReverbEffectNode).params.c2.gain.value = 1 - damping;
+      (effectNode as ReverbEffectNode).params.c3.gain.value = 1 - damping;
+      (effectNode as ReverbEffectNode).params.c4.gain.value = 1 - damping;
+      (effectNode as ReverbEffectNode).params.wetGain.value = mixRatio;
+      (effectNode as ReverbEffectNode).params.dryGain.value = 1 - mixRatio;
+      break;
+    }
+  }
 }

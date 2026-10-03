@@ -16,7 +16,6 @@ import {
 import {
   configureChannel,
   configurePlayback,
-  createChannel,
   getPlaybackState,
   pausePlayback,
   resumePlayback,
@@ -62,17 +61,22 @@ export default async function () {
           },
           update({ state }) {
             if (keyDown(KEY_ENTER)) {
-              if (state.playback === null) {
-                createChannel("test-channel", {
-                  effects: [
-                    { id: "lp", type: "lowpass", cutoff: 15000 },
-                    { id: "rv", type: "reverb", damping: 0.4, mixRatio: 0.9 },
-                  ],
-                });
-              }
+              //              if (state.playback === null) {
+              //                createChannel("test-channel", {
+              //                  effects: [
+              //                    { id: "lp", type: "lowpass", cutoff: 15000 },
+              //                    { id: "rv", type: "reverb", damping: 0.4, mixRatio: 0.9 },
+              //                  ],
+              //                });
+              //              }
 
               if (defined(state.playback)) stopPlayback(state.playback);
-              state.playback = startPlayback("gta-sa.mp3", { channelId: "test-channel" });
+              state.playback = startPlayback("gta-sa.mp3", {
+                effects: [
+                  { id: "lp", type: "lowpass", cutoff: 15000 },
+                  { id: "rv", type: "reverb", damping: 0.4, mixRatio: 0.9 },
+                ],
+              });
             }
 
             if (defined(state.playback)) {
@@ -109,7 +113,7 @@ export default async function () {
               const effect = (window as Any).effect as AudioEffect | undefined;
 
               if (effect) {
-                configureChannel("test-channel", { effect });
+                configurePlayback(state.playback, { effect });
                 delete (window as Any).effect;
                 debug("Effect", effect);
               }
