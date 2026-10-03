@@ -20,12 +20,22 @@ import {
   getPlaybackState,
   pausePlayback,
   resumePlayback,
-  reverb,
   startPlayback,
   stopPlayback,
 } from "gamekit-engine/core/audio";
-import { defined, getTimeDelta } from "gamekit-engine/utils/helpers";
+import { debug, defined, getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp } from "gamekit-engine/utils/math";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+type AudioEffect =
+  | { id: string; type: "delay"; delayTime: number }
+  | { id: string; type: "gain"; gain: number }
+  | { id: string; type: "lowpass"; cutoff: number }
+  | { id: string; type: "highpass"; cutoff: number }
+  | { id: string; type: "bandpass"; minCutoff: number; maxCutoff: number }
+  | { id: string; type: "reverb"; damping: number; mixRatio: number };
 
 export default async function () {
   await init({
@@ -47,12 +57,18 @@ export default async function () {
               pan: 0,
               mute: false,
               muteChannel: false,
+              cutoff: 50,
             };
           },
           update({ state }) {
             if (keyDown(KEY_ENTER)) {
               if (state.playback === null) {
-                createChannel("test-channel", { filter: reverb(0.1, 0.3) });
+                createChannel("test-channel", {
+                  effects: [
+                    { id: "lp", type: "lowpass", cutoff: 15000 },
+                    { id: "rv", type: "reverb", damping: 0.4, mixRatio: 0.9 },
+                  ],
+                });
               }
 
               if (defined(state.playback)) stopPlayback(state.playback);
@@ -88,6 +104,14 @@ export default async function () {
               if (keyDown(KEY_N)) {
                 state.muteChannel = !state.muteChannel;
                 configureChannel("master", { mute: state.muteChannel });
+              }
+
+              const effect = (window as Any).effect as AudioEffect | undefined;
+
+              if (effect) {
+                configureChannel("test-channel", { effect });
+                delete (window as Any).effect;
+                debug("Effect", effect);
               }
             }
           },

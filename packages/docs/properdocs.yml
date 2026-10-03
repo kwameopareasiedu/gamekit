@@ -33,4 +33,6 @@ nav:
       - Rendering: guide/graphics/rendering.md
       - Sprites: guide/graphics/sprites.md
       - Camera: guide/graphics/camera.md
-    - HMR: tutorials/hot-module-replacement.md
+      - Shaders: guide/graphics/shaders.md
+    - Audio: guide/audio.md
+    - HMR: guide/hmr.md
