@@ -8,7 +8,8 @@ interface Playback {
   readonly src: string;
   readonly duration: number;
   readonly channelId?: string;
-  readonly effects: Record<string, AudioEffectNode<Any>>;
+  readonly effects?: AudioEffect[];
+  readonly effectNodes: Record<string, AudioEffectNode<Any>>;
   readonly nodes: {
     readonly in: AudioBufferSourceNode;
     readonly pan: StereoPannerNode;
@@ -66,7 +67,8 @@ interface AudioChannel {
   readonly id: string;
   readonly in: GainNode;
   readonly out: GainNode;
-  readonly effects: Record<string, AudioEffectNode<Any>>;
+  readonly effects?: AudioEffect[];
+  readonly effectNodes: Record<string, AudioEffectNode<Any>>;
   volume: number;
   muted: boolean;
 }
@@ -91,7 +93,13 @@ export function getPlaybackState(id: number) {
 /** Starts a **new** playback of the audio at the `src` path and returns its id */
 export function startPlayback(
   src: string,
-  args?: { loop?: boolean; channelId?: string; effects?: AudioEffect[] },
+  args?: {
+    id?: number;
+    loop?: boolean;
+    channelId?: string;
+    effects?: AudioEffect[];
+    onend?: () => void;
+  },
 ) {
   const id = createPlayback(src, args);
   const playback = playbacks[id];
@@ -129,6 +137,7 @@ export function stopPlayback(id: number) {
 
   playback.state = "stopped";
   playback.nodes.in.stop();
+  playback.nodes.out.disconnect();
 }
 
 /** Restarts a playback instance */
@@ -136,13 +145,15 @@ export function restartPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
 
-  playback.nodes.in.stop();
-  playback.nodes.out.disconnect();
+  stopPlayback(id);
 
-  createPlayback(playback.src, { id, loop: playback.loop, onend: playback.onend });
-
-  // Include the id, so the created playback is associated with it
-  startPlayback(playback.src, { id, loop: playback.loop } as never);
+  startPlayback(playback.src, {
+    id: id,
+    loop: playback.loop,
+    channelId: playback.channelId,
+    effects: playback.effects,
+    onend: playback.onend,
+  });
 }
 
 /** Update properties of a playback instance */
@@ -169,7 +180,7 @@ export function configurePlayback(
   }
 
   if (defined(args.effect)) {
-    const effectNode = playback.effects[args.effect.id];
+    const effectNode = playback.effectNodes[args.effect.id];
 
     if (!effectNode) {
       warn(`effect: ${args.effect.id} (${args.effect.type}) not found on playback: ${id}`);
@@ -208,7 +219,8 @@ export function createChannel(
     id: id,
     in: input,
     out: output,
-    effects: effectNodes,
+    effects: args?.effects,
+    effectNodes: effectNodes,
     volume: args?.volume ?? 1,
     muted: args?.muted ?? false,
   };
@@ -233,7 +245,7 @@ export function configureChannel(
   }
 
   if (defined(args.effect)) {
-    const effectNode = channel.effects[args.effect.id];
+    const effectNode = channel.effectNodes[args.effect.id];
 
     if (!effectNode) {
       warn(`effect: ${args.effect.id} (${args.effect.type}) not found on audio channel: ${id}`);
@@ -320,7 +332,8 @@ function createPlayback(
     src: src,
     duration: buffer.duration,
     channelId: args?.channelId,
-    effects: effectNodes,
+    effects: args?.effects,
+    effectNodes: effectNodes,
     onend: args?.onend,
     nodes: {
       in: sourceNode,
@@ -441,7 +454,7 @@ function createBandpassEffectNode(minCutoff: number, maxCutoff: number) {
   return { in: node, params, out: node } as BandPassEffectNode;
 }
 
-/** @internal Creates a feedback comb filter which adds a delayed version of the audio to itself */
+/** @internal Creates a feedback comb effect which adds a delayed version of the audio to itself */
 function createCombEffectNode(delayTime: number, feedbackGain: number) {
   const delayNode = createDelayEffectNode(delayTime);
   const gainNode = createGainEffectNode(feedbackGain);
@@ -473,7 +486,7 @@ function createAllpassEffectNode(delayTime: number, feedbackGain: number) {
   return effect as AllPassEffectNode;
 }
 
-/** @internal Creates a reverb filter */
+/** @internal Creates a spatial audio effect node */
 function createReverbEffectNode(damping: number, mixRatio: number) {
   const c1Node = createCombEffectNode(0.0297, 1 - damping);
   const c2Node = createCombEffectNode(0.0371, 1 - damping);
