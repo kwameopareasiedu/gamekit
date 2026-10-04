@@ -6,6 +6,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "compile": "gamekit compile",
     "dev": "gamekit run",
     "build": "gamekit build"
   },

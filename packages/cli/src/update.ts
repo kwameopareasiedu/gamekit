@@ -182,7 +182,14 @@ async function createRuntime(rootDir: string) {
         throw "main.ts: no default function export";
       }
       
-      await launch();`,
+      const launchButton = document.querySelector("#__launch-btn")!;
+
+      launchButton.addEventListener("click", async () => {
+        const launchDiv = document.querySelector("#__launcher")!;
+        (launchDiv as HTMLDivElement).hidden = true;
+
+        await launch();
+      });`,
     },
 
     "_start.css": {

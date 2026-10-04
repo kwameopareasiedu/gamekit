@@ -66,7 +66,8 @@ export default async function () {
 
             if (keyHeld(KEY_D)) state.rotation += rotateSpeed * dt;
             if (keyHeld(KEY_A)) state.rotation -= rotateSpeed * dt;
-            if (keyHeld(KEY_A) || keyHeld(KEY_D)) debug("Rot", radToDeg(state.rotation));
+            if (keyHeld(KEY_A) || keyHeld(KEY_D))
+              debug(`Listener Rotation: ${radToDeg(state.rotation).toFixed(1)}°`);
 
             setListenerOrientation(state.rotation);
 

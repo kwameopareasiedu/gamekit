@@ -66,6 +66,7 @@ function generateNewProjectFileTree(args: {
         "private": true,
         "type": "module",
         "scripts": {
+          "compile": "gamekit compile",
           "dev": "gamekit run",
           "build": "gamekit build"
         },
@@ -238,6 +239,12 @@ function generateNewProjectFileTree(args: {
             <div class="size-8">
               <img src="/loader.svg" class="size-full object-contain" alt="Loader">
             </div>
+          </div>
+
+          <div id="__launcher" class="fixed top-0 left-0 w-screen h-screen z-50 grid place-items-center bg-black">
+            <button id="__launch-btn" class="px-4 py-2 rounded-lg border-2 border-gray-700 bg-white font-bold uppercase tracking-wider">
+              Launch Game
+            </button>
           </div>
 
           <script type="module" src="_start.ts"></script>
