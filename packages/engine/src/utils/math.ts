@@ -1,10 +1,6 @@
 import { Bounds, Vector2 } from "@/types/shared";
 
-export const EPSILON = 1e-6;
-export const TWO_PI = 6.283185307179586;
-export const HALF_PI = 1.5707963267948966;
-export const DEGREES_TO_RADIANS = 0.017453292519943295;
-export const RADIANS_TO_DEGREES = 57.29577951308232;
+export const EPSILON = 1e-9;
 
 /** Returns `true` if the given value is less than the engine's epsilon, else `false` */
 export function isPracticallyZero(value: number) {
@@ -21,14 +17,26 @@ export function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Returns the cosine of the given radian subject to the engine's tolerance */
+export function cos(rad: number) {
+  const converted = Math.cos(rad);
+  return isPracticallyZero(converted) ? 0 : converted;
+}
+
+/** Returns the sine of the given radian subject to the engine's tolerance */
+export function sin(rad: number) {
+  const converted = Math.sin(rad);
+  return isPracticallyZero(converted) ? 0 : converted;
+}
+
 /** Converts a rotation in degree to radian */
 export function degToRad(deg: number) {
-  return deg * DEGREES_TO_RADIANS;
+  return deg * (Math.PI / 180);
 }
 
 /** Converts a rotation in radian to degree */
 export function radToDeg(rad: number) {
-  return rad * RADIANS_TO_DEGREES;
+  return rad * (180 / Math.PI);
 }
 
 /** Generates a random decimal between `min` (inclusive) and `max` (exclusive) */
@@ -96,7 +104,7 @@ export function vectorSqrDistance(v1: Vector2, v2: Vector2) {
 /** Returns the normalized version of the vector */
 export function vectorNorm(v: Vector2) {
   const mag = vectorMag(v);
-  return [v[0] / mag, v[1] / mag];
+  return [v[0] / mag, v[1] / mag] as Vector2;
 }
 
 /** Computes the dot product between two vectors */
@@ -104,4 +112,38 @@ export function vectorDot(v1: Vector2, v2: Vector2) {
   const [v1x, v1y] = vectorNorm(v1);
   const [v2x, v2y] = vectorNorm(v2);
   return v1x * v2x + v1y * v2y;
+}
+
+/** Returns a unit vector from a given rotation (radian) */
+export function vectorFromRotation(rot: number, out?: Vector2) {
+  if (out) {
+    out[0] = sin(rot);
+    out[1] = cos(rot);
+    return out;
+  }
+
+  return [sin(rot), cos(rot)] as Vector2;
+}
+
+/** Transforms the `point` into the local frame described by `origin` and `direction` */
+export function worldPointToLocal(
+  origin: Vector2,
+  forward: Vector2,
+
+  point: Vector2,
+  out?: Vector2,
+) {
+  const right: Vector2 = [forward[1], -forward[0]];
+  const pointToOrigin: Vector2 = [point[0] - origin[0], point[1] - origin[1]];
+  const mag = vectorMag(pointToOrigin);
+  const localX = mag * vectorDot(pointToOrigin, right) || 0;
+  const localY = mag * vectorDot(pointToOrigin, forward) || 0;
+
+  if (out) {
+    out[0] = localX;
+    out[1] = localY;
+    return out;
+  }
+
+  return [localX, localY] as Vector2;
 }

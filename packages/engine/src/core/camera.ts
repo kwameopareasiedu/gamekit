@@ -1,15 +1,15 @@
 import { EPSILON } from "@/utils/math";
 import { Camera } from "@/types/shared";
 
-const camera: Camera = { x: 0, y: 0, rot: 0, zoom: 1 };
+const camera: Camera = { pos: [0, 0], rot: 0, zoom: 1 };
 
 let updated = true;
 
 /** Moves the camera to position (x, y) */
 export function lookAt(x: number, y: number) {
-  if (camera.x !== x || camera.y !== y) {
-    camera.x = x;
-    camera.y = y;
+  if (camera.pos[0] !== x || camera.pos[1] !== y) {
+    camera.pos[0] = x;
+    camera.pos[1] = y;
     updated = true;
   }
 }

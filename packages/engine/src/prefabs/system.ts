@@ -3,7 +3,21 @@ import { drawImage } from "@/core/renderer";
 import { getImageAsset } from "@/core/assets";
 import { Entity, getEntityComponent } from "@/core/entity";
 import { audioSource, sprite, transform } from "@/prefabs/component";
-import { createPlayback, disposePlayback, startPlayback } from "@/core/audio";
+import {
+  AudioEffect,
+  configurePlayback,
+  createPlayback,
+  disposePlayback,
+  getListenerOrientation,
+  startPlayback,
+} from "@/core/audio";
+import { getCamera } from "@/core/camera";
+import { clamp, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
+import { Vector2 } from "@/types/shared";
+
+const MUFFLER_EFFECT_NAME = "gamekit::spatial-muffler-lowpass";
+const OPEN_CUTOFF = 20000;
+const PAN_LIMIT = 0.85;
 
 /** @internal A system responsible for rendering sprite components in entities */
 export const spriteRenderer = createSystem({
@@ -24,18 +38,75 @@ export const spriteRenderer = createSystem({
 export const audioSourcePlayer = createSystem({
   id: "gamekit::audio-source-player",
   componentFactories: [audioSource],
+  createState() {
+    return {
+      localUp: [0, 1] as Vector2,
+    };
+  },
   start({ entities }) {
     for (const entity of entities) {
       const comp = getEntityComponent(entity, audioSource)!;
+      const { src, loop, channelId, effects, autoPlay, spatial } = comp;
+      // If spatialization is enabled, add a low-pass muffler for sounds behind listener position
+      const resolvedEffects: AudioEffect[] | undefined = spatial
+        ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: OPEN_CUTOFF }]
+        : effects;
 
-      comp.playback = createPlayback(comp.src, {
-        loop: comp.loop,
-        channelId: comp.channelId,
-        effects: comp.effects,
-      });
+      comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects });
 
-      if (comp.playOnMount) {
-        startPlayback(comp.playback);
+      if (autoPlay) startPlayback(comp.playback);
+    }
+  },
+  update({ entities, state }) {
+    for (const entity of entities) {
+      const { playback, spatial } = getEntityComponent(entity, audioSource)!;
+
+      if (playback !== -1 && spatial) {
+        // Run spatial audio calculation with the camera position as the listener position
+        const { minDistance, maxDistance, maxMufflerCutoff, falloff } = spatial;
+        const { pos } = getEntityComponent(entity, transform)!;
+        const listenerPos = getCamera().pos;
+        const listenerForward = getListenerOrientation();
+        const camDist = vectorDistance(pos, listenerPos);
+        const clampedDist = clamp(camDist, minDistance, maxDistance);
+        const clampedDistRatio = (clampedDist - minDistance) / (maxDistance - minDistance);
+
+        // prettier-ignore
+        const distanceGain = (() => {
+          switch (falloff) {
+            case "lin": return 1 - clampedDistRatio;
+            case "log": return 1 / (1 + 5 * clampedDistRatio);
+            case "exp": return 1 - Math.pow(clampedDistRatio, 3);
+          }
+        })();
+
+        // If source is out of range, set volume to 0 and return early
+        if (distanceGain === 0) return configurePlayback(playback, { volume: 0 });
+
+        const localSourcePos = worldPointToLocal(listenerPos, listenerForward, pos);
+        const dot = vectorDot(localSourcePos, state.localUp) || 0;
+        const directionalGain = 0.5 * (1 + Math.abs(dot));
+        const volume = distanceGain * directionalGain;
+        const pan = clamp(
+          Math.sign(localSourcePos[0]) * Math.abs(Math.abs(dot) - 1) || 0,
+          -PAN_LIMIT,
+          PAN_LIMIT,
+        );
+        const vDistRatio = Math.abs(localSourcePos[1] - listenerPos[1]) / maxDistance;
+        const mufflerCutoff =
+          dot < 0
+            ? OPEN_CUTOFF - (OPEN_CUTOFF - maxMufflerCutoff) * (1 - 1 / (1 + 15 * vDistRatio))
+            : OPEN_CUTOFF;
+
+        configurePlayback(playback, {
+          volume,
+          pan,
+          effect: {
+            id: MUFFLER_EFFECT_NAME,
+            type: "lowpass",
+            cutoff: mufflerCutoff,
+          },
+        });
       }
     }
   },
@@ -46,18 +117,17 @@ export const audioSourcePlayer = createSystem({
     if (addEntityEvents) {
       for (const evt of addEntityEvents) {
         const entity = evt.data as Entity;
-        const audioSourceComp = getEntityComponent(entity, audioSource);
+        const comp = getEntityComponent(entity, audioSource);
 
-        if (audioSourceComp) {
-          audioSourceComp.playback = createPlayback(audioSourceComp.src, {
-            loop: audioSourceComp.loop,
-            channelId: audioSourceComp.channelId,
-            effects: audioSourceComp.effects,
-          });
+        if (comp) {
+          const { src, loop, channelId, effects, autoPlay, spatial } = comp;
+          // If spatialization is enabled, add a low-pass muffler for sounds behind listener
+          const resolvedEffects: AudioEffect[] | undefined = spatial
+            ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: 20000 }]
+            : effects;
 
-          if (audioSourceComp.playOnMount) {
-            startPlayback(audioSourceComp.playback);
-          }
+          comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects });
+          if (autoPlay) startPlayback(comp.playback);
         }
       }
     }
@@ -65,12 +135,18 @@ export const audioSourcePlayer = createSystem({
     if (removeEntityEvents) {
       for (const evt of removeEntityEvents) {
         const entity = evt.data as Entity;
-        const audioSourceComp = getEntityComponent(entity, audioSource);
+        const comp = getEntityComponent(entity, audioSource);
 
-        if (audioSourceComp && audioSourceComp.playback !== -1) {
-          disposePlayback(audioSourceComp.playback);
+        if (comp && comp.playback !== -1) {
+          disposePlayback(comp.playback);
         }
       }
+    }
+  },
+  dispose({ entities }) {
+    for (const entity of entities) {
+      const { playback } = getEntityComponent(entity, audioSource)!;
+      if (playback !== -1) disposePlayback(playback);
     }
   },
 });

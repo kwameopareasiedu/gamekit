@@ -1,6 +1,7 @@
 import { debug, defined, warn } from "@/utils/helpers";
 import { getAudioAsset } from "@/core/assets";
-import { clamp } from "@/utils/math";
+import { clamp, vectorFromRotation } from "@/utils/math";
+import { Vector2 } from "@/types/shared";
 
 /** Represents parameters for supported audio effects */
 export type AudioEffect =
@@ -81,6 +82,18 @@ let ctx: AudioContext | null = null;
 const channels: Record<string, AudioChannel> = {};
 /** @internal A list of tracked audio source nodes */
 const playbacks: (Playback | null)[] = [];
+/** @internal A vector representing the listener direction (used for spatial audio computation) */
+const listenerOrientation: Vector2 = [0, 1];
+
+/** Updates the listener orientation given a rotation (radian) */
+export function setListenerOrientation(rot: number) {
+  vectorFromRotation(rot, listenerOrientation);
+}
+
+/** @internal Returns the listener orientation vector */
+export function getListenerOrientation() {
+  return listenerOrientation;
+}
 
 /** Creates a playback instance from the given path */
 export function createPlayback(
@@ -350,6 +363,11 @@ export async function disposeAudio() {
   debug("disposing audio module");
 
   const ctx = ensureAudioContext();
+
+  for (const playback of playbacks) {
+    if (playback) disposePlayback(playback.id);
+  }
+
   await ctx.close();
 
   debug("disposed audio module");

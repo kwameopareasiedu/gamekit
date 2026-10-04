@@ -52,15 +52,35 @@ export const audioSource = createComponentFactory(
   (data: {
     src: string;
     loop?: boolean;
-    playOnMount?: boolean;
+    autoPlay?: boolean;
     channelId?: string;
     effects?: AudioEffect[];
-  }) => ({
-    src: data.src,
-    loop: data.loop ?? false,
-    playOnMount: data.playOnMount ?? false,
-    channelId: data.channelId,
-    effects: data.effects,
-    playback: -1,
-  }),
+    spatial?: {
+      minDistance: number;
+      maxDistance: number;
+      maxMufflerCutoff: number;
+      falloff: "lin" | "log" | "exp";
+    };
+  }) => {
+    if (data.spatial) {
+      if (data.spatial.minDistance < 0) {
+        throw new Error("audioSource spatial minDistance cannot be less than 0");
+      } else if (data.spatial.maxDistance < data.spatial.minDistance) {
+        throw new Error("audioSource spatial maxDistance cannot be less than maxDistance");
+      } else if (data.spatial.maxMufflerCutoff < 0) {
+        throw new Error("audioSource spatial maxMufflerCutoff cannot be less than 0");
+      }
+    }
+
+    return {
+      src: data.src,
+      loop: data.loop ?? false,
+      autoPlay: data.autoPlay ?? false,
+      channelId: data.channelId,
+      effects: data.effects,
+      spatial: data.spatial,
+      playback: -1,
+    };
+  },
+  { requires: [transform] },
 );

@@ -7,9 +7,12 @@ import {
   randInt,
   vectorDistance,
   vectorDot,
+  degToRad,
+  vectorFromRotation,
   vectorMag,
   vectorNorm,
   vectorSqrDistance,
+  worldPointToLocal,
   vectorSqrMag,
 } from "../dist/utils/math.js";
 import test from "ava";
@@ -57,4 +60,18 @@ test("vector-utils", (t) => {
   t.is(vectorDot([0, 1], [1, 0]), 0);
   t.is(vectorDot([0, 1], [0, -1]), -1);
   t.is(vectorDot([0, 1], [-1, 0]), 0);
+  t.deepEqual(vectorFromRotation(0), [0, 1]);
+  t.deepEqual(vectorFromRotation(Math.PI / 2), [1, 0]);
+  t.deepEqual(vectorFromRotation(Math.PI), [0, -1]);
+  t.deepEqual(vectorFromRotation((3 * Math.PI) / 2), [-1, 0]);
+
+  t.deepEqual(worldPointToLocal([0, 0], [0, 1], [0, 10]), [0, 10]);
+  t.deepEqual(worldPointToLocal([0, 0], [1, 0], [0, 10]), [-10, 0]);
+  t.deepEqual(worldPointToLocal([0, 0], [0, -1], [0, 10]), [0, -10]);
+  t.deepEqual(worldPointToLocal([0, 0], [-1, 0], [0, 10]), [10, 0]);
+
+  t.deepEqual(worldPointToLocal([0, 0], [0, 1], [5, 5]), [5, 5]);
+  t.deepEqual(worldPointToLocal([0, 0], [1, 0], [5, 5]), [-5, 5]);
+  t.deepEqual(worldPointToLocal([0, 0], [0, -1], [5, 5]), [-5, -5]);
+  t.deepEqual(worldPointToLocal([0, 0], [-1, 0], [5, 5]), [5, -5]);
 });

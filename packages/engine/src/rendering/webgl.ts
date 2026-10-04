@@ -303,7 +303,7 @@ export const webglBackend: Backend = {
       mat4.identity(viewMatrix);
       mat4.scale(viewMatrix, [cam.zoom, cam.zoom, 1], viewMatrix);
       mat4.rotate(viewMatrix, UP, -cam.rot, viewMatrix);
-      mat4.translate(viewMatrix, [-cam.x, -cam.y, 1], viewMatrix);
+      mat4.translate(viewMatrix, [-cam.pos[0], -cam.pos[1], 1], viewMatrix);
     }
   },
   loadShader(id, src) {
