@@ -2,29 +2,8 @@ import { debug, defined, warn } from "@/utils/helpers";
 import { getAudioAsset } from "@/core/assets";
 import { clamp } from "@/utils/math";
 
-/** Represent a playing instance of an audio file */
-interface Playback {
-  readonly id: number;
-  readonly src: string;
-  readonly duration: number;
-  readonly channelId?: string;
-  readonly effects?: AudioEffect[];
-  readonly effectNodes: Record<string, AudioEffectNode<Any>>;
-  readonly nodes: {
-    readonly in: AudioBufferSourceNode;
-    readonly pan: StereoPannerNode;
-    readonly out: GainNode;
-  };
-  readonly onend?: () => void;
-  state: "idle" | "playing" | "paused" | "stopped" | "ended";
-  volume: number;
-  pan: number;
-  loop: boolean;
-  muted: boolean;
-}
-
 /** Represents parameters for supported audio effects */
-type AudioEffect =
+export type AudioEffect =
   | { id: string; type: "delay"; delayTime: number }
   | { id: string; type: "gain"; gain: number }
   | { id: string; type: "lowpass"; cutoff: number }
@@ -62,6 +41,27 @@ type ReverbEffectNode = AudioEffectNode<{
   dryGain: AudioParam;
 }>;
 
+/** Represent a playing instance of an audio file */
+interface Playback {
+  readonly id: number;
+  readonly src: string;
+  readonly duration: number;
+  readonly channelId?: string;
+  readonly effects?: AudioEffect[];
+  readonly effectNodes: Record<string, AudioEffectNode<Any>>;
+  readonly nodes: {
+    readonly in: AudioBufferSourceNode;
+    readonly pan: StereoPannerNode;
+    readonly out: GainNode;
+  };
+  readonly onend?: () => void;
+  state: "idle" | "playing" | "paused" | "stopped" | "ended";
+  volume: number;
+  pan: number;
+  loop: boolean;
+  muted: boolean;
+}
+
 /** Represents an audio channel containing a sequential list of audio filter nodes */
 interface AudioChannel {
   readonly id: string;
@@ -80,18 +80,10 @@ let ctx: AudioContext | null = null;
 /** @internal A record of filter channels */
 const channels: Record<string, AudioChannel> = {};
 /** @internal A list of tracked audio source nodes */
-const playbacks: Playback[] = [];
+const playbacks: (Playback | null)[] = [];
 
-/** Get the state of a playback */
-export function getPlaybackState(id: number) {
-  const playback = playbacks[id];
-  if (!playback) throw new Error(`invalid playback id: ${id}`);
-
-  return playback.state;
-}
-
-/** Starts a **new** playback of the audio at the `src` path and returns its id */
-export function startPlayback(
+/** Creates a playback instance from the given path */
+export function createPlayback(
   src: string,
   args?: {
     id?: number;
@@ -101,12 +93,76 @@ export function startPlayback(
     onend?: () => void;
   },
 ) {
-  const id = createPlayback(src, args);
+  if (args?.channelId) {
+    const channel = channels[args.channelId];
+    if (!channel) throw new Error(`audio channel: ${args.channelId} not found`);
+  }
+
+  const ctx = ensureAudioContext();
+  const sourceNode = ctx.createBufferSource();
+  const panNode = ctx.createStereoPanner();
+  const outputNode = ctx.createGain();
+  const channelId = args?.channelId ?? MASTER_CHANNEL_NAME;
+  const id = args?.id ?? playbacks.length;
+  const buffer = getAudioAsset(src);
+  let effectNodes: Record<string, AudioEffectNode<Any>> = {};
+
+  sourceNode.buffer = buffer;
+  sourceNode.loop = args?.loop ?? false;
+  sourceNode.onended = () => {
+    const playback = playbacks[id];
+
+    if (playback) {
+      const state: Playback["state"] = playback.state === "playing" ? "ended" : "stopped";
+      playback.state = state;
+      debug(`playback: ${id} ${state}`);
+    }
+
+    args?.onend?.();
+  };
+
+  if (args?.effects && args.effects.length > 0) {
+    const { nodes, first, last } = createEffectChain(args?.effects);
+
+    sourceNode.connect(first.in);
+    last.out.connect(panNode);
+    effectNodes = nodes;
+  } else sourceNode.connect(panNode);
+
+  panNode.connect(outputNode);
+  outputNode.connect(channels[channelId].in);
+
+  playbacks[id] = {
+    id: id,
+    src: src,
+    duration: buffer.duration,
+    channelId: args?.channelId,
+    effects: args?.effects,
+    effectNodes: effectNodes,
+    onend: args?.onend,
+    nodes: {
+      in: sourceNode,
+      out: outputNode,
+      pan: panNode,
+    },
+    state: "idle",
+    loop: sourceNode.loop,
+    muted: false,
+    pan: 0,
+    volume: 1,
+  };
+
+  return id;
+}
+
+/** Starts a **new** playback of the audio at the `src` path and returns its id */
+export function startPlayback(id: number) {
   const playback = playbacks[id];
+  if (!playback) throw new Error(`invalid playback id: ${id}`);
+  if (playback.state === "playing") return warn(`playback state already "playing"`);
 
   playback.nodes.in.start();
   playback.state = "playing";
-  return id;
 }
 
 /** Pauses a playing audio playback instance */
@@ -147,13 +203,24 @@ export function restartPlayback(id: number) {
 
   stopPlayback(id);
 
-  startPlayback(playback.src, {
+  createPlayback(playback.src, {
     id: id,
     loop: playback.loop,
     channelId: playback.channelId,
     effects: playback.effects,
     onend: playback.onend,
   });
+
+  startPlayback(id);
+}
+
+/** Disposes of a playback instance */
+export function disposePlayback(id: number) {
+  const playback = playbacks[id];
+  if (!playback) throw new Error(`invalid playback id: ${id}`);
+
+  stopPlayback(id);
+  playbacks[id] = null;
 }
 
 /** Update properties of a playback instance */
@@ -186,6 +253,14 @@ export function configurePlayback(
       warn(`effect: ${args.effect.id} (${args.effect.type}) not found on playback: ${id}`);
     } else updateEffect(effectNode, args.effect);
   }
+}
+
+/** Get the state of a playback */
+export function getPlaybackState(id: number) {
+  const playback = playbacks[id];
+  if (!playback) throw new Error(`invalid playback id: ${id}`);
+
+  return playback.state;
 }
 
 /** Creates a new audio channel, which are just a list of sequential filter nodes */
@@ -278,76 +353,6 @@ export async function disposeAudio() {
   await ctx.close();
 
   debug("disposed audio module");
-}
-
-/** @internal Creates a playback instance from the `src` path, but does not start it */
-function createPlayback(
-  src: string,
-  args?: {
-    id?: number;
-    loop?: boolean;
-    channelId?: string;
-    effects?: AudioEffect[];
-    onend?: () => void;
-  },
-) {
-  if (args?.channelId) {
-    const channel = channels[args.channelId];
-    if (!channel) throw new Error(`audio channel: ${args.channelId} not found`);
-  }
-
-  const ctx = ensureAudioContext();
-  const sourceNode = ctx.createBufferSource();
-  const panNode = ctx.createStereoPanner();
-  const outputNode = ctx.createGain();
-  const channelId = args?.channelId ?? MASTER_CHANNEL_NAME;
-  const id = args?.id ?? playbacks.length;
-  const buffer = getAudioAsset(src);
-  let effectNodes: Record<string, AudioEffectNode<Any>> = {};
-
-  sourceNode.buffer = buffer;
-  sourceNode.loop = args?.loop ?? false;
-  sourceNode.onended = () => {
-    const pb = playbacks[id];
-    const state: Playback["state"] = pb.state === "playing" ? "ended" : "stopped";
-    pb.state = state;
-
-    debug(`playback: ${id} ${state}`);
-    args?.onend?.();
-  };
-
-  if (args?.effects && args.effects.length > 0) {
-    const { nodes, first, last } = createEffectChain(args?.effects);
-
-    sourceNode.connect(first.in);
-    last.out.connect(panNode);
-    effectNodes = nodes;
-  } else sourceNode.connect(panNode);
-
-  panNode.connect(outputNode);
-  outputNode.connect(channels[channelId].in);
-
-  playbacks[id] = {
-    id: id,
-    src: src,
-    duration: buffer.duration,
-    channelId: args?.channelId,
-    effects: args?.effects,
-    effectNodes: effectNodes,
-    onend: args?.onend,
-    nodes: {
-      in: sourceNode,
-      out: outputNode,
-      pan: panNode,
-    },
-    state: "idle",
-    loop: sourceNode.loop,
-    muted: false,
-    pan: 0,
-    volume: 1,
-  };
-
-  return id;
 }
 
 /** @internal Creates a new effect by connecting the given effect nodes in serial */

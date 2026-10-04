@@ -1,7 +1,7 @@
 import { createComponentFactory } from "@/core/component";
 import { Bounds } from "@/types/shared";
-
 import { Sprite, Transform } from "@/types/prefabs";
+import { AudioEffect } from "@/core/audio";
 
 /**
  * Creates a metadata component consisting of a required `id` string and optional `description`,
@@ -44,4 +44,23 @@ export const sprite = createComponentFactory(
     } satisfies Sprite;
   },
   { requires: [transform] },
+);
+
+/** Creates an audio source component play audio from and entity */
+export const audioSource = createComponentFactory(
+  "gamekit::audio-source",
+  (data: {
+    src: string;
+    loop?: boolean;
+    playOnMount?: boolean;
+    channelId?: string;
+    effects?: AudioEffect[];
+  }) => ({
+    src: data.src,
+    loop: data.loop ?? false,
+    playOnMount: data.playOnMount ?? false,
+    channelId: data.channelId,
+    effects: data.effects,
+    playback: -1,
+  }),
 );

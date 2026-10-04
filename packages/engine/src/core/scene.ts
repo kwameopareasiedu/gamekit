@@ -5,6 +5,7 @@ import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
+import { audioSourcePlayer, spriteRenderer } from "@/prefabs/system";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -38,7 +39,10 @@ export function createScene(args: {
   systems: System<Any>[];
   assets?: AssetInfo[];
 }) {
-  const uniqueSystems: Record<string, System<Any>> = {};
+  const uniqueSystems: Record<string, System<Any>> = {
+    [spriteRenderer.__id]: spriteRenderer,
+    [audioSourcePlayer.__id]: audioSourcePlayer,
+  };
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
@@ -228,16 +232,6 @@ export async function updateScene(scene: Scene) {
     }
   }
 
-  for (const systemId in scene.systems) {
-    const system = scene.systems[systemId];
-
-    if (system.react) {
-      const events = scene.systemEvents;
-      const [state, entities] = getSystemSceneData(scene, system);
-      await system.react({ state, entities, events });
-    }
-  }
-
   const completedTimeouts: Timeout[] = [];
 
   for (const timeout of scene.timeouts) {
@@ -251,6 +245,16 @@ export async function updateScene(scene: Scene) {
   for (const timeout of completedTimeouts) {
     const index = scene.timeouts.indexOf(timeout);
     scene.timeouts.splice(index, 1);
+  }
+
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+
+    if (system.react) {
+      const events = scene.systemEvents;
+      const [state, entities] = getSystemSceneData(scene, system);
+      await system.react({ state, entities, events });
+    }
   }
 }
 

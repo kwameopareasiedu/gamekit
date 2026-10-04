@@ -1,7 +1,6 @@
 import { init } from "gamekit-engine/core/app";
 import { createScene } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { spriteRenderer } from "gamekit-engine/prefabs/system";
 import {
   activateShader,
   loadShader,
@@ -75,7 +74,6 @@ export default async function () {
             setShaderUniform("alpha", "float", 5);
           },
         }),
-        spriteRenderer,
         playerMovement,
         enemySpawner,
         enemyPlayerTracking,
