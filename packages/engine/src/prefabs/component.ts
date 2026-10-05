@@ -1,7 +1,7 @@
 import { createComponentFactory } from "@/core/component";
 import { Bounds } from "@/types/shared";
-
 import { Sprite, Transform } from "@/types/prefabs";
+import { AudioEffect } from "@/core/audio";
 
 /**
  * Creates a metadata component consisting of a required `id` string and optional `description`,
@@ -42,6 +42,42 @@ export const sprite = createComponentFactory(
       flip: data.flip ?? false,
       crop: data.crop ?? [0, 0, 0, 0],
     } satisfies Sprite;
+  },
+  { requires: [transform] },
+);
+
+/** Creates an audio source component play audio from and entity */
+export const audioSource = createComponentFactory(
+  "gamekit::audio-source",
+  (data: {
+    src: string;
+    loop?: boolean;
+    autoPlay?: boolean;
+    channelId?: string;
+    effects?: AudioEffect[];
+    spatial?: {
+      minDistance: number;
+      maxDistance: number;
+      falloff: "lin" | "log" | "exp";
+    };
+  }) => {
+    if (data.spatial) {
+      if (data.spatial.minDistance < 0) {
+        throw new Error("audioSource spatial minDistance cannot be less than 0");
+      } else if (data.spatial.maxDistance < data.spatial.minDistance) {
+        throw new Error("audioSource spatial maxDistance cannot be less than maxDistance");
+      }
+    }
+
+    return {
+      src: data.src,
+      loop: data.loop ?? false,
+      autoPlay: data.autoPlay ?? false,
+      channelId: data.channelId,
+      effects: data.effects,
+      spatial: data.spatial,
+      playback: -1,
+    };
   },
   { requires: [transform] },
 );

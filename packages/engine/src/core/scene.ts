@@ -3,8 +3,15 @@ import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/c
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
-import { downloadAsset, getAsset } from "@/core/assets";
-import { createAtlas, TextureAtlas } from "@/utils/atlas";
+import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
+import { createAtlas, ImageAtlas } from "@/utils/atlas";
+import { audioSourcePlayer, spriteRenderer } from "@/prefabs/system";
+
+/** Represents metadata about a scene asset */
+export interface AssetInfo {
+  readonly src: string;
+  readonly type: "image" | "audio";
+}
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
@@ -14,10 +21,10 @@ export interface Scene {
   readonly systemStates: Record<string, BaseSystemState>;
   readonly systemUpdateCountdowns: Record<string, number>;
   readonly systemEvents: Record<string, SystemEvent<Any>[]>;
-  readonly assetPaths?: string[];
+  readonly assets?: AssetInfo[];
   readonly timeouts: Timeout[];
   entitiesByArchetype: Record<string, Entity[]>;
-  assetAtlas: TextureAtlas;
+  imageAtlas: ImageAtlas;
 }
 
 /** @internal Registry to track scene objects. Used during HMR reconciliation */
@@ -30,9 +37,12 @@ export function createScene(args: {
   id: string;
   entities: Record<string, Entity>;
   systems: System<Any>[];
-  assetPaths?: string[];
+  assets?: AssetInfo[];
 }) {
-  const uniqueSystems: Record<string, System<Any>> = {};
+  const uniqueSystems: Record<string, System<Any>> = {
+    [spriteRenderer.__id]: spriteRenderer,
+    [audioSourcePlayer.__id]: audioSourcePlayer,
+  };
 
   for (const system of args.systems) {
     if (uniqueSystems[system.__id]) {
@@ -72,8 +82,8 @@ export function createScene(args: {
     systemStates: systemStates,
     systemUpdateCountdowns: systemUpdateCountdowns,
     systemEvents: {},
-    assetPaths: args.assetPaths,
-    assetAtlas: { info: {}, textures: [] },
+    assets: args.assets,
+    imageAtlas: { info: {}, images: [] },
     entitiesByArchetype: {},
     timeouts: [],
   };
@@ -170,22 +180,25 @@ export function setCurrentScene(scene: Scene) {
 export async function startScene(scene: Scene) {
   debug(`starting "${scene.id}" scene`);
 
-  if (scene.assetPaths) {
-    await Promise.all(scene.assetPaths.map(downloadAsset));
-    debug(`fetched ${scene.assetPaths.length} assets for "${scene.id}" [${scene.assetPaths}]`);
-
+  if (scene.assets) {
     const { maxTextureSize } = getRendererInfo();
-    const assetImages = scene.assetPaths.map((path) => getAsset<HTMLImageElement>(path));
+    const imageAssetsInfo = scene.assets.filter((info) => info.type === "image");
+    const imageAssets = await Promise.all(
+      imageAssetsInfo.map((info) => downloadImageAsset(info.src)),
+    );
 
-    scene.assetAtlas = await createAtlas(assetImages, {
+    scene.imageAtlas = await createAtlas(imageAssets, {
       width: maxTextureSize,
       height: maxTextureSize,
       padding: 2,
     });
 
-    debug(`"${scene.id}" texture atlas`, scene.assetAtlas);
+    debug(`"${scene.id}" texture atlas`, scene.imageAtlas);
 
-    setTextureAtlas(scene.assetAtlas);
+    setTextureAtlas(scene.imageAtlas);
+
+    const audioAssetsInfo = scene.assets.filter((info) => info.type === "audio");
+    await Promise.all(audioAssetsInfo.map((info) => downloadAudioAsset(info.src)));
   }
 
   for (const systemId in scene.systems) {
@@ -218,31 +231,6 @@ export async function updateScene(scene: Scene) {
       await system.update({ state, entities });
     }
   }
-
-  for (const systemId in scene.systems) {
-    const system = scene.systems[systemId];
-
-    if (system.react) {
-      const events = scene.systemEvents;
-      const [state, entities] = getSystemSceneData(scene, system);
-      await system.react({ state, entities, events });
-    }
-  }
-
-  const completedTimeouts: Timeout[] = [];
-
-  for (const timeout of scene.timeouts) {
-    await updateTimeout(timeout);
-
-    if (timeout.completed) {
-      completedTimeouts.push(timeout);
-    }
-  }
-
-  for (const timeout of completedTimeouts) {
-    const index = scene.timeouts.indexOf(timeout);
-    scene.timeouts.splice(index, 1);
-  }
 }
 
 /** @internal Renders a scene's systems */
@@ -261,6 +249,31 @@ export async function renderScene(scene: Scene) {
 
 /** @internal Flushes a scene's systems at the end of a frame */
 export async function flushScene(scene: Scene, hmrAvailable: boolean) {
+  const completedTimeouts: Timeout[] = [];
+
+  for (const timeout of scene.timeouts) {
+    await updateTimeout(timeout);
+
+    if (timeout.completed) {
+      completedTimeouts.push(timeout);
+    }
+  }
+
+  for (const timeout of completedTimeouts) {
+    const index = scene.timeouts.indexOf(timeout);
+    scene.timeouts.splice(index, 1);
+  }
+
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+
+    if (system.react) {
+      const events = scene.systemEvents;
+      const [state, entities] = getSystemSceneData(scene, system);
+      await system.react({ state, entities, events });
+    }
+  }
+
   for (const type in scene.systemEvents) {
     delete scene.systemEvents[type];
   }

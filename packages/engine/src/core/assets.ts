@@ -1,46 +1,61 @@
 import { debug } from "@/utils/helpers";
+import { ensureAudioContext as getAudioContext } from "@/core/audio";
 
-type AssetUrls = Record<string, string>;
-type ImageTypePattern =
-  `${string}.png` | `${string}.jpg` | `${string}.jpeg` | `${string}.bmp` | `${string}.svg`;
-type AssetTypeReturn<T extends string> = T extends ImageTypePattern ? HTMLImageElement : Blob;
-
-const IMAGE_FILE_EXTS = ["png", "jpg", "jpeg", "bmp", "svg"];
-
-const assetUrls: AssetUrls = {};
-const assetCache: Record<string, HTMLImageElement | Blob> = {};
+/** @internal The URL map of the consumer project's `assets` directory */
+const assetUrls: Record<string, string> = {};
+/** @internal Internal image download cache */
+const imageCache: Record<string, HTMLImageElement> = {};
+/** @internal Internal audio download cache */
+const audioCache: Record<string, AudioBuffer> = {};
 
 /** Asset URLs import registrant (Called in _start.ts) */
-export async function __internal__loadAssetUrls(srcMap: AssetUrls) {
-  for (const [key, value] of Object.entries(srcMap)) {
+export async function __internal__registerAssetUrls($assetUrls: Record<string, string>) {
+  for (const [key, value] of Object.entries($assetUrls)) {
     const newKey = key.split("../../src/assets/")[1];
     assetUrls[newKey] = value;
   }
 
-  debug("loaded assets manifest", assetUrls);
+  debug("registered asset urls", assetUrls);
 }
 
-/** Downloads an asset from the provided src, caches it and returns it */
-export async function downloadAsset<T extends string>(src: T): Promise<AssetTypeReturn<T>> {
-  if (assetCache[src]) return assetCache[src] as never;
+/** Asynchronously downloads an image asset, caches it and returns it */
+export async function downloadImageAsset(src: string) {
+  if (imageCache[src]) return imageCache[src];
 
   const url = assetUrls[src];
-  const ext = src.split(".").at(-1)?.trim().toLowerCase() ?? "";
+  const image = new Image();
+  image.src = url;
 
-  if (IMAGE_FILE_EXTS.includes(ext)) {
-    const image = new Image();
-    image.src = url;
+  await image.decode();
+  imageCache[src] = image;
 
-    await image.decode();
-    assetCache[src] = image;
-  } else {
-    assetCache[src] = await fetch(url).then((res) => res.blob());
-  }
-
-  return assetCache[src] as never;
+  return image;
 }
 
-/** Retrieves an asset matching the provided path from the cache, else returns `undefined` */
-export function getAsset<R = AssetTypeReturn<string>>(path: string): R {
-  return assetCache[path] as never;
+/** Asynchronously downloads an audio asset, caches it and returns it */
+export async function downloadAudioAsset(src: string) {
+  if (audioCache[src]) return audioCache[src];
+
+  const audioCtx = getAudioContext();
+
+  const url = assetUrls[src];
+  const resp = await fetch(url);
+  const audioBuffer = await audioCtx.decodeAudioData(await resp.arrayBuffer());
+  audioCache[src] = audioBuffer;
+
+  return audioBuffer;
+}
+
+/** Synchronously returns a cached image asset */
+export function getImageAsset(src: string) {
+  if (imageCache[src]) return imageCache[src];
+
+  throw new Error(`no cached image asset: ${src}`);
+}
+
+/** Synchronously returns a cached audio asset */
+export function getAudioAsset(src: string) {
+  if (audioCache[src]) return audioCache[src];
+
+  throw new Error(`no cached audio asset: ${src}`);
 }

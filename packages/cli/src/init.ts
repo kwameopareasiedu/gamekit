@@ -66,6 +66,7 @@ function generateNewProjectFileTree(args: {
         "private": true,
         "type": "module",
         "scripts": {
+          "compile": "gamekit compile",
           "dev": "gamekit run",
           "build": "gamekit build"
         },
@@ -240,6 +241,12 @@ function generateNewProjectFileTree(args: {
             </div>
           </div>
 
+          <div id="__launcher" class="fixed top-0 left-0 w-screen h-screen z-50 grid place-items-center bg-black">
+            <button id="__launch-btn" class="px-4 py-2 rounded-lg border-2 border-gray-700 bg-white font-bold uppercase tracking-wider">
+              Launch Game
+            </button>
+          </div>
+
           <script type="module" src="_start.ts"></script>
         </body>
       </html>`,
@@ -257,13 +264,13 @@ function generateNewProjectFileTree(args: {
         await init({
           initialScene: createScene({
             id: "first-scene",
-            assetPaths: ["sample.svg"],
-            entities: [],
+            assets: [{ src: "sample.svg", type: "image" }],
+            entities: {},
             systems: [
               createSystem({
                 id: "first-system",
-                update: () => {
-                  // Detects if the spacebar has been pressed, held and released
+                update() {
+                  // Detects if the space bar has been pressed, held and released
                   if (keyDown(KEY_SPACE)) info("Spacebar down");
                   if (keyHeld(KEY_SPACE)) info("Spacebar held");
                   if (keyReleased(KEY_SPACE)) info("Spacebar released");

@@ -2,7 +2,7 @@ import { debug } from "@/utils/helpers";
 import { Bounds, Camera } from "@/types/shared";
 import { webglBackend } from "@/rendering/webgl";
 import { Resolution } from "@/core/settings";
-import { TextureAtlas } from "@/utils/atlas";
+import { ImageAtlas } from "@/utils/atlas";
 
 import { Flip } from "@/types/prefabs";
 import { getCamera } from "@/core/camera";
@@ -78,7 +78,7 @@ export interface Backend {
     clearColor?: string;
     resolution?: Resolution;
     viewport?: Viewport;
-    atlas?: TextureAtlas;
+    atlas?: ImageAtlas;
     camera?: Camera;
   }) => void;
   /** Loads the fragment shader under the provided `id` */
@@ -171,8 +171,10 @@ export function flushRenderer() {
   drawables.length = 0;
 }
 
-/** @internal Dispose the renderer module */
+/** @internal Disposes the renderer module */
 export function disposeRenderer() {
+  debug("disposing renderer module");
+
   backend.dispose();
 
   drawables.length = 0;
@@ -205,7 +207,7 @@ export function setShaderUniform<S extends ShaderUniformType>(
 }
 
 /** @internal Uploads the texture atlas to the backend for further rendering */
-export function setTextureAtlas(atlas: TextureAtlas) {
+export function setTextureAtlas(atlas: ImageAtlas) {
   backend.update({ atlas });
 }
 

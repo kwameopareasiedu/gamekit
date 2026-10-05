@@ -8,8 +8,7 @@ export interface HmrAware {
 }
 
 export interface Camera {
-  x: number;
-  y: number;
+  readonly pos: [number, number]
   rot: number;
   zoom: number;
 }

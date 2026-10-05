@@ -152,7 +152,7 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
-      import { __internal__loadAssetUrls } from "gamekit-engine/core/assets";
+      import { __internal__registerAssetUrls } from "gamekit-engine/core/assets";
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
@@ -168,7 +168,7 @@ async function createRuntime(rootDir: string) {
         );
       }
       
-      await __internal__loadAssetUrls(
+      await __internal__registerAssetUrls(
         import.meta.glob("@/assets/**/*.*", {
           import: "default",
           query: "?url",
@@ -182,7 +182,14 @@ async function createRuntime(rootDir: string) {
         throw "main.ts: no default function export";
       }
       
-      await launch();`,
+      const launchButton = document.querySelector("#__launch-btn")!;
+
+      launchButton.addEventListener("click", async () => {
+        const launchDiv = document.querySelector("#__launcher")!;
+        (launchDiv as HTMLDivElement).hidden = true;
+
+        await launch();
+      });`,
     },
 
     "_start.css": {

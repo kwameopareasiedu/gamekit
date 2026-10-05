@@ -1,0 +1,9 @@
+gamekit
+.idea
+.vscode
+node_modules
+dist
+temp
+.env
+.env*
+!.env.sample

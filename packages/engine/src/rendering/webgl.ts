@@ -1,7 +1,7 @@
 import { mat4 } from "wgpu-matrix";
 import { debug, error, warn } from "@/utils/helpers";
 import { Backend, ShaderUniformArgs, Viewport } from "@/core/renderer";
-import { TextureAtlas } from "@/utils/atlas";
+import { ImageAtlas } from "@/utils/atlas";
 
 type RGBA = [number, number, number, number];
 
@@ -94,7 +94,7 @@ const HEX_DEC_MAP: Record<string, number> = {
   e: 14,
   f: 15,
 };
-const UP = [0, 1, 0];
+const UP = [0, 0, 1];
 
 const objectInstanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
 const projectionMatrix = mat4.identity();
@@ -121,12 +121,12 @@ let baseScreenShaderProgram: WebGLProgram | null = null;
 let resolutionViewport: Viewport = [0, 0, 0, 0];
 let screenViewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
-let atlas: TextureAtlas | null = null;
+let atlas: ImageAtlas | null = null;
 
 /** @internal A backend which renders to a canvas using WebGL */
 export const webglBackend: Backend = {
   describe() {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     const maxTextureSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), MAX_TEXTURE_SIZE);
 
@@ -278,11 +278,11 @@ export const webglBackend: Backend = {
 
       textureBuffers.length = 0;
 
-      if (at.textures.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
+      if (at.images.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
         throw new Error("atlas textures exceed max GPU texture units");
 
-      for (let i = 0; i < at.textures.length; i++) {
-        const texture = at.textures[i];
+      for (let i = 0; i < at.images.length; i++) {
+        const texture = at.images[i];
         const textureBuffer = gl.createTexture();
 
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -303,11 +303,11 @@ export const webglBackend: Backend = {
       mat4.identity(viewMatrix);
       mat4.scale(viewMatrix, [cam.zoom, cam.zoom, 1], viewMatrix);
       mat4.rotate(viewMatrix, UP, -cam.rot, viewMatrix);
-      mat4.translate(viewMatrix, [-cam.x, -cam.y, 1], viewMatrix);
+      mat4.translate(viewMatrix, [-cam.pos[0], -cam.pos[1], 1], viewMatrix);
     }
   },
   loadShader(id, src) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
     const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
 
     if (shaderPrograms[id]) delete shaderPrograms[id];
@@ -315,7 +315,7 @@ export const webglBackend: Backend = {
     debug(`loaded "${id}" shader`);
   },
   activateShader(ssId) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     if (ssId === null) {
       screenShaderProgram = baseScreenShaderProgram;
@@ -332,7 +332,7 @@ export const webglBackend: Backend = {
     }
   },
   setShaderUniform(name, type, ...args) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     const loc = gl.getUniformLocation(screenShaderProgram!, name);
     if (!loc) return warn(`"${name}" (${type}) not found in active shader`);
@@ -400,7 +400,7 @@ export const webglBackend: Backend = {
     }
   },
   draw(drawables) {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, screenBuffer);
     clearViewport(gl, resolutionViewport);
@@ -460,7 +460,7 @@ export const webglBackend: Backend = {
     drawToCanvas(gl);
   },
   dispose() {
-    const gl = ensureContext();
+    const gl = ensureGlContext();
 
     for (let i = 0; i < textureBuffers.length; i++) {
       const textureBuffer = textureBuffers[i];
@@ -481,7 +481,7 @@ export const webglBackend: Backend = {
 };
 
 /** @internal Asserts that the `WebGL2RenderingContext` object is not null */
-function ensureContext() {
+function ensureGlContext() {
   if (!gl) throw new Error("unable to acquire canvas webgl context");
   return gl;
 }
@@ -509,11 +509,11 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
 
 /** @internal Draws the framebuffer pixels to the canvas */
 function drawToCanvas(gl: WebGL2RenderingContext) {
-  gl.activeTexture(gl.TEXTURE0 + atlas!.textures.length);
+  gl.activeTexture(gl.TEXTURE0 + atlas!.images.length);
   gl.bindTexture(gl.TEXTURE_2D, screenTexture);
 
   gl.useProgram(screenShaderProgram);
-  gl.uniform1i(screenTextureUniformLoc, atlas!.textures.length);
+  gl.uniform1i(screenTextureUniformLoc, atlas!.images.length);
 
   gl.bindVertexArray(screenVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);

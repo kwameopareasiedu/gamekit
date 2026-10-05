@@ -8,10 +8,11 @@ import {
   updateScene,
 } from "@/core/scene";
 import { debug, error, setTimeDelta } from "@/utils/helpers";
-import { freezeInputState, initInput, resetInputState } from "@/core/input";
+import { disposeInput, freezeInputState, initInput, resetInputState } from "@/core/input";
 import { disposeRenderer, initRenderer, setResolution, updateView } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
 import { cameraUpdated, resetCameraUpdated } from "@/core/camera";
+import { disposeAudio, initAudio } from "@/core/audio";
 
 let appIsRunning = false;
 let resolution: Resolution = resolutions.hd;
@@ -35,8 +36,9 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
   debug("creating application");
   resolution = args.resolution ?? resolutions.hd;
 
-  initRenderer({ resolution });
   initInput();
+  initAudio();
+  initRenderer({ resolution });
 
   debug("created application");
 
@@ -136,7 +138,9 @@ async function dispose() {
     await disposeScene(currentScene);
   }
 
+  disposeInput();
   disposeRenderer();
+  await disposeAudio();
 
   appIsRunning = false;
 
