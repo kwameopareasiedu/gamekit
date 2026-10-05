@@ -6,7 +6,7 @@ const camera: Camera = { pos: [0, 0], rot: 0, zoom: 1 };
 let updated = true;
 
 /** Moves the camera to position (x, y) */
-export function lookAt(x: number, y: number) {
+export function focus(x: number, y: number) {
   if (camera.pos[0] !== x || camera.pos[1] !== y) {
     camera.pos[0] = x;
     camera.pos[1] = y;
@@ -24,7 +24,15 @@ export function zoom(zoom: number) {
   }
 }
 
-/** @internal Returns the camera parameters */
+/** Sets the camera rotate (radian) */
+export function orient(rot: number) {
+  if (camera.rot !== rot) {
+    camera.rot = rot;
+    updated = true;
+  }
+}
+
+/** Returns the camera parameters */
 export function getCamera() {
   return camera;
 }

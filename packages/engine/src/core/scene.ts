@@ -231,7 +231,24 @@ export async function updateScene(scene: Scene) {
       await system.update({ state, entities });
     }
   }
+}
 
+/** @internal Renders a scene's systems */
+export async function renderScene(scene: Scene) {
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+
+    if (system.render) {
+      const [state, entities] = getSystemSceneData(scene, system);
+      await system.render({ state, entities });
+    }
+  }
+
+  flushRenderer();
+}
+
+/** @internal Flushes a scene's systems at the end of a frame */
+export async function flushScene(scene: Scene, hmrAvailable: boolean) {
   const completedTimeouts: Timeout[] = [];
 
   for (const timeout of scene.timeouts) {
@@ -256,24 +273,7 @@ export async function updateScene(scene: Scene) {
       await system.react({ state, entities, events });
     }
   }
-}
 
-/** @internal Renders a scene's systems */
-export async function renderScene(scene: Scene) {
-  for (const systemId in scene.systems) {
-    const system = scene.systems[systemId];
-
-    if (system.render) {
-      const [state, entities] = getSystemSceneData(scene, system);
-      await system.render({ state, entities });
-    }
-  }
-
-  flushRenderer();
-}
-
-/** @internal Flushes a scene's systems at the end of a frame */
-export async function flushScene(scene: Scene, hmrAvailable: boolean) {
   for (const type in scene.systemEvents) {
     delete scene.systemEvents[type];
   }

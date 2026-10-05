@@ -94,7 +94,7 @@ const HEX_DEC_MAP: Record<string, number> = {
   e: 14,
   f: 15,
 };
-const UP = [0, 1, 0];
+const UP = [0, 0, 1];
 
 const objectInstanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
 const projectionMatrix = mat4.identity();
