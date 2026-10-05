@@ -17,7 +17,6 @@ import { Vector2 } from "@/types/shared";
 
 const MUFFLER_EFFECT_NAME = "gamekit::spatial-muffler-lowpass";
 const OPEN_CUTOFF = 20000;
-const PAN_LIMIT = 0.85;
 
 /** @internal A system responsible for rendering sprite components in entities */
 export const spriteRenderer = createSystem({
@@ -63,7 +62,7 @@ export const audioSourcePlayer = createSystem({
 
       if (playback !== -1 && spatial) {
         // Run spatial audio calculation with the camera position as the listener position
-        const { minDistance, maxDistance, maxMufflerCutoff, falloff } = spatial;
+        const { minDistance, maxDistance, falloff } = spatial;
         const { pos } = getEntityComponent(entity, transform)!;
         const listenerPos = getCamera().pos;
         const listenerForward = getListenerOrientation();
@@ -71,31 +70,35 @@ export const audioSourcePlayer = createSystem({
         const clampedDist = clamp(camDist, minDistance, maxDistance);
         const clampedDistRatio = (clampedDist - minDistance) / (maxDistance - minDistance);
 
-        // prettier-ignore
+        // If source is out of range, set volume to 0 and return early
+        if (clampedDistRatio === 1) {
+          configurePlayback(playback, { volume: 0, pan: 0 });
+          continue;
+        }
+
         const distanceGain = (() => {
           switch (falloff) {
-            case "lin": return 1 - clampedDistRatio;
-            case "log": return 1 / (1 + 5 * clampedDistRatio);
-            case "exp": return 1 - Math.pow(clampedDistRatio, 3);
+            case "lin":
+              return 1 - clampedDistRatio;
+            case "log": {
+              const invClampedDistRatio = 1 - clampedDistRatio;
+              return invClampedDistRatio * invClampedDistRatio * invClampedDistRatio;
+            }
+            case "exp":
+              return 1 - clampedDistRatio * clampedDistRatio * clampedDistRatio;
           }
         })();
-
-        // If source is out of range, set volume to 0 and return early
-        if (distanceGain === 0) return configurePlayback(playback, { volume: 0 });
 
         const localSourcePos = worldPointToLocal(listenerPos, listenerForward, pos);
         const dot = vectorDot(localSourcePos, state.localUp) || 0;
         const directionalGain = 0.5 * (1 + Math.abs(dot));
         const volume = distanceGain * directionalGain;
-        const pan = clamp(
-          Math.sign(localSourcePos[0]) * Math.abs(Math.abs(dot) - 1) || 0,
-          -PAN_LIMIT,
-          PAN_LIMIT,
-        );
-        const vDistRatio = Math.abs(localSourcePos[1] - listenerPos[1]) / maxDistance;
+        const pan = Math.sign(localSourcePos[0]) * Math.abs(Math.abs(dot) - 1) || 0;
+        const invVDistRatio = 1 - Math.abs(localSourcePos[1]) / maxDistance;
         const mufflerCutoff =
           dot < 0
-            ? OPEN_CUTOFF - (OPEN_CUTOFF - maxMufflerCutoff) * (1 - 1 / (1 + 15 * vDistRatio))
+            ? OPEN_CUTOFF *
+              (invVDistRatio * invVDistRatio * invVDistRatio * invVDistRatio * invVDistRatio)
             : OPEN_CUTOFF;
 
         configurePlayback(playback, {

@@ -58,7 +58,6 @@ export const audioSource = createComponentFactory(
     spatial?: {
       minDistance: number;
       maxDistance: number;
-      maxMufflerCutoff: number;
       falloff: "lin" | "log" | "exp";
     };
   }) => {
@@ -67,8 +66,6 @@ export const audioSource = createComponentFactory(
         throw new Error("audioSource spatial minDistance cannot be less than 0");
       } else if (data.spatial.maxDistance < data.spatial.minDistance) {
         throw new Error("audioSource spatial maxDistance cannot be less than maxDistance");
-      } else if (data.spatial.maxMufflerCutoff < 0) {
-        throw new Error("audioSource spatial maxMufflerCutoff cannot be less than 0");
       }
     }
 

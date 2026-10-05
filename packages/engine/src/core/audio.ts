@@ -86,7 +86,7 @@ const playbacks: (Playback | null)[] = [];
 const listenerOrientation: Vector2 = [0, 1];
 
 /** Updates the listener orientation given a rotation (radian) */
-export function setListenerOrientation(rot: number) {
+export function orientListener(rot: number) {
   vectorFromRotation(rot, listenerOrientation);
 }
 
@@ -95,7 +95,7 @@ export function getListenerOrientation() {
   return listenerOrientation;
 }
 
-/** Creates a playback instance from the given path */
+/** @internal Creates a playback instance from the given path */
 export function createPlayback(
   src: string,
   args?: {
@@ -106,16 +106,14 @@ export function createPlayback(
     onend?: () => void;
   },
 ) {
-  if (args?.channelId) {
-    const channel = channels[args.channelId];
-    if (!channel) throw new Error(`audio channel: ${args.channelId} not found`);
-  }
+  const channelId = args?.channelId ?? MASTER_CHANNEL_NAME;
+  const channel = channels[channelId];
+  if (!channel) throw new Error(`audio channel: ${channelId} not found`);
 
   const ctx = ensureAudioContext();
   const sourceNode = ctx.createBufferSource();
   const panNode = ctx.createStereoPanner();
   const outputNode = ctx.createGain();
-  const channelId = args?.channelId ?? MASTER_CHANNEL_NAME;
   const id = args?.id ?? playbacks.length;
   const buffer = getAudioAsset(src);
   let effectNodes: Record<string, AudioEffectNode<Any>> = {};
@@ -126,9 +124,8 @@ export function createPlayback(
     const playback = playbacks[id];
 
     if (playback) {
-      const state: Playback["state"] = playback.state === "playing" ? "ended" : "stopped";
-      playback.state = state;
-      debug(`playback: ${id} ${state}`);
+      playback.state = playback.state === "playing" ? "ended" : "stopped";
+      debug(`playback: ${id} ended`);
     }
 
     args?.onend?.();
@@ -143,13 +140,13 @@ export function createPlayback(
   } else sourceNode.connect(panNode);
 
   panNode.connect(outputNode);
-  outputNode.connect(channels[channelId].in);
+  outputNode.connect(channel.in);
 
   playbacks[id] = {
     id: id,
     src: src,
     duration: buffer.duration,
-    channelId: args?.channelId,
+    channelId: channelId,
     effects: args?.effects,
     effectNodes: effectNodes,
     onend: args?.onend,
@@ -168,7 +165,7 @@ export function createPlayback(
   return id;
 }
 
-/** Starts a **new** playback of the audio at the `src` path and returns its id */
+/** @internal Starts a **new** playback of the audio at the `src` path and returns its id */
 export function startPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -178,7 +175,7 @@ export function startPlayback(id: number) {
   playback.state = "playing";
 }
 
-/** Pauses a playing audio playback instance */
+/** @internal Pauses a playing audio playback instance */
 export function pausePlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -188,7 +185,7 @@ export function pausePlayback(id: number) {
   playback.state = "paused";
 }
 
-/** Resumes a paused playback instance */
+/** @internal Resumes a paused playback instance */
 export function resumePlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -198,7 +195,7 @@ export function resumePlayback(id: number) {
   playback.state = "playing";
 }
 
-/** Stops a playing playback instance */
+/** @internal Stops a playing playback instance */
 export function stopPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -209,7 +206,7 @@ export function stopPlayback(id: number) {
   playback.nodes.out.disconnect();
 }
 
-/** Restarts a playback instance */
+/** @internal Restarts a playback instance */
 export function restartPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -227,7 +224,7 @@ export function restartPlayback(id: number) {
   startPlayback(id);
 }
 
-/** Disposes of a playback instance */
+/** @internal Disposes of a playback instance */
 export function disposePlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -236,7 +233,7 @@ export function disposePlayback(id: number) {
   playbacks[id] = null;
 }
 
-/** Update properties of a playback instance */
+/** @internal Update properties of a playback instance */
 export function configurePlayback(
   id: number,
   args: { volume?: number; pan?: number; mute?: boolean; effect?: AudioEffect },
