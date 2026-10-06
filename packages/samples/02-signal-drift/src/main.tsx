@@ -9,6 +9,40 @@ import { createProbe } from "@/ecs/entities/probe.ts";
 import { randInt } from "gamekit-engine/utils/math";
 import { debug } from "gamekit-engine/utils/helpers";
 
+//console.log(
+//  <div className="stack">
+//    <img src="" alt="" />
+//
+//    <div className="align">
+//      <p>Hello</p>
+//
+//      <button className="" onClick={() => {}}>
+//        Start
+//      </button>
+//
+//      <button className="" onClick={() => {}}>
+//        Options
+//      </button>
+//
+//      <hr />
+//    </div>
+//
+//    <div className="align">
+//      <p>World</p>
+//
+//      <button className="" onClick={() => {}}>
+//        Start
+//      </button>
+//
+//      <button className="" onClick={() => {}}>
+//        Options
+//      </button>
+//
+//      <hr />
+//    </div>
+//  </div>,
+//);
+
 export default async function () {
   await init({
     resolution: resolutions.hd,
@@ -42,6 +76,49 @@ export default async function () {
           ),
       },
       systems: [backgroundManager, playerDriver],
+//      ui: createUI({
+//        createState() {
+//          return {
+//            health: 100,
+//            armor: 100,
+//          };
+//        },
+//        builder: (state) => {
+//          return (
+//            <div className="stack">
+//              <img src="" alt="" />
+//
+//              <div className="align">
+//                <p>{state.health}</p>
+//
+//                <button className="" onClick={() => {}}>
+//                  Start
+//                </button>
+//
+//                <button className="" onClick={() => {}}>
+//                  Options
+//                </button>
+//
+//                <hr />
+//              </div>
+//
+//              <div className="align">
+//                <p>{state.armor}</p>
+//
+//                <button className="" onClick={() => {}}>
+//                  Start
+//                </button>
+//
+//                <button className="" onClick={() => {}}>
+//                  Options
+//                </button>
+//
+//                <hr />
+//              </div>
+//            </div>
+//          );
+//        },
+//      }),
     }),
   });
 }

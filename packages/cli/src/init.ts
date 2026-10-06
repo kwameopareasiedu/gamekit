@@ -117,6 +117,8 @@ function generateNewProjectFileTree(args: {
           "strict": true,
           "noEmit": true,
           "skipLibCheck": true,
+          "jsx": "react-jsx",
+          "jsxImportSource": "gamekit-engine/utils",
           "rootDir": ".",
           "paths": {
             "@/*": ["./src/*"]

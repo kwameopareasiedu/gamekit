@@ -86,6 +86,8 @@ async function createRuntime(rootDir: string) {
           "noUnusedParameters": true,
           "erasableSyntaxOnly": true,
           "noFallthroughCasesInSwitch": true,
+          "jsx": "react-jsx",
+          "jsxImportSource": "gamekit-engine/utils",
           "rootDir": "../../",
           "paths": {
             "@/*": ["../../src/*"]
@@ -128,6 +130,9 @@ async function createRuntime(rootDir: string) {
           fs: {
             allow: [__dirname, srcRoot],
           },
+        },
+        oxc: {
+          jsxInject: 'import { jsx } from "gamekit-engine/utils/jsx-runtime"',
         }
       });`,
     },
@@ -159,7 +164,7 @@ async function createRuntime(rootDir: string) {
 
       if (import.meta.hot) {
         import.meta.hot.accept(
-          "../../src/main.ts",
+          "../../src/main",
           (mod: ModuleNamespace | undefined) => {
             if (mod && "default" in mod) {
               mod.default();
@@ -196,6 +201,8 @@ async function createRuntime(rootDir: string) {
       content: `
       @import "tailwindcss";
       @import "../../src/main.css";
+      
+      @source "../../src";
       
       html {
         background-color: black;
