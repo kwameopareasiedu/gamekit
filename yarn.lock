@@ -1446,6 +1446,11 @@ detect-libc@^2.0.0, detect-libc@^2.0.3:
   resolved "https://registry.yarnpkg.com/detect-libc/-/detect-libc-2.1.2.tgz#689c5dcdc1900ef5583a4cb9f6d7b473742074ad"
   integrity sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==
 
+dom-types@^1.1.5:
+  version "1.1.5"
+  resolved "https://registry.yarnpkg.com/dom-types/-/dom-types-1.1.5.tgz#29ae174590a0ac33c5480c43758bc7b4928900d7"
+  integrity sha512-4AB09NKm6OmW3jsQ1PNROxrWYv7laNg+B83AkdqaVS8a0OM22l4zyjWJXIprY3ELF9T0WQQ4kY/2AuxWJXEcUQ==
+
 emittery@^2.0.0:
   version "2.0.0"
   resolved "https://registry.yarnpkg.com/emittery/-/emittery-2.0.0.tgz#d2a99bfe05cc9104e75f9f3300a1861636fe9cfe"
