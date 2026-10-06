@@ -132,7 +132,7 @@ async function createRuntime(rootDir: string) {
           },
         },
         oxc: {
-          jsxInject: 'import { jsx } from "gamekit-engine/utils/jsx-runtime"',
+          jsx: { development: false },
         }
       });`,
     },
@@ -157,6 +157,7 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
+      import { __internal__hideLauncher } from "gamekit-engine/core/app";
       import { __internal__registerAssetUrls } from "gamekit-engine/core/assets";
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -190,9 +191,7 @@ async function createRuntime(rootDir: string) {
       const launchButton = document.querySelector("#__launch-btn")!;
 
       launchButton.addEventListener("click", async () => {
-        const launchDiv = document.querySelector("#__launcher")!;
-        (launchDiv as HTMLDivElement).hidden = true;
-
+        __internal__hideLauncher();
         await launch();
       });`,
     },

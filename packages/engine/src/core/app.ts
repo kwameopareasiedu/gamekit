@@ -28,6 +28,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
     resolution = args.resolution ?? resolutions.hd;
 
     setResolution(resolution);
+    __internal__hideLauncher();
 
     hmrAvailable = true;
     return;
@@ -73,6 +74,12 @@ export function quit() {
 /** Returns the current resolution */
 export function getResolution() {
   return resolution;
+}
+
+/** Hides the launcher overlay div (Called in _start.ts) */
+export function __internal__hideLauncher() {
+  const launchDiv = document.querySelector("#__launcher")!;
+  (launchDiv as HTMLDivElement).hidden = true;
 }
 
 /** @internal Processes a frame in the game loop */
