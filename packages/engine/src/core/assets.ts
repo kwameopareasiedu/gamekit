@@ -18,6 +18,11 @@ export async function __internal__registerAssetUrls($assetUrls: Record<string, s
   debug("registered asset urls", assetUrls);
 }
 
+/** Returns the full URL of a given source */
+export function getAssetUrl(src: string) {
+  return assetUrls[src];
+}
+
 /** Asynchronously downloads an image asset, caches it and returns it */
 export async function downloadImageAsset(src: string) {
   if (imageCache[src]) return imageCache[src];
