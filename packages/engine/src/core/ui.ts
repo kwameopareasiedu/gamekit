@@ -10,14 +10,17 @@ export interface UserInterface<S extends object> {
     state: S;
     events: Record<string, SystemEvent<Any>[]>;
   }) => void | Promise<void>;
-  mountPointWidget?: Widget;
+  stateSnapshot?: string;
+  mountWidget?: Widget;
   element?: HTMLElement;
   widget?: Widget;
   state?: S;
 }
 
 /** Creates a UI system for a scene */
-export function createUI<S extends object>(args: UserInterface<S>) {
+export function createUI<S extends object>(
+  args: Pick<UserInterface<S>, "createState" | "build" | "react">,
+) {
   const userInterface: UserInterface<S> = {
     createState: args.createState,
     build: args.build,
@@ -160,7 +163,7 @@ export function syncWidgets(
         } else {
           const currentIndexedChild = currentWidget.children[i];
 
-          if (currentIndexedChild){
+          if (currentIndexedChild) {
             if (defined(currentIndexedChild.key)) {
               constructWidgetElement(targetChild);
               currentWidget.children.splice(i, 0, targetChild);

@@ -209,7 +209,7 @@ export async function startScene(scene: Scene) {
     const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
     scene.ui.state = scene.ui.createState?.() ?? {};
     scene.ui.widget = scene.ui.build({ state: scene.ui.state, emit: emitEvent });
-    scene.ui.mountPointWidget = {
+    scene.ui.mountWidget = {
       type: "div",
       elementType: "html",
       children: [scene.ui.widget],
@@ -250,6 +250,16 @@ export async function updateScene(scene: Scene) {
     if (system.update && updateCountdown <= 0) {
       const [state, entities] = getSystemSceneData(scene, system);
       await system.update({ state, entities });
+    }
+  }
+
+  if (scene.ui) {
+    const uiStateSnapshot = JSON.stringify(scene.ui.state);
+
+    if (uiStateSnapshot !== scene.ui.stateSnapshot) {
+      const updatedWidget = scene.ui.build({ state: scene.ui.state!, emit: emitEvent });
+      syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
+      scene.ui.stateSnapshot = uiStateSnapshot;
     }
   }
 }
@@ -293,6 +303,12 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
       const [state, entities] = getSystemSceneData(scene, system);
       await system.react({ state, entities, events });
     }
+  }
+
+  if (scene.ui?.react) {
+    const events = scene.systemEvents;
+    const state = scene.ui.state!;
+    scene.ui.react({ state, events });
   }
 
   for (const type in scene.systemEvents) {
@@ -466,10 +482,12 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        const updatedWidget = newScene.ui.build({ state: scene.ui.state!, emit: emitEvent });
-        debug(JSON.parse(JSON.stringify(updatedWidget)));
+        scene.ui.state = { ...(newScene.ui.createState?.() ?? {}), ...(scene.ui.state ?? {}) };
 
-        syncWidgets(scene.ui.mountPointWidget!, scene.ui.widget!, updatedWidget);
+        const updatedWidget = newScene.ui.build({ state: scene.ui.state!, emit: emitEvent });
+        syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
+
+        (scene.ui as Writable<UserInterface<Any>>).build = newScene.ui.build;
       }
     }
 
