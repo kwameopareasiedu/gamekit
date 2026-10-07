@@ -476,6 +476,9 @@ export const webglBackend: Backend = {
     gl.deleteProgram(baseObjectShaderProgram);
     gl.deleteProgram(baseScreenShaderProgram);
 
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
     debug("disposed webgl backend");
   },
 };

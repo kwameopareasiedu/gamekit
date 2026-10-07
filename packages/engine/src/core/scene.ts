@@ -1,6 +1,6 @@
 import { BaseSystemState, NativeSystemEvent, System, SystemEvent } from "@/core/system";
 import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/core/entity";
-import { debug, getTimeDelta } from "@/utils/helpers";
+import { debug, defined, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
@@ -498,6 +498,11 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 /** @internal Disposes of a scene's systems */
 export async function disposeScene(scene: Scene) {
   debug(`disposing "${scene.id}" scene`);
+
+  if (defined(scene.ui?.mountWidget)) {
+    // Clear all the children from the uiRoot layer
+    (scene.ui.mountWidget.element as HTMLElement).replaceChildren();
+  }
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
