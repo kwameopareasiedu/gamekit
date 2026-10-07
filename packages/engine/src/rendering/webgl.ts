@@ -460,6 +460,7 @@ export const webglBackend: Backend = {
     drawToCanvas(gl);
   },
   dispose() {
+    debug("disposing webgl backend");
     const gl = ensureGlContext();
 
     for (let i = 0; i < textureBuffers.length; i++) {

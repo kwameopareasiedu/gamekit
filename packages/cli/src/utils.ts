@@ -3,20 +3,6 @@ import { extname, resolve } from "node:path";
 import fs from "fs-extra";
 import chalk from "chalk";
 import { FileTree } from "@/types";
-import { PackageManager, PackageManagerName } from "shared/package-manager";
-
-export const packageManagers: Record<PackageManagerName, PackageManager> = {
-  [PackageManagerName.YARN]: {
-    name: PackageManagerName.YARN,
-    commands: { run: "yarn", version: "yarn -v" },
-    postInitSteps: ["yarn install", "yarn dev"],
-  },
-  [PackageManagerName.NPM]: {
-    name: PackageManagerName.NPM,
-    commands: { run: "npm run", version: "npm -v" },
-    postInitSteps: ["npm install", "npm run dev"],
-  },
-};
 
 /** Ensures that the given `dir` is a GameKit project or throws an error */
 export function assertGameKitRootDir(dir: string) {
@@ -33,7 +19,6 @@ export function getProjectPaths(rootDir: string) {
     envFile: resolve(rootDir, ".env"),
     configFile: resolve(rootDir, "gamekit.config.ts"),
     srcDir: resolve(rootDir, "src"),
-    htmlFile: resolve(rootDir, "src/index.html"),
     publicDir: resolve(rootDir, "src/public"),
     workspaceDir: resolve(rootDir, "gamekit"),
     workspaceEnvTypesFile: resolve(rootDir, "gamekit/env.d.ts"),

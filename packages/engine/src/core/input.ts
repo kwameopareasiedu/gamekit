@@ -197,7 +197,7 @@ export function disposeInput() {
   window.removeEventListener("pointerdown", handlePointerEvent, true);
   window.removeEventListener("pointerup", handlePointerEvent, true);
 
-  debug("disposes input module");
+  debug("disposed input module");
 }
 
 /** @internal Window listener to handle keydown/keyup events */

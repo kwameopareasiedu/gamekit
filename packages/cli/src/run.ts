@@ -1,7 +1,8 @@
-import { assertGameKitRootDir, error, getProjectPaths, info, packageManagers } from "@/utils";
+import { packageManagers } from "shared/package-manager";
+import { assertGameKitRootDir, error, getProjectPaths, info } from "@/utils";
+import { spawn } from "node:child_process";
 import { relative } from "node:path";
 import { compile } from "@/compile";
-import { spawn } from "node:child_process";
 import { ProjectUpdate } from "@/types";
 import kill from "tree-kill";
 import chokidar from "chokidar";
@@ -14,7 +15,7 @@ export async function run(rootDir: string) {
 
   let [projectInfo] = await compile(rootDir);
   const { configFile, srcDir, envFile, runtimeDir } = getProjectPaths(rootDir);
-  const packageManager = packageManagers[projectInfo.config.packageManager.name];
+  const packageManager = packageManagers[projectInfo.config.packageManager];
   const cmd = `${packageManager.commands.run} dev`;
   const cmdName = cmd.split(" ")[0];
   const cmdOpts = cmd.split(" ").slice(1);
