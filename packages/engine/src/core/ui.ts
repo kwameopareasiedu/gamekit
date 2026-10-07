@@ -75,11 +75,10 @@ export function syncWidgets(
   targetWidget: Widget,
 ) {
   function replaceCurrentWithTarget() {
-    constructWidgetElement(targetWidget);
-
+    const targetElement = constructWidgetElement(targetWidget);
     const currentWidgetIdx = currentWidgetParent.children.indexOf(currentWidget);
     currentWidgetParent.children.splice(currentWidgetIdx, 1, targetWidget);
-    currentWidgetParent.element!.replaceChild(targetWidget.element!, currentWidget.element!);
+    currentWidgetParent.element!.replaceChild(targetElement, currentWidget.element!);
   }
 
   if (currentWidget.elementType === "text" && targetWidget.elementType === "text") {
@@ -146,18 +145,14 @@ export function syncWidgets(
             syncWidgets(currentWidget, currentKeyedChild, targetChild);
           } else {
             const currentIndexedChild = currentWidget.children[i];
+            const targetElement = constructWidgetElement(targetChild);
 
             if (currentIndexedChild) {
-              constructWidgetElement(targetChild);
               currentWidget.children.splice(i, 0, targetChild);
-              currentWidget.element!.insertBefore(
-                targetChild.element!,
-                currentIndexedChild.element!,
-              );
+              currentWidget.element!.insertBefore(targetElement, currentIndexedChild.element!);
             } else {
-              constructWidgetElement(targetChild);
               currentWidget.children.push(targetChild);
-              currentWidget.element!.append(targetChild.element!);
+              currentWidget.element!.append(targetElement);
             }
           }
         } else {
@@ -165,19 +160,16 @@ export function syncWidgets(
 
           if (currentIndexedChild) {
             if (defined(currentIndexedChild.key)) {
-              constructWidgetElement(targetChild);
+              const targetElement = constructWidgetElement(targetChild);
               currentWidget.children.splice(i, 0, targetChild);
-              currentWidget.element!.insertBefore(
-                targetChild.element!,
-                currentIndexedChild.element!,
-              );
+              currentWidget.element!.insertBefore(targetElement, currentIndexedChild.element!);
             } else {
               syncWidgets(currentWidget, currentIndexedChild, targetChild);
             }
           } else {
-            constructWidgetElement(targetChild);
+            const targetElement = constructWidgetElement(targetChild);
             currentWidget.children.push(targetChild);
-            currentWidget.element!.append(targetChild.element!);
+            currentWidget.element!.append(targetElement);
           }
         }
       }
