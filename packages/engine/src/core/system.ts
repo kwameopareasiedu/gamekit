@@ -26,7 +26,7 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   /** Component ids to filter entities passed to the lifecycle functions */
   readonly componentIds?: string[];
   /** Creates the initial state for this system inside it's registered scene */
-  readonly createState?: () => S | Promise<S>;
+  readonly createState?: () => S;
   /** Called **once** to initialize the system */
   readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called every frame to update the system */
@@ -43,13 +43,17 @@ export interface System<S extends BaseSystemState> extends HmrAware {
   readonly flush?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called **once** to run cleanup when the scene is being disposed */
   readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  /** Countdown to next update tick */
+  updateCountdown: number;
+  /** Current state object */
+  state: S;
 }
 
 /** Creates and returns a system */
 export function createSystem<S extends BaseSystemState>(
-  args: Omit<
+  args: Pick<
     System<S>,
-    keyof HmrAware | "updateInterval" | "componentIds" | "componentArchetype"
+    "createState" | "start" | "update" | "react" | "render" | "flush" | "dispose"
   > & {
     /** Unique system id in scene */
     readonly id: System<S>["__id"];
@@ -59,13 +63,18 @@ export function createSystem<S extends BaseSystemState>(
     readonly updateIntervalMs?: number;
   },
 ) {
+  const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
+  const initialState = args.createState?.() ?? ({} as S);
+
   const system: System<S> = {
     __id: args.id,
     __version: Date.now(),
     updateInterval: 0.001 * Math.max(0, args.updateIntervalMs || 0),
     componentIds: args.componentFactories?.map((factory) => factory.__id),
     componentArchetype: computeComponentArchetype(args.componentFactories),
+    updateCountdown: updateInterval,
     createState: args.createState,
+    state: initialState,
     start: args.start,
     update: args.update,
     react: args.react,
