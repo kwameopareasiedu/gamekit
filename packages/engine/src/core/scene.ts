@@ -140,6 +140,25 @@ export function emitEvent(type: string, data: unknown) {
   currentScene.events[type].push({ type, data });
 }
 
+/** Triggers a UI re-render  */
+export function updateUI() {
+  if (!currentScene) throw new Error("no current scene");
+
+  if (currentScene.ui) {
+    const uiStateSnapshot = JSON.stringify(currentScene.ui.state);
+
+    if (uiStateSnapshot !== currentScene.ui.stateSnapshot) {
+      const updatedWidget = currentScene.ui.build({
+        state: currentScene.ui.state!,
+        emit: emitEvent,
+      });
+
+      syncWidgets(currentScene.ui.mountWidget!, currentScene.ui.widget!, updatedWidget);
+      currentScene.ui.stateSnapshot = uiStateSnapshot;
+    }
+  }
+}
+
 /** Schedules a task to be executed immediately after the end of the current frame */
 export function scheduleTask(task: () => void): void;
 
@@ -231,15 +250,7 @@ export async function updateScene(scene: Scene) {
     }
   }
 
-  if (scene.ui) {
-    const uiStateSnapshot = JSON.stringify(scene.ui.state);
-
-    if (uiStateSnapshot !== scene.ui.stateSnapshot) {
-      const updatedWidget = scene.ui.build({ state: scene.ui.state!, emit: emitEvent });
-      syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
-      scene.ui.stateSnapshot = uiStateSnapshot;
-    }
-  }
+  updateUI();
 }
 
 /** @internal Renders a scene's systems */
