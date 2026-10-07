@@ -1,4 +1,4 @@
-import { init } from "gamekit-engine/core/app";
+import { init, quit } from "gamekit-engine/core/app";
 import { createScene } from "gamekit-engine/core/scene";
 import { resolutions } from "gamekit-engine/core/settings";
 import { backgroundManager } from "@/ecs/systems/background-manager.ts";
@@ -7,41 +7,8 @@ import { playerDriver } from "@/ecs/systems/player-driver.ts";
 import { spaceAmbience } from "@/ecs/entities/space-ambience.ts";
 import { createProbe } from "@/ecs/entities/probe.ts";
 import { randInt } from "gamekit-engine/utils/math";
-import { debug } from "gamekit-engine/utils/helpers";
-
-//console.log(
-//  <div className="stack">
-//    <img src="" alt="" />
-//
-//    <div className="align">
-//      <p>Hello</p>
-//
-//      <button className="" onClick={() => {}}>
-//        Start
-//      </button>
-//
-//      <button className="" onClick={() => {}}>
-//        Options
-//      </button>
-//
-//      <hr />
-//    </div>
-//
-//    <div className="align">
-//      <p>World</p>
-//
-//      <button className="" onClick={() => {}}>
-//        Start
-//      </button>
-//
-//      <button className="" onClick={() => {}}>
-//        Options
-//      </button>
-//
-//      <hr />
-//    </div>
-//  </div>,
-//);
+import { createUI } from "gamekit-engine/core/ui";
+import { getAssetUrl } from "gamekit-engine/core/assets";
 
 export default async function () {
   await init({
@@ -68,7 +35,6 @@ export default async function () {
               const x = randInt(-10 * resX, 10 * resX);
               const y = randInt(-10 * resY, 10 * resY);
               const audio = Math.random() < 0.5 ? "distress" : "info";
-              debug("probe", x, y);
 
               return { ...probes, [id]: createProbe({ pos: [x, y], audio }) };
             },
@@ -76,49 +42,40 @@ export default async function () {
           ),
       },
       systems: [backgroundManager, playerDriver],
-//      ui: createUI({
-//        createState() {
-//          return {
-//            health: 100,
-//            armor: 100,
-//          };
-//        },
-//        builder: (state) => {
-//          return (
-//            <div className="stack">
-//              <img src="" alt="" />
-//
-//              <div className="align">
-//                <p>{state.health}</p>
-//
-//                <button className="" onClick={() => {}}>
-//                  Start
-//                </button>
-//
-//                <button className="" onClick={() => {}}>
-//                  Options
-//                </button>
-//
-//                <hr />
-//              </div>
-//
-//              <div className="align">
-//                <p>{state.armor}</p>
-//
-//                <button className="" onClick={() => {}}>
-//                  Start
-//                </button>
-//
-//                <button className="" onClick={() => {}}>
-//                  Options
-//                </button>
-//
-//                <hr />
-//              </div>
-//            </div>
-//          );
-//        },
-//      }),
+      ui: createUI({
+        createState() {
+          return {
+            health: 100,
+            armor: 100,
+            entities: 0,
+          };
+        },
+        build({ state }) {
+          return (
+            <div class="**:text-pink-500 size-full flex items-center justify-center">
+              <img src={getAssetUrl("frigate.png")} alt="Frigate" />
+
+              <span class="text-green-400! font-bold">Hello World</span>
+
+              <div id="mama1" class="align">
+                <p>Health: {state.health}</p>
+                <p>Armory: {state.armor}</p>
+                <p>Entities: {state.entities}</p>
+
+                <button key="btn-1" type="button" onclick={quit}>
+                {/*<button key="btn-1" type="button" class="btn btn-primary" onclick={() => state.health++}>*/}
+                  Quit
+                </button>
+              </div>
+            </div>
+          );
+        },
+        react({ state, events }) {
+          const newEntityEvents = events["gamekit::add-entity"];
+
+          if (newEntityEvents) state.entities += newEntityEvents.length;
+        },
+      }),
     }),
   });
 }
