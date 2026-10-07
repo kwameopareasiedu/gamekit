@@ -9,7 +9,7 @@ export interface HmrAware {
 
 /** Represents camera view properties */
 export interface Camera {
-  readonly pos: [number, number]
+  readonly pos: [number, number];
   rot: number;
   zoom: number;
 }
@@ -18,15 +18,23 @@ export interface Camera {
 export type Vector2 = [x: number, y: number];
 
 /** Represents a DOM element description */
-export interface Widget {
-  readonly key?: string;
-  readonly type: keyof HTMLElementTagNameMap;
-  readonly props: Record<string, unknown>;
-  readonly children: WidgetChild[];
-  element?: HTMLElement
-}
-
-export type WidgetChild = Widget | string;
+export type Widget =
+  | {
+      readonly key?: string;
+      readonly type: keyof HTMLElementTagNameMap;
+      readonly elementType: "html";
+      readonly props: Record<string, unknown>;
+      readonly children: Widget[];
+      element?: HTMLElement;
+    }
+  | {
+      readonly key?: string;
+      readonly type: "text";
+      readonly elementType: "text";
+      readonly props: { content: string };
+      readonly children: Widget[];
+      element?: Text;
+    };
 
 /** Represents a widget returning function */
-export type FunctionWidget = (props: Record<string, unknown>) => WidgetChild;
+export type FunctionWidget = (props: Record<string, unknown>) => Widget;

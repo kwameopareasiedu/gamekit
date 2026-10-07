@@ -6,6 +6,7 @@ import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioSourcePlayer, spriteRenderer } from "@/prefabs/system";
+import { constructWidgetElement, syncWidgets, UserInterface } from "@/core/ui";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -21,6 +22,7 @@ export interface Scene {
   readonly systemStates: Record<string, BaseSystemState>;
   readonly systemUpdateCountdowns: Record<string, number>;
   readonly systemEvents: Record<string, SystemEvent<Any>[]>;
+  readonly ui?: UserInterface<Record<string, Any>>;
   readonly assets?: AssetInfo[];
   readonly timeouts: Timeout[];
   entitiesByArchetype: Record<string, Entity[]>;
@@ -38,6 +40,7 @@ export function createScene(args: {
   entities: Record<string, Entity>;
   systems: System<Any>[];
   assets?: AssetInfo[];
+  ui?: UserInterface<Any>;
 }) {
   const uniqueSystems: Record<string, System<Any>> = {
     [spriteRenderer.__id]: spriteRenderer,
@@ -86,6 +89,7 @@ export function createScene(args: {
     imageAtlas: { info: {}, images: [] },
     entitiesByArchetype: {},
     timeouts: [],
+    ui: args.ui,
   };
 
   updateSceneEntitiesByArchetype(scene);
@@ -199,6 +203,23 @@ export async function startScene(scene: Scene) {
 
     const audioAssetsInfo = scene.assets.filter((info) => info.type === "audio");
     await Promise.all(audioAssetsInfo.map((info) => downloadAudioAsset(info.src)));
+  }
+
+  if (scene.ui) {
+    const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
+    scene.ui.state = scene.ui.createState?.() ?? {};
+    scene.ui.widget = scene.ui.build({ state: scene.ui.state, emit: emitEvent });
+    scene.ui.mountPointWidget = {
+      type: "div",
+      elementType: "html",
+      children: [scene.ui.widget],
+      element: uiRoot,
+      props: {},
+    };
+    debug(JSON.parse(JSON.stringify(scene.ui.widget)));
+
+    constructWidgetElement(scene.ui.widget);
+    uiRoot.replaceChildren(scene.ui.widget.element ?? "");
   }
 
   for (const systemId in scene.systems) {
@@ -441,6 +462,14 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
             debug(`updated "${updatedSystem.__id}" in "${scene.id}"`);
           }
         }
+      }
+
+      // Reconcile UI
+      if (scene.ui && newScene.ui) {
+        const updatedWidget = newScene.ui.build({ state: scene.ui.state!, emit: emitEvent });
+        debug(JSON.parse(JSON.stringify(updatedWidget)));
+
+        syncWidgets(scene.ui.mountPointWidget!, scene.ui.widget!, updatedWidget);
       }
     }
 
