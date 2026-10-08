@@ -1,5 +1,5 @@
 import { init, quit } from "gamekit-engine/core/app";
-import { createScene } from "gamekit-engine/core/scene";
+import { createScene, getUiState } from "gamekit-engine/core/scene";
 import { resolutions } from "gamekit-engine/core/settings";
 import { backgroundManager } from "@/ecs/systems/background-manager.ts";
 import { player } from "@/ecs/entities/player.ts";
@@ -62,8 +62,12 @@ export default async function () {
                 <p>Armory: {state.armor}</p>
                 <p>Entities: {state.entities}</p>
 
+                <ActionPanel />
+
+                <input key="name-input" type="text" class="form-control" />
+
                 <button key="btn-1" type="button" onclick={quit}>
-                {/*<button key="btn-1" type="button" class="btn btn-primary" onclick={() => state.health++}>*/}
+                  {/*<button key="btn-1" type="button" class="btn btn-primary" onclick={() => state.health++}>*/}
                   Quit
                 </button>
               </div>
@@ -78,4 +82,20 @@ export default async function () {
       }),
     }),
   });
+}
+
+function ActionPanel() {
+  const state = getUiState()!;
+
+  return (
+    <div id="action">
+      <button
+        key="btn-1"
+        type="button"
+        class="btn btn-primary btn-sm"
+        onclick={() => state.health++}>
+        +HP
+      </button>
+    </div>
+  );
 }

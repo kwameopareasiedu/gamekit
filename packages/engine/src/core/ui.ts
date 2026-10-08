@@ -35,7 +35,7 @@ export interface UserInterface<S extends object> {
   mountWidget?: Widget;
   element?: HTMLElement;
   widget?: Widget;
-  state?: S;
+  state: S;
 }
 
 /** Creates a UI system for a scene */
@@ -46,6 +46,7 @@ export function createUI<S extends object>(
     createState: args.createState,
     build: args.build,
     react: args.react,
+    state: args.createState?.() ?? ({} as S),
   };
 
   return userInterface;

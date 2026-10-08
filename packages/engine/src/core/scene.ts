@@ -85,7 +85,7 @@ export function createScene(args: {
   return scene;
 }
 
-/** Adds a new entity to the scene */
+/** Adds a new entity to the current scene */
 export function addEntity(entity: Entity) {
   if (!currentScene) throw new Error("no current scene");
 
@@ -106,7 +106,7 @@ export function addEntity(entity: Entity) {
   });
 }
 
-/** Removes an entity from the scene */
+/** Removes an entity from the current scene */
 export function removeEntity(entity: Entity) {
   if (!currentScene) throw new Error("no current scene");
 
@@ -129,7 +129,7 @@ export function removeEntity(entity: Entity) {
   });
 }
 
-/** Emits an event to the systems of the scene */
+/** Emits an event to the systems of the current scene */
 export function emitEvent(type: string, data: unknown) {
   if (!currentScene) throw new Error("no current scene");
 
@@ -140,23 +140,9 @@ export function emitEvent(type: string, data: unknown) {
   currentScene.events[type].push({ type, data });
 }
 
-/** Triggers a UI re-render  */
-export function updateUI() {
-  if (!currentScene) throw new Error("no current scene");
-
-  if (currentScene.ui) {
-    const uiStateSnapshot = JSON.stringify(currentScene.ui.state);
-
-    if (uiStateSnapshot !== currentScene.ui.stateSnapshot) {
-      const updatedWidget = currentScene.ui.build({
-        state: currentScene.ui.state!,
-        emit: emitEvent,
-      });
-
-      syncWidgets(currentScene.ui.mountWidget!, currentScene.ui.widget!, updatedWidget);
-      currentScene.ui.stateSnapshot = uiStateSnapshot;
-    }
-  }
+/** Returns the UI state object of the current scene */
+export function getUiState() {
+  return currentScene?.ui?.state;
 }
 
 /** Schedules a task to be executed immediately after the end of the current frame */
@@ -250,7 +236,19 @@ export async function updateScene(scene: Scene) {
     }
   }
 
-  updateUI();
+  if (scene.ui) {
+    const uiStateSnapshot = JSON.stringify(scene.ui.state);
+
+    if (uiStateSnapshot !== scene.ui.stateSnapshot) {
+      const updatedWidget = scene.ui.build({
+        state: scene.ui.state!,
+        emit: emitEvent,
+      });
+
+      syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
+      scene.ui.stateSnapshot = uiStateSnapshot;
+    }
+  }
 }
 
 /** @internal Renders a scene's systems */
