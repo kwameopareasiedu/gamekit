@@ -11,7 +11,7 @@ import { debug, error, setTimeDelta } from "@/utils/helpers";
 import { disposeInput, freezeInputState, initInput, resetInputState } from "@/core/input";
 import { disposeRenderer, initRenderer, setResolution, updateView } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
-import { cameraUpdated, resetCameraUpdated } from "@/core/camera";
+import { getCamera } from "@/core/camera";
 import { disposeAudio, initAudio } from "@/core/audio";
 
 let appIsRunning = false;
@@ -20,6 +20,7 @@ let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
 let lastFrameTime = 0;
+let cameraState = JSON.stringify(getCamera());
 
 /** Initializes GameKit and starts the fixed-step game loop */
 export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
@@ -101,9 +102,12 @@ async function processFrame() {
       resetInputState();
 
       if (currentScene) {
-        if (cameraUpdated()) {
-          updateView();
-          resetCameraUpdated();
+        const cam = getCamera();
+        const newCameraState = JSON.stringify(cam);
+
+        if (cameraState !== newCameraState) {
+          updateView(cam);
+          cameraState = newCameraState;
         }
 
         await renderScene(currentScene);

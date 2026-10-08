@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 
 import type { HTMLAttributesBy_native } from "dom-types";
-import { FunctionWidget, Widget } from "@/types/shared";
 import { defined } from "@/utils/helpers";
+import { FunctionWidget, Widget } from "@/core/ui";
 
 export namespace JSX {
   export type IntrinsicElements = {

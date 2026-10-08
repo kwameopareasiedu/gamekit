@@ -1,7 +1,6 @@
 import { debug, defined, warn } from "@/utils/helpers";
 import { getAudioAsset } from "@/core/assets";
-import { clamp, vectorFromRotation } from "@/utils/math";
-import { Vector2 } from "@/types/shared";
+import { clamp, Vector2, vectorFromRotation } from "@/utils/math";
 
 /** Represents parameters for supported audio effects */
 export type AudioEffect =

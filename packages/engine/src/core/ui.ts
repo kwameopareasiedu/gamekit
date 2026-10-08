@@ -1,6 +1,27 @@
 import { SystemEvent } from "@/core/system";
-import { Widget } from "@/types/shared";
 import { defined } from "@/utils/helpers";
+
+/** Represents a DOM element description */
+export type Widget =
+  | {
+      readonly key?: string;
+      readonly type: keyof HTMLElementTagNameMap;
+      readonly elementType: "html";
+      readonly props: Record<string, unknown>;
+      readonly children: Widget[];
+      element?: HTMLElement;
+    }
+  | {
+      readonly key?: string;
+      readonly type: "text";
+      readonly elementType: "text";
+      readonly props: { content: string };
+      readonly children: Widget[];
+      element?: Text;
+    };
+
+/** Represents a widget returning function */
+export type FunctionWidget = (props: Record<string, unknown>) => Widget;
 
 /** A specialized scene system which manages the scene's UI */
 export interface UserInterface<S extends object> {

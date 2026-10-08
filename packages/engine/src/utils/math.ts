@@ -1,5 +1,10 @@
-import { Bounds, Vector2 } from "@/types/shared";
+/** Represents a bounded area defined as `[x, y, width, height]` */
+export type Bounds = [x: number, y: number, w: number, h: number];
 
+/** Represents a strict 2-element array */
+export type Vector2 = [x: number, y: number];
+
+/** Represents the engine's smallest number, below which is practically 0 */
 export const EPSILON = 1e-9;
 
 /** Returns `true` if the given value is less than the engine's epsilon, else `false` */

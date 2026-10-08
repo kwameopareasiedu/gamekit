@@ -1,7 +1,7 @@
 import { createComponentFactory } from "@/core/component";
-import { Bounds } from "@/types/shared";
 import { Sprite, Transform } from "@/types/prefabs";
 import { AudioEffect } from "@/core/audio";
+import { Bounds } from "@/utils/math";
 
 /**
  * Creates a metadata component consisting of a required `id` string and optional `description`,

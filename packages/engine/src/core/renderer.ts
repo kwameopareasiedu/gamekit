@@ -1,11 +1,11 @@
 import { debug } from "@/utils/helpers";
-import { Bounds, Camera } from "@/types/shared";
 import { webglBackend } from "@/rendering/webgl";
 import { Resolution } from "@/core/settings";
 import { ImageAtlas } from "@/utils/atlas";
 
 import { Flip } from "@/types/prefabs";
-import { getCamera } from "@/core/camera";
+import { Camera } from "@/core/camera";
+import { Bounds } from "@/utils/math";
 
 /** Represents the drawable bounds of the canvas */
 export type Viewport = Bounds;
@@ -217,8 +217,8 @@ export function setResolution(resolution: Resolution) {
 }
 
 /** @internal Updates the view matrix of the backend with the camera */
-export function updateView() {
-  backend.update({ camera: getCamera() });
+export function updateView(camera: Camera) {
+  backend.update({ camera });
 }
 
 /** @internal Retrieves information about the current backend */

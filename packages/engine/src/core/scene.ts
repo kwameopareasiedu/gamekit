@@ -5,7 +5,7 @@ import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
-import { audioSourcePlayer, spriteRenderer } from "@/prefabs/system";
+import { audioPlayer, spriteRenderer } from "@/prefabs/system";
 import { constructWidgetElement, syncWidgets, UserInterface } from "@/core/ui";
 
 /** Represents metadata about a scene asset */
@@ -42,7 +42,7 @@ export function createScene(args: {
 }) {
   const uniqueSystems: Record<string, System<Any>> = {
     [spriteRenderer.__id]: spriteRenderer,
-    [audioSourcePlayer.__id]: audioSourcePlayer,
+    [audioPlayer.__id]: audioPlayer,
   };
 
   for (const system of args.systems) {

@@ -1,6 +1,4 @@
-import { boundsContains, boundsIntersect } from "@/utils/math";
-
-import { Bounds } from "@/types/shared";
+import { Bounds, boundsContains, boundsIntersect } from "@/utils/math";
 
 /** Represents an item area to be placed in the atlas */
 type Item = { id: string; w: number; h: number };

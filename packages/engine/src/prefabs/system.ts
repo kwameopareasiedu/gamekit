@@ -12,8 +12,7 @@ import {
   startPlayback,
 } from "@/core/audio";
 import { getCamera } from "@/core/camera";
-import { clamp, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
-import { Vector2 } from "@/types/shared";
+import { clamp, Vector2, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
 
 const MUFFLER_EFFECT_NAME = "gamekit::spatial-muffler-lowpass";
 const OPEN_CUTOFF = 20000;
@@ -34,7 +33,7 @@ export const spriteRenderer = createSystem({
 });
 
 /** @internal A system responsible for processing audio source components in entities */
-export const audioSourcePlayer = createSystem({
+export const audioPlayer = createSystem({
   id: "gamekit::audio-source-player",
   componentFactories: [audioSource],
   createState() {
