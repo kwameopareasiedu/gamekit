@@ -195,7 +195,36 @@ async function createRuntime(rootDir: string) {
 }
 
 async function updateConfig(rootDir: string, config: GameKitConfig) {
+  let viteDevOptions = "";
+
+  if (config.development?.host) viteDevOptions += ` --host ${config.development?.host}`;
+  if (config.development?.port) viteDevOptions += ` --port ${config.development?.port}`;
+  if (config.development?.base) viteDevOptions += ` --base ${config.development?.base}`;
+
+  let viteBuildOptions = "";
+
+  if (config.build?.base) viteBuildOptions += ` --base ${config.build?.base}`;
+
   const fileTree: FileTree = {
+    "package.json": {
+      content: `
+      {
+        "name": "runtime",
+        "private": true,
+        "version": "0.0.0",
+        "type": "module",
+        "scripts": {
+          "dev": "../../node_modules/.bin/vite ${viteDevOptions}",
+          "build": "../../node_modules/.bin/tsc && ../../node_modules/.bin/vite build ${viteBuildOptions}",
+          "preview": "../../node_modules/.bin/vite preview"
+        },
+        "devDependencies": {
+          "typescript": "~6.0.2",
+          "vite": "^8.2.0"
+        }
+      }`,
+    },
+
     "index.html": {
       content: `
       <!doctype html>
