@@ -112,38 +112,30 @@ export const audioPlayer = createSystem({
       }
     }
   },
-  react({ events }) {
-    const addEntityEvents = events[NativeSystemEvent.ADD_ENTITY];
-    const removeEntityEvents = events[NativeSystemEvent.REMOVE_ENTITY];
+  react: {
+    [NativeSystemEvent.ADD_ENTITY]: ({ data }) => {
+      const entity = data as Entity;
+      const comp = getEntityComponent(entity, audioSource);
 
-    if (addEntityEvents) {
-      for (const evt of addEntityEvents) {
-        const entity = evt.data as Entity;
-        const comp = getEntityComponent(entity, audioSource);
+      if (comp) {
+        const { src, loop, channelId, effects, autoPlay, spatial } = comp;
+        // If spatialization is enabled, add a low-pass muffler for sounds behind listener
+        const resolvedEffects: AudioEffect[] | undefined = spatial
+          ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: 20000 }]
+          : effects;
 
-        if (comp) {
-          const { src, loop, channelId, effects, autoPlay, spatial } = comp;
-          // If spatialization is enabled, add a low-pass muffler for sounds behind listener
-          const resolvedEffects: AudioEffect[] | undefined = spatial
-            ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: 20000 }]
-            : effects;
-
-          comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects });
-          if (autoPlay) startPlayback(comp.playback);
-        }
+        comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects });
+        if (autoPlay) startPlayback(comp.playback);
       }
-    }
+    },
+    [NativeSystemEvent.REMOVE_ENTITY]: ({ data }) => {
+      const entity = data as Entity;
+      const comp = getEntityComponent(entity, audioSource);
 
-    if (removeEntityEvents) {
-      for (const evt of removeEntityEvents) {
-        const entity = evt.data as Entity;
-        const comp = getEntityComponent(entity, audioSource);
-
-        if (comp && comp.playback !== -1) {
-          disposePlayback(comp.playback);
-        }
+      if (comp && comp.playback !== -1) {
+        disposePlayback(comp.playback);
       }
-    }
+    },
   },
   dispose({ entities }) {
     for (const entity of entities) {

@@ -1,9 +1,8 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { enemyMarker } from "@/ecs/components/enemy-marker.ts";
-import { Bounds } from "gamekit-engine/types/shared";
 import { getEntityComponent } from "gamekit-engine/core/entity";
 import { transform } from "gamekit-engine/prefabs/component";
-import { boundsIntersect } from "gamekit-engine/utils/math";
+import { Bounds, boundsIntersect } from "gamekit-engine/utils/math";
 import { emitEvent } from "gamekit-engine/core/scene";
 
 export const collisionDetector = createSystem({
@@ -39,8 +38,9 @@ export const collisionDetector = createSystem({
       }
     }
   },
-  react({ state, events }) {
-    const playerPosEvt = events["player-pos"]?.[0];
-    if (playerPosEvt) state.playerPos = playerPosEvt?.data ?? null;
+  react: {
+    "player-pos": ({ data, state }) => {
+      state.playerPos = data ?? null;
+    },
   },
 });

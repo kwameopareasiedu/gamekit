@@ -49,18 +49,33 @@ export interface System<S extends object> extends HmrAware {
 
 /** Creates and returns a system */
 export function createSystem<S extends object>(
-  args: Pick<
-    System<S>,
-    "createState" | "start" | "update" | "react" | "render" | "flush" | "dispose"
-  > & {
+  args: Pick<System<S>, "createState" | "start" | "update" | "render" | "flush" | "dispose"> & {
     /** Unique system id in scene */
     readonly id: System<S>["__id"];
     /** A unique key of the sorted system's component ids */
     readonly componentFactories?: ComponentFactory<never, object>[];
     /** Wait time between update calls in milliseconds (E.g. A value of 50 means update every 50ms) */
     readonly updateIntervalMs?: number;
+    /** An object of events to listen out for, paired with a callback function */
+    readonly react?: Record<string, (args: { data: Any; entities: Entity[]; state: S }) => void>;
   },
 ) {
+  const systemReactFn = args.react
+    ? ({ events, entities, state }: Parameters<NonNullable<System<S>["react"]>>[0]) => {
+        for (const evtName in args.react) {
+          const matchingEvents = evtName in events ? events[evtName] : null;
+
+          if (matchingEvents) {
+            const evtReactFn = args.react[evtName];
+
+            for (const ev of matchingEvents) {
+              evtReactFn({ data: ev.data, state, entities });
+            }
+          }
+        }
+      }
+    : undefined;
+
   const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
   const initialState = args.createState?.() ?? ({} as S);
   const system: System<S> = {
@@ -74,7 +89,7 @@ export function createSystem<S extends object>(
     state: initialState,
     start: args.start,
     update: args.update,
-    react: args.react,
+    react: systemReactFn,
     render: args.render,
     flush: args.flush,
     dispose: args.dispose,

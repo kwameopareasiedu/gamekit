@@ -3,9 +3,8 @@ import { safeZoneMarker } from "@/ecs/components/safe-zone-marker.ts";
 import { getEntityComponent } from "gamekit-engine/core/entity";
 import { transform } from "gamekit-engine/prefabs/component";
 import { emitEvent } from "gamekit-engine/core/scene";
-import { randFloat, vectorDistance } from "gamekit-engine/utils/math";
+import { Vector2, randFloat, vectorDistance } from "gamekit-engine/utils/math";
 import { getResolution } from "gamekit-engine/core/app";
-import { Vector2 } from "gamekit-engine/types/shared";
 
 export const safeZoneTeleporter = createSystem({
   id: "safe-zone-teleporter",
@@ -29,8 +28,9 @@ export const safeZoneTeleporter = createSystem({
       pos[1] = randFloat(-res[1] / 2, res[1] / 2);
     }
   },
-  react({ state, events }) {
-    const playerPosEvt = events["player-pos"]?.[0];
-    if (playerPosEvt) state.playerPos = playerPosEvt?.data ?? null;
+  react: {
+    "player-pos": ({ data, state }) => {
+      state.playerPos = data ?? null;
+    },
   },
 });

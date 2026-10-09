@@ -8,20 +8,18 @@ import { enemyMarker } from "@/ecs/components/enemy-marker.ts";
 export const enemyDestroyer = createSystem({
   id: "enemy-destroyer",
   componentFactories: [enemyMarker],
-  react({ events, entities }) {
-    if (events["destroy-enemies"]) {
-      for (const ev of events["destroy-enemies"]) {
-        const { origin, radius } = ev.data;
+  react: {
+    "destroy-enemies": ({ data, entities }) => {
+      const { origin, radius } = data;
 
-        for (const enemy of entities) {
-          const { pos } = getEntityComponent(enemy, transform)!;
-          const dist = vectorDistance(origin, pos);
+      for (const enemy of entities) {
+        const { pos } = getEntityComponent(enemy, transform)!;
+        const dist = vectorDistance(origin, pos);
 
-          if (dist < radius) {
-            removeEntity(enemy);
-          }
+        if (dist < radius) {
+          removeEntity(enemy);
         }
       }
-    }
+    },
   },
 });

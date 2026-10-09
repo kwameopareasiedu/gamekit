@@ -33,8 +33,9 @@ export const cameraPlayerTracking = createSystem({
       focus(state.cameraPos[0], state.cameraPos[1]);
     }
   },
-  react({ state, events }) {
-    const playerPosEvt = events["player-pos"]?.[0];
-    if (playerPosEvt) state.playerPos = playerPosEvt?.data ?? null;
+  react: {
+    "player-pos": ({ data, state }) => {
+      state.playerPos = data ?? null;
+    },
   },
 });
