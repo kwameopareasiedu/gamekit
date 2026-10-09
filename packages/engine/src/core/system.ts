@@ -23,7 +23,7 @@ export interface System<S extends object> extends HmrAware {
   readonly componentArchetype: string;
   /** Component ids to filter entities passed to the lifecycle functions */
   readonly componentIds?: string[];
-  /** Creates the initial state for this system inside it's registered scene */
+  /** Called to create the initial state for this system */
   readonly createState?: () => S;
   /** Called **once** to initialize the system */
   readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;

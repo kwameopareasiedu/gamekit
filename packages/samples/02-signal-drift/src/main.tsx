@@ -74,10 +74,8 @@ export default async function () {
             </div>
           );
         },
-        react({ state, events }) {
-          const newEntityEvents = events["gamekit::add-entity"];
-
-          if (newEntityEvents) state.entities += newEntityEvents.length;
+        react: {
+          "gamekit::add-entity": ({ state }) => state.entities++,
         },
       }),
     }),
