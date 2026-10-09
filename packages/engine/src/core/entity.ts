@@ -1,5 +1,5 @@
 import { Component, ComponentFactory, computeComponentArchetype } from "@/core/component";
-import { BaseSystemState, System } from "@/core/system";
+import { System } from "@/core/system";
 import { HmrAware } from "@/types/shared";
 
 /** Entities are simply a group of components with an id that represent a game world object */
@@ -65,7 +65,7 @@ export function entityHasComponent(
 }
 
 /** @internal Determines if an entity is compatible with a given system */
-export function entityMatchesSystem(entity: Entity, system: System<BaseSystemState>) {
+export function entityMatchesSystem(entity: Entity, system: System<object>) {
   return system.componentArchetype && entity.componentArchetype.includes(system.componentArchetype);
 }
 

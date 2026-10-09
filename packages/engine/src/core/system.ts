@@ -3,8 +3,6 @@ import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 
 import { HmrAware } from "@/types/shared";
 
-export type BaseSystemState = Record<string, Any>;
-
 /** Represents a system event instance */
 export interface SystemEvent<D> {
   readonly type: string;
@@ -18,7 +16,7 @@ export enum NativeSystemEvent {
 }
 
 /** Systems are processors for component data. Systems are essentially behavior functions */
-export interface System<S extends BaseSystemState> extends HmrAware {
+export interface System<S extends object> extends HmrAware {
   /** Wait time between update calls in seconds */
   readonly updateInterval: number;
   /** A unique key of the sorted system's component ids */
@@ -50,7 +48,7 @@ export interface System<S extends BaseSystemState> extends HmrAware {
 }
 
 /** Creates and returns a system */
-export function createSystem<S extends BaseSystemState>(
+export function createSystem<S extends object>(
   args: Pick<
     System<S>,
     "createState" | "start" | "update" | "react" | "render" | "flush" | "dispose"
@@ -65,11 +63,10 @@ export function createSystem<S extends BaseSystemState>(
 ) {
   const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
   const initialState = args.createState?.() ?? ({} as S);
-
   const system: System<S> = {
     __id: args.id,
     __version: Date.now(),
-    updateInterval: 0.001 * Math.max(0, args.updateIntervalMs || 0),
+    updateInterval: updateInterval,
     componentIds: args.componentFactories?.map((factory) => factory.__id),
     componentArchetype: computeComponentArchetype(args.componentFactories),
     updateCountdown: updateInterval,

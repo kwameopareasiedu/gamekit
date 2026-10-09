@@ -30,7 +30,6 @@ export function jsx(
         const content = child?.toString() ?? "";
 
         return {
-          type: "text",
           elementType: "text",
           key: undefined,
           props: { content },
@@ -38,9 +37,9 @@ export function jsx(
         };
       } else {
         return {
-          key: child.key,
-          type: child.type,
           elementType: "html",
+          type: child.type,
+          key: child.key,
           props: child.props,
           children: child.children,
         };

@@ -5,15 +5,14 @@ import { defined } from "@/utils/helpers";
 export type Widget =
   | {
       readonly key?: string;
-      readonly type: keyof HTMLElementTagNameMap;
       readonly elementType: "html";
+      readonly type: keyof HTMLElementTagNameMap;
       readonly props: Record<string, unknown>;
       readonly children: Widget[];
       element?: HTMLElement;
     }
   | {
       readonly key?: string;
-      readonly type: "text";
       readonly elementType: "text";
       readonly props: { content: string };
       readonly children: Widget[];

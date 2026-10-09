@@ -1,4 +1,4 @@
-import { BaseSystemState, NativeSystemEvent, System, SystemEvent } from "@/core/system";
+import { NativeSystemEvent, System, SystemEvent } from "@/core/system";
 import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/core/entity";
 import { debug, defined, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
@@ -18,7 +18,7 @@ export interface AssetInfo {
 export interface Scene {
   readonly id: string;
   readonly entities: Entity[];
-  readonly systems: Record<string, System<BaseSystemState>>;
+  readonly systems: Record<string, System<object>>;
   readonly events: Record<string, SystemEvent<Any>[]>;
   readonly ui?: UserInterface<Record<string, Any>>;
   readonly assets?: AssetInfo[];
@@ -511,6 +511,6 @@ function updateSceneEntitiesByArchetype(scene: Scene) {
 }
 
 /** @internal Returns the system's state and entities from the given scene */
-function getSystemSceneEntities(scene: Scene, system: System<BaseSystemState>) {
+function getSystemSceneEntities(scene: Scene, system: System<object>) {
   return scene.entitiesByArchetype[system.componentArchetype];
 }
