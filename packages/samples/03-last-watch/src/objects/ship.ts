@@ -6,7 +6,12 @@ import { transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp } from "gamekit-engine/utils/math";
 
-export const SHIP_SYSTEMS_UPDATE_EV_NAME = "ship-systems-updated";
+export enum ShipEvent {
+  SYSTEMS_UPDATED = "systems-updated",
+  UPDATE_REACTOR_OPERATING_POWER = "reactor::update-operating-power",
+  TOGGLE_RADIATOR = "radiator::toggle",
+  UPDATE_RADIATOR_OPERATING_POWER = "radiator::update-operating-power",
+}
 
 export enum ShipSystem {
   RADIATOR = "radiator",
@@ -26,8 +31,10 @@ const shipSystems = createComponentFactory(
       integrity: 1,
       /* Max rated power output */
       maxPower: 10000,
+      /* Minimum operating power */
+      minOperatingPower: 500,
       /* Current operating power set by player */
-      operatingPower: 1500,
+      operatingPower: 500,
       /* Output power of reactor (efficiency * operatingPower) */
       outputPower: 0,
       /* Max rate of heat generation when operating power is at max */
@@ -42,8 +49,6 @@ const shipSystems = createComponentFactory(
       heat: 0,
       /* Efficiency of reactor (max(minEfficiency, (1 - max(0, heat - heatTolerance) / maxHeat))) */
       efficiency: 1,
-      /* Lowest operating efficiency */
-      minEfficiency: 0.08,
     },
     radiator: {
       /* Indicates whether radiator is enabled */
@@ -55,7 +60,7 @@ const shipSystems = createComponentFactory(
       /* Current power supplied by reactor */
       currentPower: 0,
       /* Max rate of cooling */
-      maxCoolingRate: 550,
+      maxCoolingRate: 350,
       /* Rate of reactor heat dissipation ((fault ? 0.5 : 1) * (currentPower / maxPower) * maxCoolingRate) */
       coolingRate: 0,
       /* Efficiency of radiator (coolingRate / maxCoolingRate) */
@@ -120,45 +125,50 @@ export const shipUpdater = createSystem({
   start({ entities }) {
     for (const ship of entities) {
       const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      emitEvent(SHIP_SYSTEMS_UPDATE_EV_NAME, shipSystemsComp);
+      emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
     }
   },
   update({ entities }) {
     const dt = getTimeDelta();
 
     for (const ship of entities) {
-      const { reactor, radiator, shield, hull, lifeSupport, powerOrder } = getEntityComponent(ship, shipSystems)!;
+      const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
+      const { reactor, radiator, shield, hull, lifeSupport, powerOrder } = shipSystemsComp;
 
       const effectiveReactorMaxPower = reactor.integrity * reactor.maxPower;
-      reactor.operatingPower = clamp(reactor.operatingPower, 0, effectiveReactorMaxPower);
+      reactor.operatingPower = clamp(reactor.operatingPower, reactor.minOperatingPower, effectiveReactorMaxPower);
       reactor.outputPower = reactor.operatingPower * reactor.efficiency;
-      reactor.heatingRate = (reactor.operatingPower / effectiveReactorMaxPower) * reactor.maxHeatingRate * dt;
+      reactor.heatingRate = (reactor.operatingPower / reactor.maxPower) * reactor.maxHeatingRate * dt;
 
       const effectiveHeatingRate = reactor.heatingRate - (radiator.enabled ? radiator.coolingRate : 0);
-      reactor.heat = Math.max(0, reactor.heat + effectiveHeatingRate * dt);
+      reactor.heat = Math.max(0, reactor.heat + effectiveHeatingRate);
 
       const excessHeat = Math.max(0, reactor.heat - reactor.heatTolerance);
-      reactor.efficiency = Math.max(reactor.minEfficiency, 1 - excessHeat / reactor.maxHeat);
+      reactor.efficiency = Math.max(0, 1 - excessHeat / reactor.maxHeat);
 
       if (excessHeat > reactor.maxHeat && reactor.integrity > 0) {
-        const heatDiff = excessHeat - reactor.maxHeat;
-        reactor.integrity -= heatDiff * dt;
+        const integrityLossRate = ((excessHeat - reactor.maxHeat) / reactor.maxHeat) * dt;
+        reactor.integrity = Math.max(0, reactor.integrity - integrityLossRate);
       }
 
       // Power distribution
-      let availablePower = reactor.operatingPower;
+      let availablePower = reactor.outputPower;
 
       for (const sys of powerOrder) {
         let systemOperatingPower = 0;
 
-        if (sys === ShipSystem.RADIATOR && radiator.enabled) {
-          radiator.requestedPower = Math.min(radiator.requestedPower, radiator.maxPower);
-          radiator.currentPower = Math.min(radiator.requestedPower, availablePower);
+        if (sys === ShipSystem.RADIATOR) {
+          if (radiator.enabled) {
+            radiator.requestedPower = Math.min(radiator.requestedPower, radiator.maxPower);
+            radiator.currentPower = Math.min(radiator.requestedPower, availablePower);
 
-          const faultMultiplier = radiator.fault ? 0.5 : 1;
-          reactor.efficiency = faultMultiplier * (radiator.currentPower / radiator.maxPower);
-          radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
-          systemOperatingPower = radiator.currentPower;
+            const faultMultiplier = radiator.fault ? 0.5 : 1;
+            radiator.efficiency = faultMultiplier * (radiator.currentPower / radiator.maxPower);
+            radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate * dt;
+            systemOperatingPower = radiator.currentPower;
+          } else if (radiator.requestedPower > 0) {
+            radiator.requestedPower = 0;
+          }
         } else if (sys === ShipSystem.SHIELD) {
           if (shield.enabled) {
             shield.requestedPower = Math.min(shield.requestedPower, shield.maxPower);
@@ -185,7 +195,27 @@ export const shipUpdater = createSystem({
         availablePower -= systemOperatingPower;
       }
 
-      emitEvent(SHIP_SYSTEMS_UPDATE_EV_NAME, reactor.heat);
+      emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
     }
+  },
+  react: {
+    [ShipEvent.UPDATE_REACTOR_OPERATING_POWER]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const { reactor } = getEntityComponent(ship, shipSystems)!;
+        reactor.operatingPower += data as number;
+      }
+    },
+    [ShipEvent.TOGGLE_RADIATOR]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const { radiator } = getEntityComponent(ship, shipSystems)!;
+        radiator.enabled = data as boolean;
+      }
+    },
+    [ShipEvent.UPDATE_RADIATOR_OPERATING_POWER]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const { radiator } = getEntityComponent(ship, shipSystems)!;
+        radiator.requestedPower += data as number;
+      }
+    },
   },
 });

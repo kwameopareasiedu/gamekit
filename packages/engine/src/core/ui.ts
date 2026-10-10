@@ -77,6 +77,11 @@ export function createUI<S extends object>(
   return userInterface;
 }
 
+/** Combines multiple CSS class names */
+export function cn(...classNames: unknown[]) {
+  return classNames.filter((name) => !!name).join(" ");
+}
+
 /** @internal Construct an HTML element tree from a widget description */
 export function constructWidgetElement(widget: Widget) {
   switch (widget.elementType) {
