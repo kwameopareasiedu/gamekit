@@ -1,9 +1,12 @@
 import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
+import { emitEvent } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp } from "gamekit-engine/utils/math";
+
+export const SHIP_SYSTEMS_UPDATE_EV_NAME = "ship-systems-updated";
 
 export enum ShipSystem {
   RADIATOR = "radiator",
@@ -24,17 +27,17 @@ const shipSystems = createComponentFactory(
       /* Max rated power output */
       maxPower: 10000,
       /* Current operating power set by player */
-      operatingPower: 0,
+      operatingPower: 1500,
       /* Output power of reactor (efficiency * operatingPower) */
       outputPower: 0,
       /* Max rate of heat generation when operating power is at max */
       maxHeatingRate: 500,
       /* Current heat generation rate (maxHeatingRate * operatingPower / maxPower) */
       heatingRate: 0,
-      /* Max heat build up before efficiency starts to drop */
-      heatTolerance: 0,
+      /* Heat build up before efficiency starts to drop */
+      heatTolerance: 2500,
       /* Max heat build up before integrity starts to drop */
-      maxHeat: 0,
+      maxHeat: 10000,
       /* Current heat build up (+= [heatingRate - radiator.coolingRate]) */
       heat: 0,
       /* Efficiency of reactor (max(minEfficiency, (1 - max(0, heat - heatTolerance) / maxHeat))) */
@@ -46,13 +49,13 @@ const shipSystems = createComponentFactory(
       /* Indicates whether radiator is enabled */
       enabled: false,
       /* Max power draw from reactor */
-      maxPower: 0,
+      maxPower: 6000,
       /* Requested power from reactor, set by player (<= maxPower) */
       requestedPower: 0,
       /* Current power supplied by reactor */
       currentPower: 0,
       /* Max rate of cooling */
-      maxCoolingRate: 0,
+      maxCoolingRate: 550,
       /* Rate of reactor heat dissipation ((fault ? 0.5 : 1) * (currentPower / maxPower) * maxCoolingRate) */
       coolingRate: 0,
       /* Efficiency of radiator (coolingRate / maxCoolingRate) */
@@ -64,7 +67,7 @@ const shipSystems = createComponentFactory(
       /* Indicates whether shields are active (Disabled shields leaves ship's hull unprotected) */
       enabled: false,
       /* Max shield charge */
-      maxCharge: 0,
+      maxCharge: 3500,
       /* Shield integrity (If enabled, damage to ship subtracts from it. Drops over time when disabled) */
       currentCharge: 0,
       /* Rate of integrity loss when disabled */
@@ -86,7 +89,7 @@ const shipSystems = createComponentFactory(
       /* Life support integrity */
       integrity: 0,
       /* Max power draw from reactor */
-      maxPower: 0,
+      maxPower: 2000,
       /* Requested power from reactor, set by player (<= maxPower) */
       requestedPower: 0,
       /* Current power supplied by reactor */
@@ -111,14 +114,15 @@ const shipSystems = createComponentFactory(
 
 export const ship = createEntity("ship", [transform(), shipSystems()]);
 
-export const shipSystemsInteraction = createSystem({
-  id: "ship-systems-interaction",
-  createState() {
-    return {
-      eventLog: [],
-    };
+export const shipUpdater = createSystem({
+  id: "ship-updater",
+  componentFactories: [shipSystems],
+  start({ entities }) {
+    for (const ship of entities) {
+      const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
+      emitEvent(SHIP_SYSTEMS_UPDATE_EV_NAME, shipSystemsComp);
+    }
   },
-  start() {},
   update({ entities }) {
     const dt = getTimeDelta();
 
@@ -130,7 +134,7 @@ export const shipSystemsInteraction = createSystem({
       reactor.outputPower = reactor.operatingPower * reactor.efficiency;
       reactor.heatingRate = (reactor.operatingPower / effectiveReactorMaxPower) * reactor.maxHeatingRate * dt;
 
-      const effectiveHeatingRate = reactor.heatingRate - radiator.coolingRate;
+      const effectiveHeatingRate = reactor.heatingRate - (radiator.enabled ? radiator.coolingRate : 0);
       reactor.heat = Math.max(0, reactor.heat + effectiveHeatingRate * dt);
 
       const excessHeat = Math.max(0, reactor.heat - reactor.heatTolerance);
@@ -180,6 +184,8 @@ export const shipSystemsInteraction = createSystem({
 
         availablePower -= systemOperatingPower;
       }
+
+      emitEvent(SHIP_SYSTEMS_UPDATE_EV_NAME, reactor.heat);
     }
   },
 });

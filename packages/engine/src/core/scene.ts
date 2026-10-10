@@ -7,6 +7,7 @@ import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
 import { constructWidgetElement, syncWidgets, UserInterface } from "@/core/ui";
+import { merge as deepMerge } from "lodash";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -199,7 +200,7 @@ export async function startScene(scene: Scene) {
   if (scene.ui) {
     const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
     scene.ui.state = scene.ui.createState?.() ?? {};
-    scene.ui.widget = scene.ui.build({ state: scene.ui.state, emit: emitEvent });
+    scene.ui.widget = scene.ui.build({ state: scene.ui.state });
     scene.ui.mountWidget = {
       type: "div",
       elementType: "html",
@@ -240,11 +241,7 @@ export async function updateScene(scene: Scene) {
     const uiStateSnapshot = JSON.stringify(scene.ui.state);
 
     if (uiStateSnapshot !== scene.ui.stateSnapshot) {
-      const updatedWidget = scene.ui.build({
-        state: scene.ui.state!,
-        emit: emitEvent,
-      });
-
+      const updatedWidget = scene.ui.build({ state: scene.ui.state! });
       syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
       scene.ui.stateSnapshot = uiStateSnapshot;
     }
@@ -446,7 +443,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
             currentSystem.__id === updatedSystem.__id &&
             currentSystem.__version !== updatedSystem.__version
           ) {
-            updatedSystem.state = { ...updatedSystem.state, ...currentSystem.state };
+            updatedSystem.state = deepMerge({}, updatedSystem.state, currentSystem.state);
 
             scene.systems[updatedSystem.__id] = updatedSystem;
             updateSceneEntitiesByArchetype(scene);
@@ -460,9 +457,10 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        scene.ui.state = { ...(newScene.ui.createState?.() ?? {}), ...(scene.ui.state ?? {}) };
+        scene.ui.state = deepMerge({}, newScene.ui.createState?.(), scene.ui.state);
+        console.log(scene.ui.state);
 
-        const updatedWidget = newScene.ui.build({ state: scene.ui.state!, emit: emitEvent });
+        const updatedWidget = newScene.ui.build({ state: scene.ui.state! });
         syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
 
         (scene.ui as Writable<UserInterface<Any>>).build = newScene.ui.build;

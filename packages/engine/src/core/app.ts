@@ -51,10 +51,12 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   if (currentScene) {
     toggleLoader(true);
-    await startScene(currentScene);
     setCurrentScene(currentScene);
+    await startScene(currentScene);
     toggleLoader(false);
   }
+
+  lastFrameTime = performance.now();
 
   await processFrame();
 
@@ -123,8 +125,8 @@ async function processFrame() {
 
         currentScene = stagedScene;
 
-        await startScene(currentScene);
         setCurrentScene(currentScene);
+        await startScene(currentScene);
 
         stagedScene = null;
 
