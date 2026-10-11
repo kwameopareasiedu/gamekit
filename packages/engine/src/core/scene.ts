@@ -6,7 +6,12 @@ import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
-import { constructWidgetElement, syncWidgets, UserInterface } from "@/core/ui";
+import {
+  constructWidgetElement,
+  executeWidgetMountCallbacks,
+  syncWidgets,
+  UserInterface,
+} from "@/core/ui";
 import { merge as deepMerge } from "lodash";
 
 /** Represents metadata about a scene asset */
@@ -142,8 +147,8 @@ export function emitEvent(type: string, data: unknown) {
 }
 
 /** Returns the UI state object of the current scene */
-export function getUiState() {
-  return currentScene?.ui?.state;
+export function getUiState<T extends object = Record<string, Any>>() {
+  return currentScene?.ui?.state as T;
 }
 
 /** Schedules a task to be executed immediately after the end of the current frame */
@@ -201,17 +206,18 @@ export async function startScene(scene: Scene) {
     const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
     scene.ui.state = scene.ui.createState?.() ?? {};
     scene.ui.widget = scene.ui.build({ state: scene.ui.state });
-    scene.ui.mountWidget = {
+    scene.ui.rootWidget = {
       type: "div",
       elementType: "html",
       children: [scene.ui.widget],
+      callbacks: { mount: [], unmount: [] },
       element: uiRoot,
       props: {},
     };
-    debug(JSON.parse(JSON.stringify(scene.ui.widget)));
 
-    constructWidgetElement(scene.ui.widget);
-    uiRoot.replaceChildren(scene.ui.widget.element ?? "");
+    const widgetElement = constructWidgetElement(scene.ui.widget);
+    uiRoot.replaceChildren(widgetElement);
+    executeWidgetMountCallbacks(scene.ui.widget!);
   }
 
   for (const systemId in scene.systems) {
@@ -242,7 +248,7 @@ export async function updateScene(scene: Scene) {
 
     if (uiStateSnapshot !== scene.ui.stateSnapshot) {
       const updatedWidget = scene.ui.build({ state: scene.ui.state! });
-      syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
+      syncWidgets(scene.ui.rootWidget!, scene.ui.widget!, updatedWidget);
       scene.ui.stateSnapshot = uiStateSnapshot;
     }
   }
@@ -458,12 +464,12 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
       // Reconcile UI
       if (scene.ui && newScene.ui) {
         scene.ui.state = deepMerge({}, newScene.ui.createState?.(), scene.ui.state);
-        console.log(scene.ui.state);
 
         const updatedWidget = newScene.ui.build({ state: scene.ui.state! });
-        syncWidgets(scene.ui.mountWidget!, scene.ui.widget!, updatedWidget);
+        syncWidgets(scene.ui.rootWidget!, scene.ui.widget!, updatedWidget);
 
         (scene.ui as Writable<UserInterface<Any>>).build = newScene.ui.build;
+        (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
       }
     }
 
@@ -475,9 +481,9 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 export async function disposeScene(scene: Scene) {
   debug(`disposing "${scene.id}" scene`);
 
-  if (defined(scene.ui?.mountWidget)) {
+  if (defined(scene.ui?.rootWidget)) {
     // Clear all the children from the uiRoot layer
-    (scene.ui.mountWidget.element as HTMLElement).replaceChildren();
+    (scene.ui.rootWidget.element as HTMLElement).replaceChildren();
   }
 
   for (const systemId in scene.systems) {

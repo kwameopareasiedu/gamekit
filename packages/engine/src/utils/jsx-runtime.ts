@@ -2,7 +2,7 @@
 
 import type { HTMLAttributesBy_native } from "dom-types";
 import { defined } from "@/utils/helpers";
-import { FunctionWidget, Widget } from "@/core/ui";
+import { FunctionWidget, setWidgetCallbackTarget, Widget } from "@/core/ui";
 
 export namespace JSX {
   export type IntrinsicElements = {
@@ -14,7 +14,14 @@ export namespace JSX {
 }
 
 export function Fragment({ key, children }: Any): Widget {
-  return { key: key, type: "div", elementType: "html", props: {}, children: [children] };
+  return {
+    key: key,
+    type: "div",
+    elementType: "html",
+    props: {},
+    callbacks: { mount: [], unmount: [] },
+    children: [children],
+  };
 }
 
 export function jsx(
@@ -33,6 +40,7 @@ export function jsx(
           elementType: "text",
           key: undefined,
           props: { content },
+          callbacks: { mount: [], unmount: [] },
           children: [],
         };
       } else {
@@ -41,13 +49,33 @@ export function jsx(
           type: child.type,
           key: child.key,
           props: child.props,
+          callbacks: child.callbacks,
           children: child.children,
         };
       }
     });
 
-    return { key, type, props: propsRest, children: childrenWidgets, elementType: "html" };
-  } else return type(props);
+    return {
+      key: key,
+      type: type,
+      props: propsRest,
+      callbacks: { mount: [], unmount: [] },
+      children: childrenWidgets,
+      elementType: "html",
+    };
+  } else {
+    // Before creating a function component, set a callback target object so invocations of
+    // onmount/onunmount store their callback functions in it, then we assign it to the created
+    // component instance
+
+    const callbacks: Widget["callbacks"] = { mount: [], unmount: [] };
+    setWidgetCallbackTarget(callbacks);
+
+    const comp = type(props);
+    setWidgetCallbackTarget(null);
+
+    return { ...comp, callbacks };
+  }
 }
 
 export const jsxs = jsx;
