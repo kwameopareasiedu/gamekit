@@ -1,31 +1,37 @@
 import { SystemEvent } from "@/core/system";
 import { defined } from "@/utils/helpers";
+import { find, html } from "property-information";
 
 /** Represents a DOM element description */
 export type Widget =
   | {
       readonly key?: string;
       readonly elementType: "html";
+      readonly ref?: ElementRef;
       readonly type: keyof HTMLElementTagNameMap;
       readonly props: Record<string, unknown>;
-      readonly callbacks: {
-        readonly mount: (() => void)[];
-        readonly unmount: (() => void)[];
+      readonly binds: {
+        readonly mounts: (() => void)[];
+        readonly unmounts: (() => void)[];
       };
       readonly children: Widget[];
       element?: HTMLElement;
     }
   | {
       readonly key?: string;
+      readonly ref?: ElementRef;
       readonly elementType: "text";
       readonly props: { content: string };
-      readonly callbacks: {
-        readonly mount: (() => void)[];
-        readonly unmount: (() => void)[];
+      readonly binds: {
+        readonly mounts: (() => void)[];
+        readonly unmounts: (() => void)[];
       };
       readonly children: Widget[];
       element?: Text;
     };
+
+/** Represents a reference to a mounted DOM element */
+export type ElementRef<T extends HTMLElement = HTMLElement> = { current: T | null };
 
 /** Represents a widget returning function */
 export type FunctionWidget = (props: Record<string, unknown>) => Widget;
@@ -51,8 +57,8 @@ export interface UserInterface<S extends object> {
   state: S;
 }
 
-/** A bind target object for onmount/onunmount callbacks */
-let callbackTarget: Widget["callbacks"] | null = null;
+/** Bind target for ref, onmount and ununmount hooks */
+let bindTarget: Widget["binds"] | null = null;
 
 /** Creates a UI system for a scene */
 export function createUI<S extends object>(
@@ -88,16 +94,21 @@ export function createUI<S extends object>(
   return userInterface;
 }
 
+/** Registers an element reference to be populated when component is mounted */
+export function ref<T extends HTMLElement = HTMLElement>() {
+  return { current: null } as ElementRef<T>;
+}
+
 /** Registers a callback function to be executed when a UI function component is mounted */
 export function onmount(callback: () => void) {
-  if (!callbackTarget) throw new Error("onmount must be called within a function component");
-  callbackTarget.mount.push(callback);
+  if (!bindTarget) throw new Error("onmount must be called within a function component");
+  bindTarget.mounts.push(callback);
 }
 
 /** Registers a callback function to be executed when a UI function component is unmounted */
 export function onunmount(callback: () => void) {
-  if (!callbackTarget) throw new Error("onunmount must be called within a function component");
-  callbackTarget.unmount.push(callback);
+  if (!bindTarget) throw new Error("onunmount must be called within a function component");
+  bindTarget.unmounts.push(callback);
 }
 
 /** Combines multiple CSS class names */
@@ -105,8 +116,8 @@ export function cn(...classNames: unknown[]) {
   return classNames.filter((name) => !!name).join(" ");
 }
 
-/** @internal Construct an HTML element tree from a widget description */
-export function constructWidgetElement(widget: Widget) {
+/** @internal Creates an HTML element or Text node based on the widget's `elementType` */
+export function createWidgetElement(widget: Widget) {
   switch (widget.elementType) {
     case "text": {
       const element = document.createTextNode("span");
@@ -117,23 +128,15 @@ export function constructWidgetElement(widget: Widget) {
     case "html": {
       const element = document.createElement(widget.type);
 
-      for (const propKey in widget.props) {
-        const propValue = widget.props[propKey];
-        const propType = elementKeyType(element, propKey);
-
-        switch (propType) {
-          case "prop":
-            (element as Record<string, unknown>)[propKey] = propValue;
-            break;
-          case "attr":
-            element.setAttribute(propKey, propValue as never);
-            break;
-        }
-      }
+      updateElementProps(element, widget.props);
 
       for (const child of widget.children) {
-        const childElement = constructWidgetElement(child);
+        const childElement = createWidgetElement(child);
         element.append(childElement);
+      }
+
+      if (widget.ref) {
+        widget.ref.current = element;
       }
 
       widget.element = element;
@@ -162,36 +165,7 @@ export function syncWidgets(
     if (currentWidget.type !== targetWidget.type) {
       replaceWidgetTree(currentWidgetParent, currentWidget, targetWidget);
     } else {
-      // Widget element html types are the same
-
-      // Add or update props current element props with target values
-      for (const newProp in targetWidget.props) {
-        const currentPropValue = currentWidget.props[newProp];
-        const newPropValue = targetWidget.props[newProp];
-
-        if (currentPropValue !== newPropValue) {
-          const newPropType = elementKeyType(currentWidget.element!, newProp);
-
-          switch (newPropType) {
-            case "prop":
-              (currentWidget.element! as Any)[newProp] = newPropValue;
-              break;
-            case "attr":
-              currentWidget.element!.setAttribute(newProp, newPropValue as never);
-              break;
-          }
-
-          currentWidget.props[newProp] = newPropValue;
-        }
-      }
-
-      // Remove current element props not in target element
-      for (const currentProp in currentWidget.props) {
-        if (!(currentProp in targetWidget.props)) {
-          (currentWidget.element! as unknown as Record<string, unknown>)[currentProp] = "";
-          delete currentWidget.props[currentProp];
-        }
-      }
+      updateElementProps(currentWidget.element!, targetWidget.props);
 
       // Update widget children
       for (let i = 0; i < targetWidget.children.length; i++) {
@@ -212,7 +186,7 @@ export function syncWidgets(
             syncWidgets(currentWidget, currentKeyedChild, targetChild);
           } else {
             const currentIndexedChild = currentWidget.children[i];
-            const targetElement = constructWidgetElement(targetChild);
+            const targetElement = createWidgetElement(targetChild);
 
             if (currentIndexedChild) {
               currentWidget.children.splice(i, 0, targetChild);
@@ -227,14 +201,14 @@ export function syncWidgets(
 
           if (currentIndexedChild) {
             if (defined(currentIndexedChild.key)) {
-              const targetElement = constructWidgetElement(targetChild);
+              const targetElement = createWidgetElement(targetChild);
               currentWidget.children.splice(i, 0, targetChild);
               currentWidget.element!.insertBefore(targetElement, currentIndexedChild.element!);
             } else {
               syncWidgets(currentWidget, currentIndexedChild, targetChild);
             }
           } else {
-            const targetElement = constructWidgetElement(targetChild);
+            const targetElement = createWidgetElement(targetChild);
             currentWidget.children.push(targetChild);
             currentWidget.element!.append(targetElement);
           }
@@ -253,8 +227,8 @@ export function syncWidgets(
 }
 
 /** @internal Assign the current widget callback target for mount/unmount callbacks */
-export function setWidgetCallbackTarget(target: typeof callbackTarget) {
-  callbackTarget = target;
+export function setWidgetBindTarget(target: Widget["binds"] | null) {
+  bindTarget = target;
 }
 
 /** @internal Executes the `onmount` callback for the widget and its entire subtree */
@@ -265,7 +239,7 @@ export function executeWidgetMountCallbacks(widget: Widget) {
     const [widget] = widgets.splice(0, 1);
     widgets.push(...widget.children);
 
-    for (const callback of widget.callbacks.mount) {
+    for (const callback of widget.binds.mounts) {
       callback();
     }
   }
@@ -280,7 +254,7 @@ export function executeWidgetUnmountCallbacks(widget: Widget) {
     const [widget] = widgets.splice(0, 1);
     widgets.push(...widget.children);
 
-    for (const callback of widget.callbacks.unmount) {
+    for (const callback of widget.binds.unmounts) {
       callbacks.push(callback);
     }
   }
@@ -290,9 +264,24 @@ export function executeWidgetUnmountCallbacks(widget: Widget) {
   }
 }
 
-/** @internal Determines if a characteristic name is a property of an element or an attribute */
-function elementKeyType(element: HTMLElement, keyName: string) {
-  return keyName in element ? "prop" : "attr";
+/** @internal Applies the given props to an HTML element */
+function updateElementProps(element: HTMLElement, props: Record<string, unknown>) {
+  // Add/Update props in element
+  for (const propKey in props) {
+    if (propKey === "style") {
+      element.style.cssText = "";
+      Object.assign(element.style, props[propKey]);
+    } else {
+      const info = find(html, propKey);
+
+      if (info.space) {
+        const propertyName = propKey in element ? propKey : info.property;
+        (element as unknown as Record<string, unknown>)[propertyName] = props[propKey];
+      } else element.setAttribute(propKey, props[propKey] as never);
+    }
+  }
+
+  // TODO: Remove props
 }
 
 /** @internal Replaces a widget tree with another tree */
@@ -300,7 +289,7 @@ function replaceWidgetTree(currentWidgetParent: Widget, currentWidget: Widget, n
   // Call unmount functions of all widgets in current tree
   executeWidgetUnmountCallbacks(currentWidget);
 
-  const targetElement = constructWidgetElement(newWidget);
+  const targetElement = createWidgetElement(newWidget);
   const currentWidgetIdx = currentWidgetParent.children.indexOf(currentWidget);
   currentWidgetParent.children.splice(currentWidgetIdx, 1, newWidget);
   currentWidgetParent.element!.replaceChild(targetElement, currentWidget.element!);

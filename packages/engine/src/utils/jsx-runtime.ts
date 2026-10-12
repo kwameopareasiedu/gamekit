@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 
 import type { HTMLAttributesBy_native } from "dom-types";
+import { ElementRef, FunctionWidget, setWidgetBindTarget, Widget } from "@/core/ui";
 import { defined } from "@/utils/helpers";
-import { FunctionWidget, setWidgetCallbackTarget, Widget } from "@/core/ui";
 
 export namespace JSX {
   export type IntrinsicElements = {
     [K in keyof HTMLElementTagNameMap]: HTMLAttributesBy_native[K] & {
       children?: Any;
+      ref?: ElementRef<HTMLElementTagNameMap[K]>;
       key?: string | number;
     };
   };
@@ -19,14 +20,14 @@ export function Fragment({ key, children }: Any): Widget {
     type: "div",
     elementType: "html",
     props: {},
-    callbacks: { mount: [], unmount: [] },
+    binds: { mounts: [], unmounts: [] },
     children: [children],
   };
 }
 
 export function jsx(
   type: keyof HTMLElementTagNameMap | FunctionWidget,
-  props: Record<string, unknown>,
+  { ref, ...props }: Record<string, unknown> & { ref?: ElementRef },
   key?: string,
 ): Widget {
   if (typeof type === "string") {
@@ -39,8 +40,9 @@ export function jsx(
         return {
           elementType: "text",
           key: undefined,
+          ref: undefined,
           props: { content },
-          callbacks: { mount: [], unmount: [] },
+          binds: { mounts: [], unmounts: [] },
           children: [],
         };
       } else {
@@ -48,8 +50,9 @@ export function jsx(
           elementType: "html",
           type: child.type,
           key: child.key,
+          ref: child.ref,
           props: child.props,
-          callbacks: child.callbacks,
+          binds: child.binds,
           children: child.children,
         };
       }
@@ -57,24 +60,22 @@ export function jsx(
 
     return {
       key: key,
+      ref: ref,
       type: type,
       props: propsRest,
-      callbacks: { mount: [], unmount: [] },
+      binds: { mounts: [], unmounts: [] },
       children: childrenWidgets,
       elementType: "html",
     };
   } else {
-    // Before creating a function component, set a callback target object so invocations of
-    // onmount/onunmount store their callback functions in it, then we assign it to the created
-    // component instance
-
-    const callbacks: Widget["callbacks"] = { mount: [], unmount: [] };
-    setWidgetCallbackTarget(callbacks);
+    // Set a bind target so ref, onmount and onunmount hooks can bind to it
+    const bindTarget: Widget["binds"] = { mounts: [], unmounts: [] };
+    setWidgetBindTarget(bindTarget);
 
     const comp = type(props);
-    setWidgetCallbackTarget(null);
+    setWidgetBindTarget(null);
 
-    return { ...comp, callbacks };
+    return { ...comp, binds: bindTarget };
   }
 }
 

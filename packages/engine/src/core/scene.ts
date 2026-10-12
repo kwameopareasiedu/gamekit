@@ -7,7 +7,7 @@ import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
 import {
-  constructWidgetElement,
+  createWidgetElement,
   executeWidgetMountCallbacks,
   syncWidgets,
   UserInterface,
@@ -210,12 +210,12 @@ export async function startScene(scene: Scene) {
       type: "div",
       elementType: "html",
       children: [scene.ui.widget],
-      callbacks: { mount: [], unmount: [] },
+      binds: { mounts: [], unmounts: [] },
       element: uiRoot,
       props: {},
     };
 
-    const widgetElement = constructWidgetElement(scene.ui.widget);
+    const widgetElement = createWidgetElement(scene.ui.widget);
     uiRoot.replaceChildren(widgetElement);
     executeWidgetMountCallbacks(scene.ui.widget!);
   }
