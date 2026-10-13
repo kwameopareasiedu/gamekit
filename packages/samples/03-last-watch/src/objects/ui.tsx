@@ -1,9 +1,11 @@
 import { createUI } from "gamekit-engine/core/ui";
-import { ShipEvent, ShipSystem } from "@/objects/ship.ts";
+import { ShipEvent, ShipSystem, shipSystems } from "@/objects/ship.ts";
 import { emitEvent, getUiState } from "gamekit-engine/core/scene";
 import { getAssetUrl } from "gamekit-engine/core/assets";
 
-const createUiState = () => {
+type UIState = { ship: ReturnType<typeof shipSystems> };
+
+const createUiState = (): UIState => {
   return {
     ship: {
       hull: {
@@ -20,10 +22,8 @@ const createUiState = () => {
         maxHeat: 0,
         heat: 0,
         efficiency: 0,
-        minEfficiency: 0,
       },
       radiator: {
-        enabled: false,
         maxPower: 0,
         requestedPower: 0,
         currentPower: 0,
@@ -33,14 +33,14 @@ const createUiState = () => {
         fault: false,
       },
       shield: {
-        enabled: false,
-        maxCharge: 0,
-        currentCharge: 0,
-        dischargeRate: 0,
+        strength: 0,
+        maxStrength: 0,
+        charging: false,
         maxPower: 0,
         currentPower: 0,
-        maxChargingRate: 0,
-        chargingRate: 0,
+        maxChargeRate: 0,
+        chargeRate: 0,
+        dischargeRate: 0,
       },
       lifeSupport: {
         enabled: false,
@@ -62,62 +62,12 @@ const createUiState = () => {
 
 export const userInterface = createUI({
   createState: createUiState,
-  build({ state }) {
+  build() {
     return (
       <div class="fixed left-0 right-0 bottom-0 overflow-hidden grid grid-cols-4 font-mono">
         <ReactorPanel />
-
         <RadiatorPanel />
-
-        {/*<div>*/}
-        {/*  <p class="text-center font-bold">SHIELD</p>*/}
-
-        {/*  <table class="table table-sm w-full">*/}
-        {/*    <tbody>*/}
-        {/*      <tr>*/}
-        {/*        <td colspan={2}>*/}
-        {/*          <button*/}
-        {/*            type="button"*/}
-        {/*            class={cn(*/}
-        {/*              "switch group relative inline-block w-10 h-6 border border-gray-300 rounded-full transition-colors",*/}
-        {/*              "hover:cursor-pointer box-content data-[checked=true]:border-green-600",*/}
-        {/*            )}*/}
-        {/*            onclick={() => emitEvent(ShipEvent.TOGGLE_SHIELD, !state.ship.shield.enabled)}*/}
-        {/*            data-checked={state.ship.shield.enabled}>*/}
-        {/*            <span*/}
-        {/*              class={cn(*/}
-        {/*                "absolute top-0 left-0 size-6 bg-gray-400 rounded-full shadow-2xl transition-transform transition-colors",*/}
-        {/*                "group-data-[checked=true]:translate-x-[calc(100%-7px)] group-data-[checked=true]:bg-green-400",*/}
-        {/*              )}*/}
-        {/*            />*/}
-        {/*          </button>*/}
-        {/*        </td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Max Power Draw</td>*/}
-        {/*        <td class="text-right">{(state.ship.shield.maxPower / 1000).toFixed(1)}GW</td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Current Power</td>*/}
-        {/*        <td class="text-right">{(state.ship.shield.currentPower / 1000).toFixed(1)}GW</td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Shield Strength</td>*/}
-        {/*        <td class="text-right">*/}
-        {/*          {((state.ship.shield.currentCharge / state.ship.shield.maxCharge) * 100).toFixed(1)}%*/}
-        {/*        </td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Charging Rate</td>*/}
-        {/*        <td class="text-right">{state.ship.shield.chargingRate.toFixed(1)}MW</td>*/}
-        {/*      </tr>*/}
-        {/*    </tbody>*/}
-        {/*  </table>*/}
-        {/*</div>*/}
+        <ShieldPanel />
 
         {/*<div>*/}
         {/*  <p class="text-center font-bold">LIFE SUPPORT</p>*/}
@@ -181,7 +131,7 @@ export const userInterface = createUI({
 });
 
 function ReactorPanel() {
-  const state = getUiState<ReturnType<typeof createUiState>>();
+  const state = getUiState<UIState>();
   const max = state.ship.reactor.maxPower / 1000;
   const output = state.ship.reactor.outputPower / 1000;
   const operating = state.ship.reactor.operatingPower / 1000;
@@ -275,12 +225,13 @@ function ReactorPanel() {
 }
 
 function RadiatorPanel() {
-  const state = getUiState<ReturnType<typeof createUiState>>();
+  const state = getUiState<UIState>();
   const maxPower = state.ship.radiator.maxPower / 1000;
   const requestedPower = state.ship.radiator.requestedPower / 1000;
   const currentPower = state.ship.radiator.currentPower / 1000;
   const coolingRate = state.ship.radiator.coolingRate;
   const maxCoolingRate = state.ship.radiator.maxCoolingRate;
+  const efficiency = state.ship.radiator.efficiency * 100;
   const fault = state.ship.radiator.fault;
 
   return (
@@ -335,14 +286,16 @@ function RadiatorPanel() {
           <div
             class="group flex-1 border border-slate-800 grid place-items-center z-0 h-6 data-[fault=true]:bg-red-400 data-[fault=true]:border-red-500"
             data-fault={fault}>
-            <small class="font-bold text-slate-800 group-[&[data-fault=true]]:text-black">FAULT DETECTED!!!</small>
+            <small class="font-bold text-slate-800 group-[&[data-fault=true]]:text-black text-xs">
+              {fault ? `FAULT DETECTED!!! EFFICIENCY: ${efficiency.toFixed(1)}%` : "NO FAULT DETECTED"}
+            </small>
           </div>
         </div>
       </div>
 
       <div class="">
         <div class="flex items-center justify-between">
-          <small>REQUESTING</small>
+          <small>DEMAND</small>
           <small class="font-bold">{requestedPower.toFixed(1)}GW</small>
         </div>
 
@@ -363,10 +316,71 @@ function RadiatorPanel() {
   );
 }
 
+function ShieldPanel() {
+  const state = getUiState<UIState>();
+  const maxPower = state.ship.shield.maxPower / 1000;
+  const currentPower = state.ship.shield.currentPower / 1000;
+  const strengthPercent = (100 * state.ship.shield.strength) / state.ship.shield.maxStrength;
+  const charging = state.ship.shield.charging;
+
+  return (
+    <div class="relative flex flex-col bg-black p-4 text-yellow-400 space-y-4">
+      <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">SHIELD</p>
+
+      <div class="border border-yellow-400 p-4 space-y-2">
+        <div class={"relative flex items-center gap-4"}>
+          <img src={getAssetUrl("power.svg")} class="size-6" alt="power icon" />
+
+          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+            <small class="font-bold">
+              Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
+            </small>
+
+            <div
+              class="absolute left-0 top-0 size-full grid place-items-center bg-yellow-400"
+              style={{ clipPath: `inset(0 ${(100 * (maxPower - currentPower)) / maxPower}% 0 0)` }}>
+              <small class="font-bold text-black">
+                Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class={"relative flex items-center gap-4"}>
+          <img src={getAssetUrl("shield.svg")} class="size-6" alt="shield icon" />
+
+          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+            <small class="font-bold">Strength [ {strengthPercent.toFixed(1)}% ]</small>
+
+            <div
+              class="absolute left-0 top-0 size-full grid place-items-center bg-yellow-400"
+              style={{ clipPath: `inset(0 ${100 - strengthPercent}% 0 0)` }}>
+              <small class="font-bold text-black">Strength [ {strengthPercent.toFixed(1)}% ]</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="flex-1" />
+
+      <button
+        class="w-full border border-yellow-400 rounded-none data-[charging=true]:bg-yellow-400 data-[charging=true]:text-black hover:cursor-pointer text-sm font-bold py-2"
+        onclick={toggleShieldCharge}
+        data-charging={charging}>
+        {charging ? "CHARGING" : "CHARGE"}
+      </button>
+    </div>
+  );
+}
+
 function setReactorOutputPower(power: number) {
   emitEvent(ShipEvent.SET_REACTOR_OPERATING_POWER, power);
 }
 
 function increaseRadiatorOutputPower(power: number) {
   emitEvent(ShipEvent.SET_RADIATOR_REQUESTED_POWER, power);
+}
+
+function toggleShieldCharge() {
+  emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE, 0);
 }

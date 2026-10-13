@@ -10,7 +10,7 @@ export enum ShipEvent {
   SYSTEMS_UPDATED = "systems-updated",
   SET_REACTOR_OPERATING_POWER = "reactor::set-operating-power",
   SET_RADIATOR_REQUESTED_POWER = "radiator::set-requested-power",
-  TOGGLE_SHIELD = "shield::toggle",
+  TOGGLE_SHIELD_CHARGE = "shield::toggle-charge",
   TOGGLE_LIFE_SUPPORT = "life-support::toggle",
 }
 
@@ -20,7 +20,7 @@ export enum ShipSystem {
   LIFE_SUPPORT = "life-support",
 }
 
-const shipSystems = createComponentFactory(
+export const shipSystems = createComponentFactory(
   "ship-systems",
   () => ({
     hull: {
@@ -66,22 +66,22 @@ const shipSystems = createComponentFactory(
       fault: false,
     },
     shield: {
-      /* Indicates whether shields are active (Disabled shields leaves ship's hull unprotected) */
-      enabled: false,
+      /* Shield strength (Discharges over time when not charging) */
+      strength: 0,
+      /* Max shield strength */
+      maxStrength: 5000,
+      /* Indicates whether shields are charging */
+      charging: false,
       /* Max power draw from reactor */
       maxPower: 3500,
       /* Current power supplied by reactor */
       currentPower: 0,
-      /* Max shield strength */
-      maxCharge: 5000,
-      /* Shield strength (If enabled, damage to ship subtracts from it. Drops over time when disabled) */
-      currentCharge: 0,
       /* Max charging rate if current power == required power */
-      maxChargingRate: 600,
+      maxChargeRate: 240,
       /* Current charging rate (currentPower / maxPower * maxChargingRate) */
-      chargingRate: 0,
+      chargeRate: 0,
       /* Rate of charge loss when disabled */
-      dischargeRate: 20,
+      dischargeRate: 9,
     },
     lifeSupport: {
       /* Indicates if life support is online */
@@ -161,15 +161,17 @@ export const shipUpdater = createSystem({
           radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
           systemOperatingPower = radiator.currentPower;
         } else if (sys === ShipSystem.SHIELD) {
-          if (shield.enabled) {
-            shield.currentPower = Math.min(shield.maxPower, availablePower);
-            shield.chargingRate = (shield.currentPower / shield.maxPower) * shield.maxChargingRate;
-            shield.currentCharge = clamp(shield.currentCharge + shield.chargingRate * dt, 0, shield.maxCharge);
+
+          if (shield.charging && availablePower > 0) {
+            const currentPower = Math.min(shield.maxPower, availablePower);
+            shield.currentPower = lerp(shield.currentPower, currentPower, dt);
+            shield.chargeRate = (shield.currentPower / shield.maxPower) * shield.maxChargeRate;
+            shield.strength = clamp(shield.strength + shield.chargeRate * dt, 0, shield.maxStrength);
             systemOperatingPower = shield.currentPower;
-          } else if (shield.currentCharge > 0) {
-            shield.currentCharge = clamp(shield.currentCharge - shield.dischargeRate * dt, 0, shield.maxCharge);
-            shield.currentPower = 0;
-            shield.chargingRate = 0;
+          } else if (shield.strength > 0) {
+            shield.strength = clamp(shield.strength - shield.dischargeRate * dt, 0, shield.maxStrength);
+            shield.currentPower = lerp(shield.currentPower, 0, dt);
+            shield.chargeRate = 0;
           }
         } else if (sys === ShipSystem.LIFE_SUPPORT) {
           if (lifeSupport.enabled) {
@@ -209,10 +211,10 @@ export const shipUpdater = createSystem({
         radiator.requestedPower = data as number;
       }
     },
-    [ShipEvent.TOGGLE_SHIELD]: ({ data, entities }) => {
+    [ShipEvent.TOGGLE_SHIELD_CHARGE]: ({ entities }) => {
       for (const ship of entities) {
         const { shield } = getEntityComponent(ship, shipSystems)!;
-        shield.enabled = data as boolean;
+        shield.charging = !shield.charging;
       }
     },
     [ShipEvent.TOGGLE_LIFE_SUPPORT]: ({ data, entities }) => {
