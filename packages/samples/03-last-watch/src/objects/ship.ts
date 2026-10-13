@@ -9,8 +9,7 @@ import { clamp, lerp } from "gamekit-engine/utils/math";
 export enum ShipEvent {
   SYSTEMS_UPDATED = "systems-updated",
   SET_REACTOR_OPERATING_POWER = "reactor::set-operating-power",
-  TOGGLE_RADIATOR = "radiator::toggle",
-  UPDATE_RADIATOR_OPERATING_POWER = "radiator::update-operating-power",
+  SET_RADIATOR_REQUESTED_POWER = "radiator::set-requested-power",
   TOGGLE_SHIELD = "shield::toggle",
   TOGGLE_LIFE_SUPPORT = "life-support::toggle",
 }
@@ -51,8 +50,6 @@ const shipSystems = createComponentFactory(
       efficiency: 1,
     },
     radiator: {
-      /* Indicates whether radiator is enabled */
-      enabled: false,
       /* Max power draw from reactor */
       maxPower: 6000,
       /* Requested power from reactor, set by player (<= maxPower) */
@@ -131,7 +128,9 @@ export const shipUpdater = createSystem({
 
       const effectiveReactorMaxPower = reactor.integrity * reactor.maxPower;
       reactor.operatingPower = clamp(reactor.operatingPower, 0, effectiveReactorMaxPower);
-      reactor.outputPower = lerp(reactor.outputPower, reactor.operatingPower * reactor.efficiency, dt);
+
+      const outputPower = reactor.operatingPower * reactor.efficiency;
+      reactor.outputPower = lerp(reactor.outputPower, outputPower, dt);
       reactor.heatingRate = (reactor.outputPower / reactor.maxPower) * reactor.maxHeatingRate;
 
       const effectiveHeatingRate = reactor.heatingRate - radiator.coolingRate;
@@ -152,19 +151,15 @@ export const shipUpdater = createSystem({
         let systemOperatingPower = 0;
 
         if (sys === ShipSystem.RADIATOR) {
-          if (radiator.enabled) {
-            radiator.requestedPower = Math.min(radiator.requestedPower, radiator.maxPower);
-            radiator.currentPower = Math.min(radiator.requestedPower, availablePower);
+          radiator.requestedPower = Math.min(radiator.requestedPower, radiator.maxPower);
 
-            const faultMultiplier = radiator.fault ? 0.5 : 1;
-            radiator.efficiency = faultMultiplier * (radiator.currentPower / radiator.maxPower);
-            radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
-            systemOperatingPower = radiator.currentPower;
-          } else if (radiator.requestedPower > 0) {
-            radiator.requestedPower = 0;
-            radiator.coolingRate = 0;
-            radiator.efficiency = 0;
-          }
+          const currentPower = Math.min(radiator.requestedPower, availablePower);
+          radiator.currentPower = lerp(radiator.currentPower, currentPower, dt);
+
+          const faultMultiplier = radiator.fault ? 0.5 : 1;
+          radiator.efficiency = faultMultiplier * (radiator.currentPower / radiator.maxPower);
+          radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
+          systemOperatingPower = radiator.currentPower;
         } else if (sys === ShipSystem.SHIELD) {
           if (shield.enabled) {
             shield.currentPower = Math.min(shield.maxPower, availablePower);
@@ -208,16 +203,10 @@ export const shipUpdater = createSystem({
         reactor.operatingPower = data as number;
       }
     },
-    [ShipEvent.TOGGLE_RADIATOR]: ({ data, entities }) => {
+    [ShipEvent.SET_RADIATOR_REQUESTED_POWER]: ({ data, entities }) => {
       for (const ship of entities) {
         const { radiator } = getEntityComponent(ship, shipSystems)!;
-        radiator.enabled = data as boolean;
-      }
-    },
-    [ShipEvent.UPDATE_RADIATOR_OPERATING_POWER]: ({ data, entities }) => {
-      for (const ship of entities) {
-        const { radiator } = getEntityComponent(ship, shipSystems)!;
-        radiator.requestedPower += data as number;
+        radiator.requestedPower = data as number;
       }
     },
     [ShipEvent.TOGGLE_SHIELD]: ({ data, entities }) => {
