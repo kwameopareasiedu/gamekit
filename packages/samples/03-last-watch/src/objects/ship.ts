@@ -66,16 +66,16 @@ export const shipSystems = createComponentFactory(
       fault: false,
     },
     shield: {
-      /* Shield strength (Discharges over time when not charging) */
-      strength: 0,
-      /* Max shield strength */
-      maxStrength: 5000,
-      /* Indicates whether shields are charging */
-      charging: false,
       /* Max power draw from reactor */
       maxPower: 3500,
       /* Current power supplied by reactor */
       currentPower: 0,
+      /* Indicates whether shields are charging */
+      charging: false,
+      /* Shield strength (Discharges over time when not charging) */
+      strength: 0,
+      /* Max shield strength */
+      maxStrength: 5000,
       /* Max charging rate if current power == required power */
       maxChargeRate: 240,
       /* Current charging rate (currentPower / maxPower * maxChargingRate) */
@@ -161,8 +161,7 @@ export const shipUpdater = createSystem({
           radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
           systemOperatingPower = radiator.currentPower;
         } else if (sys === ShipSystem.SHIELD) {
-
-          if (shield.charging && availablePower > 0) {
+          if (shield.charging && availablePower > 0.1) {
             const currentPower = Math.min(shield.maxPower, availablePower);
             shield.currentPower = lerp(shield.currentPower, currentPower, dt);
             shield.chargeRate = (shield.currentPower / shield.maxPower) * shield.maxChargeRate;
@@ -174,15 +173,18 @@ export const shipUpdater = createSystem({
             shield.chargeRate = 0;
           }
         } else if (sys === ShipSystem.LIFE_SUPPORT) {
-          if (lifeSupport.enabled) {
-            lifeSupport.currentPower = Math.min(lifeSupport.maxPower, availablePower);
+          if (lifeSupport.enabled && availablePower > 0.1) {
+            const currentPower = Math.min(lifeSupport.maxPower, availablePower);
+            lifeSupport.currentPower = lerp(lifeSupport.currentPower, currentPower, dt);
 
-            lifeSupport.o2ProductionRate =
+            const o2ProductionRate =
               (lifeSupport.currentPower / lifeSupport.maxPower) * lifeSupport.maxO2ProductionRate;
+            lifeSupport.o2ProductionRate = lerp(lifeSupport.o2ProductionRate, o2ProductionRate, dt);
 
             systemOperatingPower = lifeSupport.currentPower;
           } else if (lifeSupport.o2ProductionRate > 0) {
-            lifeSupport.o2ProductionRate = 0;
+            lifeSupport.o2ProductionRate = lerp(lifeSupport.o2ProductionRate, 0, dt);
+            lifeSupport.currentPower = lerp(lifeSupport.currentPower, 0, dt);
           }
 
           lifeSupport.o2ConsumptionRate =
@@ -217,10 +219,10 @@ export const shipUpdater = createSystem({
         shield.charging = !shield.charging;
       }
     },
-    [ShipEvent.TOGGLE_LIFE_SUPPORT]: ({ data, entities }) => {
+    [ShipEvent.TOGGLE_LIFE_SUPPORT]: ({ entities }) => {
       for (const ship of entities) {
         const { lifeSupport } = getEntityComponent(ship, shipSystems)!;
-        lifeSupport.enabled = data as boolean;
+        lifeSupport.enabled = !lifeSupport.enabled;
       }
     },
   },

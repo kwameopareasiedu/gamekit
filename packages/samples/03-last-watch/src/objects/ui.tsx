@@ -3,7 +3,9 @@ import { ShipEvent, ShipSystem, shipSystems } from "@/objects/ship.ts";
 import { emitEvent, getUiState } from "gamekit-engine/core/scene";
 import { getAssetUrl } from "gamekit-engine/core/assets";
 
-type UIState = { ship: ReturnType<typeof shipSystems> };
+type UIState = {
+  ship: Pick<ReturnType<typeof shipSystems>, "hull" | "reactor" | "radiator" | "shield" | "lifeSupport" | "powerOrder">;
+};
 
 const createUiState = (): UIState => {
   return {
@@ -33,21 +35,19 @@ const createUiState = (): UIState => {
         fault: false,
       },
       shield: {
-        strength: 0,
-        maxStrength: 0,
-        charging: false,
         maxPower: 0,
         currentPower: 0,
+        charging: false,
+        strength: 0,
+        maxStrength: 0,
         maxChargeRate: 0,
         chargeRate: 0,
         dischargeRate: 0,
       },
       lifeSupport: {
-        enabled: false,
-        integrity: 0,
         maxPower: 0,
-        requestedPower: 0,
         currentPower: 0,
+        enabled: false,
         maxO2ProductionRate: 0,
         o2ProductionRate: 0,
         maxO2Level: 0,
@@ -68,58 +68,7 @@ export const userInterface = createUI({
         <ReactorPanel />
         <RadiatorPanel />
         <ShieldPanel />
-
-        {/*<div>*/}
-        {/*  <p class="text-center font-bold">LIFE SUPPORT</p>*/}
-
-        {/*  <table class="table table-sm w-full">*/}
-        {/*    <tbody>*/}
-        {/*      <tr>*/}
-        {/*        <td colspan={2}>*/}
-        {/*          <button*/}
-        {/*            type="button"*/}
-        {/*            class={cn(*/}
-        {/*              "switch group relative inline-block w-10 h-6 border border-gray-300 rounded-full transition-colors",*/}
-        {/*              "hover:cursor-pointer box-content data-[checked=true]:border-green-600",*/}
-        {/*            )}*/}
-        {/*            onclick={() => emitEvent(ShipEvent.TOGGLE_LIFE_SUPPORT, !state.ship.lifeSupport.enabled)}*/}
-        {/*            data-checked={state.ship.lifeSupport.enabled}>*/}
-        {/*            <span*/}
-        {/*              class={cn(*/}
-        {/*                "absolute top-0 left-0 size-6 bg-gray-400 rounded-full shadow-2xl transition-transform transition-colors",*/}
-        {/*                "group-data-[checked=true]:translate-x-[calc(100%-7px)] group-data-[checked=true]:bg-green-400",*/}
-        {/*              )}*/}
-        {/*            />*/}
-        {/*          </button>*/}
-        {/*        </td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Max Power Draw</td>*/}
-        {/*        <td class="text-right">{(state.ship.lifeSupport.maxPower / 1000).toFixed(1)}GW</td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Current Power</td>*/}
-        {/*        <td class="text-right">{(state.ship.lifeSupport.currentPower / 1000).toFixed(1)}GW</td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Oxygen Level</td>*/}
-        {/*        <td class="text-right">*/}
-        {/*          {((state.ship.lifeSupport.currentO2Level / state.ship.lifeSupport.maxO2Level) * 100).toFixed(1)}%*/}
-        {/*        </td>*/}
-        {/*      </tr>*/}
-
-        {/*      <tr>*/}
-        {/*        <td>Net Production Rate</td>*/}
-        {/*        <td class="text-right">*/}
-        {/*          {(state.ship.lifeSupport.o2ProductionRate - state.ship.lifeSupport.o2ConsumptionRate).toFixed(1)}*/}
-        {/*        </td>*/}
-        {/*      </tr>*/}
-        {/*    </tbody>*/}
-        {/*  </table>*/}
-        {/*</div>*/}
+        <LifeSupportPanel />
       </div>
     );
   },
@@ -365,9 +314,66 @@ function ShieldPanel() {
 
       <button
         class="w-full border border-yellow-400 rounded-none data-[charging=true]:bg-yellow-400 data-[charging=true]:text-black hover:cursor-pointer text-sm font-bold py-2"
-        onclick={toggleShieldCharge}
+        onclick={toggleChargeShield}
         data-charging={charging}>
         {charging ? "CHARGING" : "CHARGE"}
+      </button>
+    </div>
+  );
+}
+
+function LifeSupportPanel() {
+  const state = getUiState<UIState>();
+  const maxPower = state.ship.lifeSupport.maxPower / 1000;
+  const currentPower = state.ship.lifeSupport.currentPower / 1000;
+  const oxygenPercent = (100 * state.ship.lifeSupport.currentO2Level) / state.ship.lifeSupport.maxO2Level;
+  const enabled = state.ship.lifeSupport.enabled;
+
+  return (
+    <div class="relative flex flex-col bg-black p-4 text-pink-400 space-y-4">
+      <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">LIFE SUPPORT</p>
+
+      <div class="border border-pink-400 p-4 space-y-2">
+        <div class={"relative flex items-center gap-4"}>
+          <img src={getAssetUrl("power.svg")} class="size-6" alt="power icon" />
+
+          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+            <small class="font-bold">
+              Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
+            </small>
+
+            <div
+              class="absolute left-0 top-0 size-full grid place-items-center bg-pink-400"
+              style={{ clipPath: `inset(0 ${(100 * (maxPower - currentPower)) / maxPower}% 0 0)` }}>
+              <small class="font-bold text-black">
+                Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class={"relative flex items-center gap-4"}>
+          <img src={getAssetUrl("oxygen.svg")} class="size-6" alt="oxygen icon" />
+
+          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+            <small class="font-bold">Oxygen [ {oxygenPercent.toFixed(1)}% ]</small>
+
+            <div
+              class="absolute left-0 top-0 size-full grid place-items-center bg-pink-400"
+              style={{ clipPath: `inset(0 ${100 - oxygenPercent}% 0 0)` }}>
+              <small class="font-bold text-black">Oxygen [ {oxygenPercent.toFixed(1)}% ]</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="flex-1" />
+
+      <button
+        class="w-full border border-pink-400 rounded-none data-[enabled=true]:bg-pink-400 data-[enabled=true]:text-black hover:cursor-pointer text-sm font-bold py-2"
+        onclick={toggleLifeSupport}
+        data-enabled={enabled}>
+        {enabled ? "TURN OFF" : "TURN ON"}
       </button>
     </div>
   );
@@ -381,6 +387,10 @@ function increaseRadiatorOutputPower(power: number) {
   emitEvent(ShipEvent.SET_RADIATOR_REQUESTED_POWER, power);
 }
 
-function toggleShieldCharge() {
+function toggleChargeShield() {
   emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE, 0);
+}
+
+function toggleLifeSupport() {
+  emitEvent(ShipEvent.TOGGLE_LIFE_SUPPORT, 0);
 }
