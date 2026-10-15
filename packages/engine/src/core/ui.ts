@@ -300,17 +300,19 @@ function createInstance(widget: Widget): WidgetInstance {
 function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstance {
   switch (target.type) {
     case "text": {
-      instance.element.textContent = target.text;
+      if ((instance as TextWidget).text !== target.text) {
+        instance.element.textContent = target.text;
+      }
+
       return Object.assign(instance, target);
     }
     case "html": {
       const element = instance.element as HTMLElement;
-      removeElementProps(element, instance.props);
-      applyElementProps(element, target.props);
+      applyElementProps(element, target.props, instance.props);
 
       const children = synchronizeInstances(element, instance.children, target.children);
       synchronizeDOMElements(element, instance.children, children);
-      return Object.assign(instance, { ...target, children });
+      return Object.assign(instance, { ...target, children, element });
     }
     case "function": {
       const element = instance.element as HTMLElement;
@@ -318,13 +320,13 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const output = normalizeToWidget(evaluateFunctionWidget(target, binding));
       const children = synchronizeInstances(element, instance.children, [output]);
       synchronizeDOMElements(element, instance.children, children);
-      return Object.assign(instance, { ...target, children });
+      return Object.assign(instance, { ...target, children, element, binding });
     }
     case "fragment": {
       const element = instance.element as HTMLElement;
       const children = synchronizeInstances(element, instance.children, target.children);
       synchronizeDOMElements(element, instance.children, children);
-      return Object.assign(instance, { ...target, children });
+      return Object.assign(instance, { ...target, children, element });
     }
   }
 }
@@ -390,7 +392,11 @@ function notifyInstanceUnmount(instance: WidgetInstance) {
 }
 
 /** @internal Applies `props` to an HTML element */
-function applyElementProps(element: HTMLElement, props: Record<string, unknown>) {
+function applyElementProps(
+  element: HTMLElement,
+  props: Record<string, unknown>,
+  prevProps?: Record<string, unknown>,
+) {
   for (const propKey in props) {
     if (propKey === "style") {
       element.style.cssText = "";
@@ -404,22 +410,21 @@ function applyElementProps(element: HTMLElement, props: Record<string, unknown>)
       } else element.setAttribute(propKey, props[propKey] as never);
     }
   }
-}
 
-/** @internal Removes `props` from an HTML element */
-function removeElementProps(element: HTMLElement, props: Record<string, unknown>) {
-  const propKeys = Object.keys(props);
+  if (prevProps) {
+    const obsoleteKeys = Object.keys(prevProps).filter((key) => !(key in props));
 
-  for (const propKey of propKeys) {
-    if (propKey === "style") {
-      element.style.cssText = "";
-    } else {
-      const info = find(html, propKey);
+    for (const propKey of obsoleteKeys) {
+      if (propKey === "style") {
+        element.style.cssText = "";
+      } else {
+        const info = find(html, propKey);
 
-      if (info.space) {
-        const propertyName = propKey in element ? propKey : info.property;
-        (element as unknown as Record<string, unknown>)[propertyName] = null;
-      } else element.removeAttribute(propKey);
+        if (info.space) {
+          const propertyName = propKey in element ? propKey : info.property;
+          (element as unknown as Record<string, unknown>)[propertyName] = null;
+        } else element.removeAttribute(propKey);
+      }
     }
   }
 }
