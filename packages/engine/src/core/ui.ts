@@ -171,11 +171,7 @@ function normalizeToWidget(val: null | undefined | string | number | boolean | W
 /** @internal Synchronizes a widget instance with a target descriptor */
 function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Widget) {
   if (!target) {
-    if (instance) {
-      notifyInstanceUnmount(instance);
-      host.removeChild(instance.element);
-    }
-
+    if (instance) notifyInstanceUnmount(instance);
     return null;
   }
 
@@ -183,10 +179,7 @@ function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Wid
     return updateInstance(instance, target);
   }
 
-  if (instance) {
-    notifyInstanceUnmount(instance);
-    host.removeChild(instance.element);
-  }
+  if (instance) notifyInstanceUnmount(instance);
 
   const newInstance = createInstance(target);
   host.appendChild(newInstance.element);
@@ -195,7 +188,7 @@ function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Wid
 }
 
 /** @internal Synchronizes multiple widget instances with target descriptors */
-function synchronizesInstances(host: Node, instances: WidgetInstance[], targets: Widget[]) {
+function synchronizeInstances(host: Node, instances: WidgetInstance[], targets: Widget[]) {
   const instancesBuffer = [...instances];
   const resolvedInstances: WidgetInstance[] = [];
 
@@ -271,7 +264,9 @@ function createInstance(widget: Widget): WidgetInstance {
       const element = document.createElement(widget.tag);
       applyElementProps(element, widget.props);
 
-      const children = synchronizesInstances(element, [], widget.children);
+      if (widget.ref) widget.ref.element = element;
+
+      const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
       return { ...widget, children, element };
     }
@@ -279,10 +274,11 @@ function createInstance(widget: Widget): WidgetInstance {
       const element = document.createElement("span");
       element.style.display = "contents";
 
+      if (widget.ref) widget.ref.element = element;
+
       const binding: Binding = { state: { data: [], index: 0 }, oncreate: [], ondestroy: [] };
       const output = normalizeToWidget(evaluateFunctionWidget(widget, binding));
-      const children = synchronizesInstances(element, [], [output]);
-      // TODO: Call oncreate after it is mounted
+      const children = synchronizeInstances(element, [], [output]);
 
       children.forEach((child) => element.appendChild(child.element));
       return { ...widget, binding, children, element };
@@ -291,7 +287,9 @@ function createInstance(widget: Widget): WidgetInstance {
       const element = document.createElement("span");
       element.style.display = "contents";
 
-      const children = synchronizesInstances(element, [], widget.children);
+      if (widget.ref) widget.ref.element = element;
+
+      const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
       return { ...widget, children, element };
     }
@@ -302,34 +300,31 @@ function createInstance(widget: Widget): WidgetInstance {
 function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstance {
   switch (target.type) {
     case "text": {
-      instance.element.textContent = (target as TextWidget).text;
-      return { ...instance, ...target };
+      instance.element.textContent = target.text;
+      return Object.assign(instance, target);
     }
     case "html": {
       const element = instance.element as HTMLElement;
       removeElementProps(element, instance.props);
       applyElementProps(element, target.props);
 
-      const children = synchronizesInstances(element, instance.children, target.children);
-      const childElements = children.map((child) => child.element);
-      element.replaceChildren(...childElements);
-      return { ...instance, ...target, children, element };
+      const children = synchronizeInstances(element, instance.children, target.children);
+      synchronizeDOMElements(element, instance.children, children);
+      return Object.assign(instance, { ...target, children });
     }
     case "function": {
       const element = instance.element as HTMLElement;
       const binding = instance.binding!;
       const output = normalizeToWidget(evaluateFunctionWidget(target, binding));
-      const children = synchronizesInstances(element, instance.children, [output]);
-      const childElements = children.map((child) => child.element);
-      element.replaceChildren(...childElements);
-      return { ...instance, ...target, children };
+      const children = synchronizeInstances(element, instance.children, [output]);
+      synchronizeDOMElements(element, instance.children, children);
+      return Object.assign(instance, { ...target, children });
     }
     case "fragment": {
       const element = instance.element as HTMLElement;
-      const children = synchronizesInstances(element, instance.children, target.children);
-      const childElements = children.map((child) => child.element);
-      element.replaceChildren(...childElements);
-      return { ...instance, ...target, children };
+      const children = synchronizeInstances(element, instance.children, target.children);
+      synchronizeDOMElements(element, instance.children, children);
+      return Object.assign(instance, { ...target, children });
     }
   }
 }
@@ -425,6 +420,32 @@ function removeElementProps(element: HTMLElement, props: Record<string, unknown>
         const propertyName = propKey in element ? propKey : info.property;
         (element as unknown as Record<string, unknown>)[propertyName] = null;
       } else element.removeAttribute(propKey);
+    }
+  }
+}
+
+/** @internal Synchronizes the DOM elements of the given element to match the target elements */
+function synchronizeDOMElements(
+  host: HTMLElement,
+  current: WidgetInstance[],
+  target: WidgetInstance[],
+) {
+  const currentChildElements = current.map((child) => child.element);
+  const targetChildElements = target.map((child) => child.element);
+
+  for (let idx = 0; idx < targetChildElements.length; idx++) {
+    const currentElement = currentChildElements[idx];
+    const updatedElement = targetChildElements[idx];
+
+    if (currentElement !== updatedElement) {
+      host.replaceChild(updatedElement, currentElement);
+    }
+  }
+
+  if (currentChildElements.length > targetChildElements.length) {
+    for (let idx = targetChildElements.length; idx < currentChildElements.length; idx++) {
+      const currentElement = currentChildElements[idx];
+      host.removeChild(currentElement);
     }
   }
 }
