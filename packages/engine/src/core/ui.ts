@@ -5,7 +5,7 @@ import { defined } from "@/utils/helpers";
 /** Represents a point for widget hooks to bind to */
 interface Binding {
   readonly state: {
-    readonly data: [];
+    readonly data: Any[];
     index: number;
   };
   readonly oncreate: (() => void)[];
@@ -123,11 +123,24 @@ export function ref<T extends HTMLElement = HTMLElement>() {
 }
 
 /** Creates a widget state object which persists between renders */
-export function state<T>(initial?: T extends undefined ? void : T) {
+export function state<T>(initial: T extends void ? void : T) {
   if (!currentBinding) throw new Error("state must be called within a function component");
 
-  // TODO: Finalize state hook
-  return [initial as T, (setter: T | ((val: T) => T)) => {}] as const;
+  const bindingSnapshot = currentBinding;
+  const idx = bindingSnapshot.state.index++;
+
+  if (!(idx in bindingSnapshot.state.data)) {
+    bindingSnapshot.state.data[idx] = initial;
+  }
+
+  const setState = (valueOrSetter: ((val: T) => T) | T) => {
+    if (typeof valueOrSetter === "function") {
+      const setter = valueOrSetter as (val: T) => T;
+      bindingSnapshot!.state.data[idx] = setter(bindingSnapshot!.state.data[idx]);
+    } else bindingSnapshot!.state.data[idx] = valueOrSetter;
+  };
+
+  return [bindingSnapshot.state.data[idx], setState] as const;
 }
 
 /** Registers a callback function to be executed when a UI function component is mounted */
@@ -181,10 +194,7 @@ function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Wid
 
   if (instance) notifyInstanceUnmount(instance);
 
-  const newInstance = createInstance(target);
-  host.appendChild(newInstance.element);
-
-  return newInstance;
+  return createInstance(host, target);
 }
 
 /** @internal Synchronizes multiple widget instances with target descriptors */
@@ -254,10 +264,11 @@ function instanceMatchesTargetIdentity(instance: WidgetInstance, target: Widget)
 }
 
 /** @internal Creates an instance from a widget descriptor */
-function createInstance(widget: Widget): WidgetInstance {
+function createInstance(host: Node, widget: Widget): WidgetInstance {
   switch (widget.type) {
     case "text": {
       const element = document.createTextNode(widget.text);
+      host.appendChild(element);
       return { ...widget, element, children: [] };
     }
     case "html": {
@@ -268,6 +279,8 @@ function createInstance(widget: Widget): WidgetInstance {
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
+      host.appendChild(element);
+
       return { ...widget, children, element };
     }
     case "function": {
@@ -281,6 +294,8 @@ function createInstance(widget: Widget): WidgetInstance {
       const children = synchronizeInstances(element, [], [output]);
 
       children.forEach((child) => element.appendChild(child.element));
+      host.appendChild(element);
+
       return { ...widget, binding, children, element };
     }
     case "fragment": {
@@ -291,6 +306,8 @@ function createInstance(widget: Widget): WidgetInstance {
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
+      host.appendChild(element);
+
       return { ...widget, children, element };
     }
   }
@@ -336,9 +353,9 @@ function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding) {
   const previousBinding = currentBinding;
 
   currentBinding = binding;
-  binding.state.index = 0;
-  binding.oncreate.splice(0);
-  binding.ondestroy.splice(0);
+  currentBinding.state.index = 0;
+  currentBinding.oncreate.splice(0);
+  currentBinding.ondestroy.splice(0);
 
   const rendered = widget.get({ ...widget.props, children: widget.children });
   currentBinding = previousBinding;
@@ -443,7 +460,9 @@ function synchronizeDOMElements(
     const updatedElement = targetChildElements[idx];
 
     if (currentElement !== updatedElement) {
-      host.replaceChild(updatedElement, currentElement);
+      if (currentElement) {
+        host.replaceChild(updatedElement, currentElement);
+      } else host.appendChild(updatedElement);
     }
   }
 
