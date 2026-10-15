@@ -46,3 +46,8 @@ export function delay(ms: number) {
 export function defined<T>(val: T | null | undefined): val is NonNullable<T> {
   return val !== null && val !== undefined;
 }
+
+/** Combines multiple CSS class names */
+export function cn(...classNames: unknown[]) {
+  return classNames.filter((name) => !!name).join(" ");
+}

@@ -1,17 +1,12 @@
 import { NativeSystemEvent, System, SystemEvent } from "@/core/system";
 import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/core/entity";
-import { debug, defined, getTimeDelta } from "@/utils/helpers";
+import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
-import {
-  createWidgetElement,
-  executeWidgetMountCallbacks,
-  syncWidgets,
-  UserInterface,
-} from "@/core/ui";
+import { renderUI, UserInterface } from "@/core/ui";
 import { merge as deepMerge } from "lodash";
 
 /** Represents metadata about a scene asset */
@@ -35,6 +30,8 @@ export interface Scene {
 
 /** @internal Registry to track scene objects. Used during HMR reconciliation */
 const sceneRegistry: Record<string, Scene> = {};
+/** @internal Root UI element */
+const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
 /** @internal The current scene, set from the app module */
 let currentScene: Scene | null = null;
 
@@ -166,14 +163,14 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
   if (typeof taskOrTimeoutMs === "function") {
     currentScene.timeouts.push(createTimeout(0, taskOrTimeoutMs));
   } else {
-    if (!task) throw new Error("cannot schedule an undefined task");
+    if (!task) throw new Error("undefined task");
     currentScene.timeouts.push(createTimeout(taskOrTimeoutMs, task));
   }
 }
 
 /** @internal Called by the app module to set the current scene */
 export function setCurrentScene(scene: Scene) {
-  if (!scene) throw new Error("cannot set a null scene");
+  if (!scene) throw new Error("null scene");
   currentScene = scene;
 }
 
@@ -203,21 +200,8 @@ export async function startScene(scene: Scene) {
   }
 
   if (scene.ui) {
-    const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
-    scene.ui.state = scene.ui.createState?.() ?? {};
-    scene.ui.widget = scene.ui.build({ state: scene.ui.state });
-    scene.ui.rootWidget = {
-      type: "div",
-      elementType: "html",
-      children: [scene.ui.widget],
-      binds: { mounts: [], unmounts: [] },
-      element: uiRoot,
-      props: {},
-    };
-
-    const widgetElement = createWidgetElement(scene.ui.widget);
-    uiRoot.replaceChildren(widgetElement);
-    executeWidgetMountCallbacks(scene.ui.widget!);
+    scene.ui.stateSnapshot = JSON.stringify(scene.ui.state);
+    renderUI(uiRoot, scene.ui);
   }
 
   for (const systemId in scene.systems) {
@@ -247,8 +231,7 @@ export async function updateScene(scene: Scene) {
     const uiStateSnapshot = JSON.stringify(scene.ui.state);
 
     if (uiStateSnapshot !== scene.ui.stateSnapshot) {
-      const updatedWidget = scene.ui.build({ state: scene.ui.state! });
-      syncWidgets(scene.ui.rootWidget!, scene.ui.widget!, updatedWidget);
+      renderUI(uiRoot, scene.ui);
       scene.ui.stateSnapshot = uiStateSnapshot;
     }
   }
@@ -463,13 +446,13 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        scene.ui.state = deepMerge({}, newScene.ui.createState?.(), scene.ui.state);
-
-        const updatedWidget = newScene.ui.build({ state: scene.ui.state! });
-        syncWidgets(scene.ui.rootWidget!, scene.ui.widget!, updatedWidget);
-
-        (scene.ui as Writable<UserInterface<Any>>).build = newScene.ui.build;
+        (scene.ui as Writable<UserInterface<Any>>).get = newScene.ui.get;
         (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
+        (scene.ui as Writable<UserInterface<Any>>).createState = newScene.ui.createState;
+
+        scene.ui.state = deepMerge({}, scene.ui.createState?.(), scene.ui.state);
+
+        renderUI(uiRoot, scene.ui);
       }
     }
 
@@ -481,10 +464,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 export async function disposeScene(scene: Scene) {
   debug(`disposing "${scene.id}" scene`);
 
-  if (defined(scene.ui?.rootWidget)) {
-    // Clear all the children from the uiRoot layer
-    (scene.ui.rootWidget.element as HTMLElement).replaceChildren();
-  }
+  uiRoot.replaceChildren();
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
