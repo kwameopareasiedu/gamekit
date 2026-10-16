@@ -1,3 +1,26 @@
+@theme {
+  --animate-blink: blink 1s step-start infinite;
+
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 15%;
+      filter: grayscale();
+    }
+
+    50% {
+      opacity: 100%;
+      filter: none;
+    }
+  }
+}
+
 html {
   font-size: 14px;
+}
+
+input[type="range"] {
+  &::-webkit-slider-thumb {
+    @apply opacity-0;
+  }
 }

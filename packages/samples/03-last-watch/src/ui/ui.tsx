@@ -1,9 +1,11 @@
-import { createUI, oncreate, state } from "gamekit-engine/core/ui";
+import { createUI } from "gamekit-engine/core/ui";
 import { ShipEvent, ShipSystem, shipSystems } from "@/objects/ship.ts";
 import { emitEvent, getUiState } from "gamekit-engine/core/scene";
 import { getAssetUrl } from "gamekit-engine/core/assets";
-import { cn } from "gamekit-engine/utils/helpers";
-import { JSX } from "gamekit-engine/utils/jsx-runtime";
+import { Slider } from "@/ui/slider.tsx";
+import { Indicator } from "@/ui/indicator.tsx";
+import { SVG } from "gamekit-engine/prefabs/ui";
+import { Panel } from "@/ui/panel.tsx";
 
 type UIState = {
   ship: Pick<ReturnType<typeof shipSystems>, "hull" | "reactor" | "radiator" | "shield" | "lifeSupport" | "powerOrder">;
@@ -66,14 +68,17 @@ export const userInterface = createUI({
   createState: createUiState,
   get() {
     return (
-      <>
-        <div class="fixed left-0 right-0 bottom-0 overflow-hidden grid grid-cols-4 font-mono">
+      <div class="w-screen h-screen overflow-hidden flex items-end font-mono p-4 gap-4">
+        <div class="min-w-90">
           <ReactorPanel />
-          <RadiatorPanel />
-          <ShieldPanel />
-          <LifeSupportPanel />
         </div>
-      </>
+
+        <span class="flex-1" />
+
+        <RadiatorPanel />
+        <ShieldPanel />
+        <LifeSupportPanel />
+      </div>
     );
   },
   react: {
@@ -83,39 +88,6 @@ export const userInterface = createUI({
   },
 });
 
-interface SliderProps extends Omit<JSX.IntrinsicElements["input"], "type"> {
-  thumbClass?: string;
-}
-
-function Slider({ class: className, style, oninput, thumbClass, ...props }: SliderProps) {
-  const [val, setVal] = state(parseInt(props.value?.toString() ?? "0") || 0);
-
-  oncreate(() => console.log(val));
-
-  return (
-    <div class={cn("relative w-full", className)} style={style}>
-      <input
-        {...props}
-        type="range"
-        class="w-full appearance-none"
-        oninput={(e: Event) => {
-          const el = e.target as HTMLInputElement;
-          const value = Number(el.value) || 0;
-          const max = Number(props.max ?? "0");
-          const percent = (100 * value) / max;
-          setVal(percent);
-          oninput?.(e);
-        }}
-      />
-
-      <span
-        class={cn("absolute text-white top-0 left-0 w-5 h-full z-10 pointer-events-none", thumbClass)}
-        style={{ left: `${val}%`, transform: `translateX(${-val}%)` }}
-      />
-    </div>
-  );
-}
-
 function ReactorPanel() {
   const state = getUiState<UIState>();
   const max = state.ship.reactor.maxPower / 1000;
@@ -124,11 +96,11 @@ function ReactorPanel() {
   const integrity = state.ship.reactor.integrity * 100;
   const heat = state.ship.reactor.heat;
   const maxHeat = state.ship.reactor.maxHeat;
+  const overheat = heat > state.ship.reactor.heatTolerance;
+  const damage = heat > 0.925 * maxHeat;
 
   return (
-    <div class="relative bg-black p-4 text-lime-400 space-y-4">
-      <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">REACTOR</p>
-
+    <Panel label="REACTOR" class="bg-lime-400/5 text-lime-400">
       <div class="border border-lime-400 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
           <img src={getAssetUrl("health.svg")} class="w-6 h-4" alt="integrity icon" />
@@ -187,9 +159,14 @@ function ReactorPanel() {
         </div>
       </div>
 
+      <div class="flex items-center gap-2.5">
+        <Indicator label="DMG" icon="hazard.svg" class="text-red-500" enabled={damage} />
+        <Indicator label="Ovht" icon="overheat.svg" class="text-orange-500" enabled={overheat} />
+      </div>
+
       <div class="">
         <div class="flex items-center justify-between">
-          <small>TARGET OUTPUT</small>
+          <small>POWER LIMIT</small>
           <small class="font-bold">{operating.toFixed(1)}GW</small>
         </div>
 
@@ -206,7 +183,7 @@ function ReactorPanel() {
           }}
         />
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -217,13 +194,11 @@ function RadiatorPanel() {
   const currentPower = state.ship.radiator.currentPower / 1000;
   const coolingRate = state.ship.radiator.coolingRate;
   const maxCoolingRate = state.ship.radiator.maxCoolingRate;
-  const efficiency = state.ship.radiator.efficiency * 100;
+  const lowPower = currentPower < 0.75 * requestedPower;
   const fault = state.ship.radiator.fault;
 
   return (
-    <div class="relative bg-black p-4 text-cyan-400 space-y-4">
-      <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">RADIATOR</p>
-
+    <Panel label="RADIATOR" class="bg-cyan-400/5 text-cyan-400">
       <div class="border border-cyan-400 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
           <img src={getAssetUrl("power.svg")} class="size-6" alt="power icon" />
@@ -265,21 +240,12 @@ function RadiatorPanel() {
             </div>
           </div>
         </div>
-
-        <div class={"relative flex items-center gap-4"}>
-          <img src={getAssetUrl("warn.svg")} class="size-6" alt="fan icon" />
-
-          <div
-            class="group flex-1 border border-slate-800 grid place-items-center z-0 h-6 data-[fault=true]:bg-red-400 data-[fault=true]:border-red-500"
-            data-fault={fault}>
-            <small class="font-bold text-slate-800 group-[&[data-fault=true]]:text-black text-xs">
-              {fault ? `FAULT DETECTED!!! EFFICIENCY: ${efficiency.toFixed(1)}%` : "NO FAULT DETECTED"}
-            </small>
-          </div>
-        </div>
       </div>
 
-      <span class="flex-1" />
+      <div class="flex items-center gap-2.5">
+        <Indicator label="Flt" icon="danger.svg" class="text-red-500" enabled={fault} />
+        <Indicator label="L.PW" icon="voltage.svg" class="text-orange-500" enabled={lowPower} />
+      </div>
 
       <div class="">
         <div class="flex items-center justify-between">
@@ -300,7 +266,7 @@ function RadiatorPanel() {
           }}
         />
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -310,11 +276,11 @@ function ShieldPanel() {
   const currentPower = state.ship.shield.currentPower / 1000;
   const strengthPercent = (100 * state.ship.shield.strength) / state.ship.shield.maxStrength;
   const charging = state.ship.shield.charging;
+  const lowPower = charging && currentPower < 0.05 * maxPower;
+  const lowShield = strengthPercent < 35;
 
   return (
-    <div class="relative flex flex-col bg-black p-4 text-yellow-400 gap-4">
-      <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">SHIELD</p>
-
+    <Panel label="SHIELD" class="bg-yellow-400/5 text-yellow-400">
       <div class="border border-yellow-400 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
           <img src={getAssetUrl("power.svg")} class="size-6" alt="power icon" />
@@ -335,7 +301,7 @@ function ShieldPanel() {
         </div>
 
         <div class={"relative flex items-center gap-4"}>
-          <img src={getAssetUrl("shield.svg")} class="size-6" alt="shield icon" />
+          <SVG path="shield.svg" class="size-6 text-white" />
 
           <div class="relative flex-1 border grid place-items-center z-0 h-6">
             <small class="font-bold">Strength [ {strengthPercent.toFixed(1)}% ]</small>
@@ -349,7 +315,10 @@ function ShieldPanel() {
         </div>
       </div>
 
-      <span class="flex-1" />
+      <div class="flex items-center gap-2.5">
+        <Indicator label="Shld" icon="shield.svg" class="text-red-500" enabled={lowShield} />
+        <Indicator label="L.PW" icon="voltage.svg" class="text-orange-500" enabled={lowPower} />
+      </div>
 
       <button
         class="w-full border border-yellow-400 rounded-none data-[charging=true]:bg-yellow-400 data-[charging=true]:text-black hover:cursor-pointer text-sm font-bold py-2"
@@ -357,7 +326,7 @@ function ShieldPanel() {
         data-charging={charging}>
         {charging ? "CHARGING" : "CHARGE"}
       </button>
-    </div>
+    </Panel>
   );
 }
 
@@ -367,10 +336,12 @@ function LifeSupportPanel() {
   const currentPower = state.ship.lifeSupport.currentPower / 1000;
   const oxygenPercent = (100 * state.ship.lifeSupport.currentO2Level) / state.ship.lifeSupport.maxO2Level;
   const enabled = state.ship.lifeSupport.enabled;
+  const lowPower = enabled && currentPower < 0.4 * maxPower;
+  const lowOxygen = oxygenPercent < 35;
 
   return (
-    <div class="relative flex flex-col bg-black p-4 text-pink-400 space-y-4">
-      <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">LIFE SUPPORT</p>
+    <Panel label="LIFE SUPPORT" class="bg-pink-400/10 p-4 text-pink-400">
+      <p class="absolute left-1/2 top-0 -translate-1/2 text-center font-bold! bg-black px-1">LIFE SUPPORT</p>
 
       <div class="border border-pink-400 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
@@ -392,7 +363,7 @@ function LifeSupportPanel() {
         </div>
 
         <div class={"relative flex items-center gap-4"}>
-          <img src={getAssetUrl("oxygen.svg")} class="size-6" alt="oxygen icon" />
+          <img src={getAssetUrl("oxygen-tank.svg")} class="size-6" alt="oxygen icon" />
 
           <div class="relative flex-1 border grid place-items-center z-0 h-6">
             <small class="font-bold">Oxygen [ {oxygenPercent.toFixed(1)}% ]</small>
@@ -406,7 +377,10 @@ function LifeSupportPanel() {
         </div>
       </div>
 
-      <span class="flex-1" />
+      <div class="flex items-center gap-2.5">
+        <Indicator label="Shld" icon="oxygen.svg" class="text-red-500" enabled={lowOxygen} />
+        <Indicator label="L.PW" icon="voltage.svg" class="text-orange-500" enabled={lowPower} />
+      </div>
 
       <button
         class="w-full border border-pink-400 rounded-none data-[enabled=true]:bg-pink-400 data-[enabled=true]:text-black hover:cursor-pointer text-sm font-bold py-2"
@@ -414,7 +388,7 @@ function LifeSupportPanel() {
         data-enabled={enabled}>
         {enabled ? "TURN OFF" : "TURN ON"}
       </button>
-    </div>
+    </Panel>
   );
 }
 

@@ -50,7 +50,7 @@ export default async function () {
             entities: 0,
           };
         },
-        build({ state }) {
+        get({ state }) {
           return (
             <div class="**:text-pink-500 size-full flex items-center justify-center">
               <img src={getAssetUrl("frigate.png")} alt="Frigate" />

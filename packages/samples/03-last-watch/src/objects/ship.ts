@@ -165,13 +165,14 @@ export const shipUpdater = createSystem({
             const currentPower = Math.min(shield.maxPower, availablePower);
             shield.currentPower = lerp(shield.currentPower, currentPower, dt);
             shield.chargeRate = (shield.currentPower / shield.maxPower) * shield.maxChargeRate;
-            shield.strength = clamp(shield.strength + shield.chargeRate * dt, 0, shield.maxStrength);
             systemOperatingPower = shield.currentPower;
           } else if (shield.strength > 0) {
-            shield.strength = clamp(shield.strength - shield.dischargeRate * dt, 0, shield.maxStrength);
             shield.currentPower = lerp(shield.currentPower, 0, dt);
             shield.chargeRate = 0;
           }
+
+          const netChargingRate = shield.chargeRate - shield.dischargeRate;
+          shield.strength = clamp(shield.strength + netChargingRate * dt, 0, shield.maxStrength);
         } else if (sys === ShipSystem.LIFE_SUPPORT) {
           if (lifeSupport.enabled && availablePower > 0.1) {
             const currentPower = Math.min(lifeSupport.maxPower, availablePower);
