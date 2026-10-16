@@ -160,7 +160,7 @@ export function ondestroy(callback: () => void) {
 
 /** @internal Renders a widget to the root DOM element, optionally synchronizing an existing instance */
 export function renderUI(root: HTMLElement, ui: UserInterface<Any>) {
-  const target = ui.get(ui.state);
+  const target = ui.get({ state: ui.state });
   const instance = synchronizeInstance(root, ui.instance, target);
 
   if (instance) {
@@ -180,7 +180,7 @@ function normalizeToWidget(val: null | undefined | string | number | boolean | W
   } else if (val.type === "text") {
     return val;
   } else {
-    return { ...val, children: val.children.map(normalizeToWidget) };
+    return { ...val, children: val.children.flat(Infinity).map(normalizeToWidget) };
   }
 }
 
@@ -339,6 +339,8 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const element = instance.element as HTMLElement;
       applyElementProps(element, target.props, instance.props);
 
+      if (target.ref) target.ref.element = element;
+
       const children = synchronizeInstances(element, instance.children, target.children);
       synchronizeDOMElements(element, instance.children, children);
       return Object.assign(instance, { ...target, children, element });
@@ -348,12 +350,18 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const binding = instance.binding!;
       const output = normalizeToWidget(evaluateFunctionWidget(target, binding));
       const children = synchronizeInstances(element, instance.children, [output]);
+
+      if (target.ref) target.ref.element = element;
+
       synchronizeDOMElements(element, instance.children, children);
       return Object.assign(instance, { ...target, children, element, binding });
     }
     case "fragment": {
       const element = instance.element as HTMLElement;
       const children = synchronizeInstances(element, instance.children, target.children);
+
+      if (target.ref) target.ref.element = element;
+
       synchronizeDOMElements(element, instance.children, children);
       return Object.assign(instance, { ...target, children, element });
     }

@@ -133,7 +133,7 @@ export function removeEntity(entity: Entity) {
 }
 
 /** Emits an event to the systems of the current scene */
-export function emitEvent(type: string, data: unknown) {
+export function emitEvent(type: string, data?: unknown) {
   if (!currentScene) throw new Error("no current scene");
 
   if (!currentScene.events[type]) {

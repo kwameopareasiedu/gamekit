@@ -30,5 +30,5 @@ export function SVG({ path, class: _class }: SVGProps) {
     });
   });
 
-  return <div ref={root} class={_class} />;
+  return <span ref={root} class={_class} />;
 }
