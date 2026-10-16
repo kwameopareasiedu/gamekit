@@ -72,11 +72,11 @@ export const userInterface = createUI({
         {state.ship.powerOrder.map((sys) => {
           switch (sys) {
             case ShipSystem.RADIATOR:
-              return <RadiatorPanel />;
+              return <RadiatorPanel key={sys} />;
             case ShipSystem.SHIELD:
-              return <ShieldPanel />;
+              return <ShieldPanel key={sys} />;
             case ShipSystem.LIFE_SUPPORT:
-              return <LifeSupportPanel />;
+              return <LifeSupportPanel key={sys} />;
             default:
               return null;
           }

@@ -85,6 +85,8 @@ let currentBinding: Binding | null = null;
 /** @internal Current namespace for document.createElementNS() call */
 let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
   "http://www.w3.org/1999/xhtml";
+/** @internal Constant placeholder element used during element swaps */
+const placeholderElement = document.createElement("span");
 
 /** Creates a UI system for a scene */
 export function createUI<S extends object>(
@@ -180,7 +182,7 @@ function normalizeToWidget(val: null | undefined | string | number | boolean | W
   } else if (val.type === "text") {
     return val;
   } else {
-    return { ...val, children: val.children.flat(Infinity).map(normalizeToWidget) };
+    return { ...val, children: val.children.map(normalizeToWidget) };
   }
 }
 
@@ -482,15 +484,27 @@ function synchronizeDOMElements(
 ) {
   const currentChildElements = current.map((child) => child.element);
   const targetChildElements = target.map((child) => child.element);
+  const skippedCurrentElements = [] as Node[];
 
   for (let idx = 0; idx < targetChildElements.length; idx++) {
     const currentElement = currentChildElements[idx];
-    const updatedElement = targetChildElements[idx];
+    const targetElement = targetChildElements[idx];
 
-    if (currentElement !== updatedElement) {
+    if (skippedCurrentElements.includes(currentElement)) continue;
+
+    if (currentElement !== targetElement) {
       if (currentElement) {
-        host.replaceChild(updatedElement, currentElement);
-      } else host.appendChild(updatedElement);
+        if (host.contains(targetElement)) {
+          // Host contains targetElement at a different position, perform a swap and track the
+          // targetElement. In this case, targetElement will become the currentElement at a later
+          // iteration and when that happens, we would skip it, else the swap will be undone
+          skippedCurrentElements.push(targetElement);
+
+          host.replaceChild(placeholderElement, currentElement);
+          host.replaceChild(currentElement, targetElement);
+          host.replaceChild(targetElement, placeholderElement);
+        } else host.replaceChild(targetElement, currentElement);
+      } else host.appendChild(targetElement);
     }
   }
 
