@@ -1,7 +1,9 @@
-import { createUI } from "gamekit-engine/core/ui";
+import { createUI, oncreate, state } from "gamekit-engine/core/ui";
 import { ShipEvent, ShipSystem, shipSystems } from "@/objects/ship.ts";
 import { emitEvent, getUiState } from "gamekit-engine/core/scene";
 import { getAssetUrl } from "gamekit-engine/core/assets";
+import { cn } from "gamekit-engine/utils/helpers";
+import { JSX } from "gamekit-engine/utils/jsx-runtime";
 
 type UIState = {
   ship: Pick<ReturnType<typeof shipSystems>, "hull" | "reactor" | "radiator" | "shield" | "lifeSupport" | "powerOrder">;
@@ -62,14 +64,16 @@ const createUiState = (): UIState => {
 
 export const userInterface = createUI({
   createState: createUiState,
-  build() {
+  get() {
     return (
-      <div class="fixed left-0 right-0 bottom-0 overflow-hidden grid grid-cols-4 font-mono">
-        <ReactorPanel />
-        <RadiatorPanel />
-        <ShieldPanel />
-        <LifeSupportPanel />
-      </div>
+      <>
+        <div class="fixed left-0 right-0 bottom-0 overflow-hidden grid grid-cols-4 font-mono">
+          <ReactorPanel />
+          <RadiatorPanel />
+          <ShieldPanel />
+          <LifeSupportPanel />
+        </div>
+      </>
     );
   },
   react: {
@@ -78,6 +82,39 @@ export const userInterface = createUI({
     },
   },
 });
+
+interface SliderProps extends Omit<JSX.IntrinsicElements["input"], "type"> {
+  thumbClass?: string;
+}
+
+function Slider({ class: className, style, oninput, thumbClass, ...props }: SliderProps) {
+  const [val, setVal] = state(parseInt(props.value?.toString() ?? "0") || 0);
+
+  oncreate(() => console.log(val));
+
+  return (
+    <div class={cn("relative w-full", className)} style={style}>
+      <input
+        {...props}
+        type="range"
+        class="w-full appearance-none"
+        oninput={(e: Event) => {
+          const el = e.target as HTMLInputElement;
+          const value = Number(el.value) || 0;
+          const max = Number(props.max ?? "0");
+          const percent = (100 * value) / max;
+          setVal(percent);
+          oninput?.(e);
+        }}
+      />
+
+      <span
+        class={cn("absolute text-white top-0 left-0 w-5 h-full z-10 pointer-events-none", thumbClass)}
+        style={{ left: `${val}%`, transform: `translateX(${-val}%)` }}
+      />
+    </div>
+  );
+}
 
 function ReactorPanel() {
   const state = getUiState<UIState>();
@@ -156,13 +193,13 @@ function ReactorPanel() {
           <small class="font-bold">{operating.toFixed(1)}GW</small>
         </div>
 
-        <input
-          type="range"
+        <Slider
           min={0}
           step={100}
-          value={state.ship.reactor.operatingPower}
           max={state.ship.reactor.maxPower}
-          class="w-full appearance-none accent-lime-400 bg-green-900 h-4 rounded-none cursor-pointer"
+          value={state.ship.reactor.operatingPower}
+          class="w-full bg-green-900 h-4 rounded-none cursor-pointer"
+          thumbClass="bg-lime-400"
           oninput={(e: Event) => {
             const el = e.target as HTMLInputElement;
             setReactorOutputPower(parseInt(el.value));
@@ -242,19 +279,21 @@ function RadiatorPanel() {
         </div>
       </div>
 
+      <span class="flex-1" />
+
       <div class="">
         <div class="flex items-center justify-between">
           <small>DEMAND</small>
           <small class="font-bold">{requestedPower.toFixed(1)}GW</small>
         </div>
 
-        <input
-          type="range"
+        <Slider
           min={0}
           step={100}
           max={state.ship.radiator.maxPower}
           value={state.ship.radiator.requestedPower}
           class="w-full appearance-none accent-cyan-400 bg-cyan-900 h-4 rounded-none cursor-pointer"
+          thumbClass="bg-cyan-400"
           oninput={(e: Event) => {
             const el = e.target as HTMLInputElement;
             increaseRadiatorOutputPower(parseInt(el.value));
@@ -273,7 +312,7 @@ function ShieldPanel() {
   const charging = state.ship.shield.charging;
 
   return (
-    <div class="relative flex flex-col bg-black p-4 text-yellow-400 space-y-4">
+    <div class="relative flex flex-col bg-black p-4 text-yellow-400 gap-4">
       <p class="absolute left-1/2 -translate-x-1/2 top-1.5 text-center font-bold! bg-black px-1">SHIELD</p>
 
       <div class="border border-yellow-400 p-4 space-y-2">

@@ -1,13 +1,17 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 
-import type { HTMLAttributesBy_native } from "dom-types";
+import type { HTMLAttributesBy_native, SVGAttributesBy_native } from "dom-types";
 import { ElementRef, Widget, WidgetBuilder } from "@/core/ui";
+
+type ElementTagNameMap = HTMLElementTagNameMap & SVGElementTagNameMap;
+
+type AttributesBy_native = HTMLAttributesBy_native & SVGAttributesBy_native;
 
 export namespace JSX {
   export type IntrinsicElements = {
-    [K in keyof HTMLElementTagNameMap]: HTMLAttributesBy_native[K] & {
+    [K in keyof ElementTagNameMap]: AttributesBy_native[K] & {
       children?: Any;
-      ref?: ElementRef<HTMLElementTagNameMap[K]>;
+      ref?: ElementRef<ElementTagNameMap[K]>;
       key?: string | number;
     };
   };

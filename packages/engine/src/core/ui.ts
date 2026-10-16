@@ -15,7 +15,7 @@ interface Binding {
 /** Represents common fields for all widget descriptors */
 interface WidgetBase {
   readonly key?: string;
-  readonly ref?: ElementRef;
+  readonly ref?: ElementRef<Any>;
   props: { [k: string]: unknown };
 }
 
@@ -59,7 +59,7 @@ type WidgetInstance = Widget & {
 };
 
 /** Represents a reference to a mounted DOM element */
-export type ElementRef<T extends HTMLElement = HTMLElement> = { element: T | null };
+export type ElementRef<T extends HTMLElement | SVGElement> = { element: T | null };
 
 /** A specialized scene system which manages the scene's UI */
 export interface UserInterface<S extends object> {
@@ -82,6 +82,9 @@ export interface UserInterface<S extends object> {
 
 /** @internal Custom widget binding target */
 let currentBinding: Binding | null = null;
+/** @internal Current namespace for document.createElementNS() call */
+let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
+  "http://www.w3.org/1999/xhtml";
 
 /** Creates a UI system for a scene */
 export function createUI<S extends object>(
@@ -118,7 +121,7 @@ export function createUI<S extends object>(
 }
 
 /** Creates an element reference to be assigned to html elements */
-export function ref<T extends HTMLElement = HTMLElement>() {
+export function ref<T extends HTMLElement | SVGElement>() {
   return { element: null } as ElementRef<T>;
 }
 
@@ -193,6 +196,15 @@ function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Wid
   }
 
   if (instance) notifyInstanceUnmount(instance);
+
+  if (((target as HTMLWidget).tag as string) === "svg") {
+    const prevElementNamespace = elementNamespace;
+    elementNamespace = "http://www.w3.org/2000/svg";
+
+    const instance = createInstance(host, target);
+    elementNamespace = prevElementNamespace;
+    return instance;
+  }
 
   return createInstance(host, target);
 }
@@ -272,7 +284,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
       return { ...widget, element, children: [] };
     }
     case "html": {
-      const element = document.createElement(widget.tag);
+      const element = document.createElementNS(elementNamespace, widget.tag);
       applyElementProps(element, widget.props);
 
       if (widget.ref) widget.ref.element = element;
@@ -410,21 +422,25 @@ function notifyInstanceUnmount(instance: WidgetInstance) {
 
 /** @internal Applies `props` to an HTML element */
 function applyElementProps(
-  element: HTMLElement,
+  element: Element,
   props: Record<string, unknown>,
   prevProps?: Record<string, unknown>,
 ) {
   for (const propKey in props) {
-    if (propKey === "style") {
-      element.style.cssText = "";
-      Object.assign(element.style, props[propKey]);
-    } else {
-      const info = find(html, propKey);
+    try {
+      if (propKey === "style") {
+        (element as HTMLElement).style.cssText = "";
+        Object.assign((element as HTMLElement).style, props[propKey]);
+      } else {
+        const info = find(html, propKey);
 
-      if (info.space) {
-        const propertyName = propKey in element ? propKey : info.property;
-        (element as unknown as Record<string, unknown>)[propertyName] = props[propKey];
-      } else element.setAttribute(propKey, props[propKey] as never);
+        if (info.space) {
+          const propertyName = propKey in element ? propKey : info.property;
+          (element as unknown as Record<string, unknown>)[propertyName] = props[propKey];
+        } else element.setAttribute(propKey, props[propKey] as never);
+      }
+    } catch {
+      /* No-op */
     }
   }
 
@@ -432,15 +448,19 @@ function applyElementProps(
     const obsoleteKeys = Object.keys(prevProps).filter((key) => !(key in props));
 
     for (const propKey of obsoleteKeys) {
-      if (propKey === "style") {
-        element.style.cssText = "";
-      } else {
-        const info = find(html, propKey);
+      try {
+        if (propKey === "style") {
+          (element as HTMLElement).style.cssText = "";
+        } else {
+          const info = find(html, propKey);
 
-        if (info.space) {
-          const propertyName = propKey in element ? propKey : info.property;
-          (element as unknown as Record<string, unknown>)[propertyName] = null;
-        } else element.removeAttribute(propKey);
+          if (info.space) {
+            const propertyName = propKey in element ? propKey : info.property;
+            (element as unknown as Record<string, unknown>)[propertyName] = null;
+          } else element.removeAttribute(propKey);
+        }
+      } catch {
+        /* No-op */
       }
     }
   }
