@@ -1,4 +1,4 @@
-import { oncreate, state } from "gamekit-engine/core/ui";
+import { state } from "gamekit-engine/core/ui";
 import { cn } from "gamekit-engine/utils/helpers";
 import { JSX } from "gamekit-engine/utils/jsx-runtime";
 
@@ -8,8 +8,6 @@ interface SliderProps extends Omit<JSX.IntrinsicElements["input"], "type"> {
 
 export function Slider({ class: className, style, oninput, thumbClass, ...props }: SliderProps) {
   const [val, setVal] = state(parseInt(props.value?.toString() ?? "0") || 0);
-
-  oncreate(() => console.log(val));
 
   return (
     <div class={cn("relative w-full", className)} style={style}>

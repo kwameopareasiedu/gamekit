@@ -1,7 +1,7 @@
 import { init } from "gamekit-engine/core/app";
 import { createScene } from "gamekit-engine/core/scene";
 import { ship, shipUpdater } from "@/objects/ship.ts";
-import { userInterface } from "@/ui/ui.tsx";
+import { userInterface } from "@/ui";
 
 export default async function () {
   await init({
