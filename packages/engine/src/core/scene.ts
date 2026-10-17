@@ -452,7 +452,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
         scene.ui.state = deepMerge({}, scene.ui.createState?.(), scene.ui.state);
 
-        renderUI(uiRoot, scene.ui);
+        renderUI(uiRoot, scene.ui, { hmr: true });
       }
     }
 

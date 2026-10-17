@@ -87,6 +87,8 @@ let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/s
   "http://www.w3.org/1999/xhtml";
 /** @internal Constant placeholder element used during element swaps */
 const placeholderElement = document.createElement("span");
+/** @internal Indicates if rendering is caused by an HMR update */
+let hmrAvailable = false;
 
 /** Creates a UI system for a scene */
 export function createUI<S extends object>(
@@ -161,7 +163,9 @@ export function ondestroy(callback: () => void) {
 }
 
 /** @internal Renders a widget to the root DOM element, optionally synchronizing an existing instance */
-export function renderUI(root: HTMLElement, ui: UserInterface<Any>) {
+export function renderUI(root: HTMLElement, ui: UserInterface<Any>, opts?: { hmr?: boolean }) {
+  hmrAvailable = !!opts?.hmr;
+
   const target = ui.get({ state: ui.state });
   const instance = synchronizeInstance(root, ui.instance, target);
 
@@ -203,9 +207,9 @@ function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Wid
     const prevElementNamespace = elementNamespace;
     elementNamespace = "http://www.w3.org/2000/svg";
 
-    const instance = createInstance(host, target);
+    const newInstance = createInstance(host, target);
     elementNamespace = prevElementNamespace;
-    return instance;
+    return newInstance;
   }
 
   return createInstance(host, target);
@@ -282,7 +286,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
   switch (widget.type) {
     case "text": {
       const element = document.createTextNode(widget.text);
-      host.appendChild(element);
+      if (!hmrAvailable) host.appendChild(element);
       return { ...widget, element, children: [] };
     }
     case "html": {
@@ -293,7 +297,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
-      host.appendChild(element);
+      if (!hmrAvailable) host.appendChild(element);
 
       return { ...widget, children, element };
     }
@@ -308,7 +312,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
       const children = synchronizeInstances(element, [], [output]);
 
       children.forEach((child) => element.appendChild(child.element));
-      host.appendChild(element);
+      if (!hmrAvailable) host.appendChild(element);
 
       return { ...widget, binding, children, element };
     }
@@ -320,7 +324,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
-      host.appendChild(element);
+      if (!hmrAvailable) host.appendChild(element);
 
       return { ...widget, children, element };
     }
