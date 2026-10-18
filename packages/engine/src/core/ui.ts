@@ -17,6 +17,7 @@ interface WidgetBase {
   readonly key?: string;
   readonly ref?: ElementRef<Any>;
   props: { [k: string]: unknown };
+  readonly children: Widget[];
 }
 
 /** Represents widget descriptor for `null`, `undefined`, booleans, strings and numbers */
@@ -29,20 +30,17 @@ interface TextWidget extends WidgetBase {
 interface HTMLWidget extends WidgetBase {
   readonly type: "html";
   readonly tag: keyof HTMLElementTagNameMap;
-  readonly children: Widget[];
 }
 
 /** Represents widget descriptor for function widgets */
 interface FunctionWidget extends WidgetBase {
   readonly type: "function";
   readonly get: WidgetBuilder;
-  readonly children: Widget[];
 }
 
 /** Represents widget descriptor for Fragment (`<></>`) widgets */
 interface FragmentWidget extends WidgetBase {
   readonly type: "fragment";
-  readonly children: Widget[];
 }
 
 /** Represents a UI node descriptor */
@@ -85,10 +83,6 @@ let currentBinding: Binding | null = null;
 /** @internal Current namespace for document.createElementNS() call */
 let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
   "http://www.w3.org/1999/xhtml";
-/** @internal Constant placeholder element used during element swaps */
-const placeholderElement = document.createElement("span");
-/** @internal Indicates if rendering is caused by an HMR update */
-let hmrAvailable = false;
 
 /** Creates a UI system for a scene */
 export function createUI<S extends object>(
@@ -116,9 +110,10 @@ export function createUI<S extends object>(
   const initialState = args.createState?.() ?? ({} as S);
   const userInterface: UserInterface<S> = {
     createState: args.createState,
-    get: (nargs: { state: S }) => normalizeToWidget(args.get(nargs)),
+    get: (nargs) => normalizeToWidget(args.get(nargs)),
     react: uiReactFn,
     state: initialState,
+    stateSnapshot: JSON.stringify(initialState),
   };
 
   return userInterface;
@@ -163,30 +158,24 @@ export function ondestroy(callback: () => void) {
 }
 
 /** @internal Renders a widget to the root DOM element, optionally synchronizing an existing instance */
-export function renderUI(root: HTMLElement, ui: UserInterface<Any>, opts?: { hmr?: boolean }) {
-  hmrAvailable = !!opts?.hmr;
-
-  const target = ui.get({ state: ui.state });
+export function renderUI(root: HTMLElement, ui: UserInterface<Any>) {
+  //  debugger;
+  const target = normalizeToWidget(ui.get({ state: ui.state }));
   const instance = synchronizeInstance(root, ui.instance, target);
 
-  if (instance) {
-    ui.instance = instance;
-    notifyInstanceMount(instance);
-  } else {
-    ui.instance = undefined;
-  }
+  if (instance) notifyInstanceMount(instance);
+  ui.instance = instance ?? undefined;
 }
 
 /** @internal Converts a value to a {@link Widget} object */
 function normalizeToWidget(val: null | undefined | string | number | boolean | Widget): Widget {
   if (val === null || val === undefined || typeof val === "boolean") {
-    return { key: undefined, ref: undefined, type: "text", text: "", props: {} };
+    return { key: undefined, ref: undefined, type: "text", text: "", props: {}, children: [] };
   } else if (typeof val === "string" || typeof val === "number") {
-    return { key: undefined, ref: undefined, type: "text", props: {}, text: val.toString() };
-  } else if (val.type === "text") {
-    return val;
+    const text = val.toString();
+    return { key: undefined, ref: undefined, type: "text", text, props: {}, children: [] };
   } else {
-    return { ...val, children: val.children.map(normalizeToWidget) };
+    return { ...val, children: val.children.flat(Infinity).map(normalizeToWidget) };
   }
 }
 
@@ -197,7 +186,7 @@ function synchronizeInstance(host: Node, instance?: WidgetInstance, target?: Wid
     return null;
   }
 
-  if (instance && instanceMatchesTargetIdentity(instance, target)) {
+  if (instance && instanceMatchesTarget(instance, target)) {
     return updateInstance(instance, target);
   }
 
@@ -225,7 +214,7 @@ function synchronizeInstances(host: Node, instances: WidgetInstance[], targets: 
     const indexedInstance = instancesBuffer[i];
 
     if (defined(targetWidget.key)) {
-      const keyedInstance = instancesBuffer.find((w) => w.key === targetWidget.key);
+      const keyedInstance = instancesBuffer.find((w) => w?.key === targetWidget.key);
 
       if (keyedInstance) {
         const keyedInstanceIdx = instancesBuffer.indexOf(keyedInstance);
@@ -266,7 +255,7 @@ function synchronizeInstances(host: Node, instances: WidgetInstance[], targets: 
 }
 
 /** @internal Returns `true` if both widgets have the same identity */
-function instanceMatchesTargetIdentity(instance: WidgetInstance, target: Widget) {
+function instanceMatchesTarget(instance: WidgetInstance, target: Widget) {
   if (instance.type !== target.type || instance.key !== target.key) return false;
 
   switch (target.type) {
@@ -286,7 +275,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
   switch (widget.type) {
     case "text": {
       const element = document.createTextNode(widget.text);
-      if (!hmrAvailable) host.appendChild(element);
+      host.appendChild(element);
       return { ...widget, element, children: [] };
     }
     case "html": {
@@ -297,7 +286,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
-      if (!hmrAvailable) host.appendChild(element);
+      host.appendChild(element);
 
       return { ...widget, children, element };
     }
@@ -308,11 +297,11 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
       if (widget.ref) widget.ref.element = element;
 
       const binding: Binding = { state: { data: [], index: 0 }, oncreate: [], ondestroy: [] };
-      const output = normalizeToWidget(evaluateFunctionWidget(widget, binding));
+      const output = evaluateFunctionWidget(widget, binding);
       const children = synchronizeInstances(element, [], [output]);
 
       children.forEach((child) => element.appendChild(child.element));
-      if (!hmrAvailable) host.appendChild(element);
+      host.appendChild(element);
 
       return { ...widget, binding, children, element };
     }
@@ -324,7 +313,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
-      if (!hmrAvailable) host.appendChild(element);
+      host.appendChild(element);
 
       return { ...widget, children, element };
     }
@@ -345,30 +334,28 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const element = instance.element as HTMLElement;
       applyElementProps(element, target.props, instance.props);
 
-      if (target.ref) target.ref.element = element;
-
       const children = synchronizeInstances(element, instance.children, target.children);
-      synchronizeDOMElements(element, instance.children, children);
+      synchronizeDOMElements(element, children);
+
+      if (target.ref) target.ref.element = element;
       return Object.assign(instance, { ...target, children, element });
     }
     case "function": {
       const element = instance.element as HTMLElement;
       const binding = instance.binding!;
-      const output = normalizeToWidget(evaluateFunctionWidget(target, binding));
+      const output = evaluateFunctionWidget(target, binding);
       const children = synchronizeInstances(element, instance.children, [output]);
+      synchronizeDOMElements(element, children);
 
       if (target.ref) target.ref.element = element;
-
-      synchronizeDOMElements(element, instance.children, children);
       return Object.assign(instance, { ...target, children, element, binding });
     }
     case "fragment": {
       const element = instance.element as HTMLElement;
       const children = synchronizeInstances(element, instance.children, target.children);
+      synchronizeDOMElements(element, children);
 
       if (target.ref) target.ref.element = element;
-
-      synchronizeDOMElements(element, instance.children, children);
       return Object.assign(instance, { ...target, children, element });
     }
   }
@@ -383,7 +370,7 @@ function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding) {
   currentBinding.oncreate.splice(0);
   currentBinding.ondestroy.splice(0);
 
-  const rendered = widget.get({ ...widget.props, children: widget.children });
+  const rendered = normalizeToWidget(widget.get({ ...widget.props, children: widget.children }));
   currentBinding = previousBinding;
 
   return rendered;
@@ -481,40 +468,31 @@ function applyElementProps(
 }
 
 /** @internal Synchronizes the DOM elements of the given element to match the target elements */
-function synchronizeDOMElements(
-  host: HTMLElement,
-  current: WidgetInstance[],
-  target: WidgetInstance[],
-) {
-  const currentChildElements = current.map((child) => child.element);
-  const targetChildElements = target.map((child) => child.element);
-  const skippedCurrentElements = [] as Node[];
+function synchronizeDOMElements(host: HTMLElement, target: WidgetInstance[]) {
+  // The SVG element sets its children dynamically.
+  // so we exclude it to avoid deleting all its children
+  if (host.classList.contains("gamekit::svg")) return;
 
-  for (let idx = 0; idx < targetChildElements.length; idx++) {
-    const currentElement = currentChildElements[idx];
-    const targetElement = targetChildElements[idx];
+  let currentElement: Node | null = host.firstChild;
 
-    if (skippedCurrentElements.includes(currentElement)) continue;
+  for (let i = 0; i < target.length; i++) {
+    const targetElement = target[i].element;
 
-    if (currentElement !== targetElement) {
-      if (currentElement) {
-        if (host.contains(targetElement)) {
-          // Host contains targetElement at a different position, perform a swap and track the
-          // targetElement. In this case, targetElement will become the currentElement at a later
-          // iteration and when that happens, we would skip it, else the swap will be undone
-          skippedCurrentElements.push(targetElement);
-
-          host.replaceChild(placeholderElement, currentElement);
-          host.replaceChild(currentElement, targetElement);
-          host.replaceChild(targetElement, placeholderElement);
-        } else host.replaceChild(targetElement, currentElement);
-      } else host.appendChild(targetElement);
+    if (!currentElement) {
+      host.append(targetElement);
+      currentElement = null;
+    } else if (currentElement !== targetElement) {
+      const nextCurrent = currentElement.nextSibling;
+      host.replaceChild(targetElement, currentElement);
+      currentElement = nextCurrent;
+    } else {
+      currentElement = currentElement.nextSibling;
     }
   }
 
-  if (currentChildElements.length > targetChildElements.length) {
-    for (let idx = targetChildElements.length; idx < currentChildElements.length; idx++) {
-      const currentElement = currentChildElements[idx];
+  if (host.childNodes.length > target.length) {
+    for (let idx = target.length; idx < host.childNodes.length; idx++) {
+      const currentElement = host.childNodes[idx];
       host.removeChild(currentElement);
     }
   }

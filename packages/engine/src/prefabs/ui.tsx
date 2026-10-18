@@ -1,5 +1,6 @@
 import { oncreate, ref } from "@/core/ui";
 import { getAssetUrl } from "@/core/assets";
+import { cn } from "@/utils/helpers";
 
 interface SVGProps {
   path: string;
@@ -26,9 +27,10 @@ export function SVG({ path, class: _class }: SVGProps) {
       if (!markup.startsWith("<svg"))
         throw new Error(`svg asset: ${path} does not start with "<svg"`);
 
+      console.log(root.element);
       root.element!.innerHTML = markup;
     });
   });
 
-  return <span ref={root} class={_class} />;
+  return <div ref={root} class={cn("gamekit::svg", _class)} />;
 }
