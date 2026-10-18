@@ -18,11 +18,11 @@ export function RadiatorPanel() {
 
   return (
     <SystemPanel system="radiator" class="bg-cyan-400/5 text-cyan-400" onreorder={changePowerOrder}>
-      <div class="border border-cyan-400 p-4 space-y-2">
+      <div class="border border-cyan-400/30 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
           <SVG path="power.svg" class="size-4" />
 
-          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+          <div class="relative flex-1 border border-cyan-400/30 grid place-items-center z-0 h-6">
             <small class="font-bold">
               Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
             </small>
@@ -45,7 +45,7 @@ export function RadiatorPanel() {
         <div class={"relative flex items-center gap-4"}>
           <SVG path="fan.svg" class="size-4" />
 
-          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+          <div class="relative flex-1 border border-cyan-400/30 grid place-items-center z-0 h-6">
             <small class="font-bold">
               Cooling [ {coolingRate.toFixed(1)}/{maxCoolingRate.toFixed(1)}kJ ]
             </small>

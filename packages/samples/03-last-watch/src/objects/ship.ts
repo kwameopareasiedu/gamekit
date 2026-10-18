@@ -8,7 +8,7 @@ import { clamp, lerp } from "gamekit-engine/utils/math";
 
 export enum ShipEvent {
   SYSTEMS_UPDATED = "systems-updated",
-  SET_REACTOR_OUTPUT_LIMIT = "set-reactor-output-limit",
+  SET_THRUSTERS_POWER_DEMAND = "set-thrusters-power-demand",
   SET_RADIATOR_POWER_DEMAND = "set-radiator-power-demand",
   TOGGLE_SHIELD_CHARGE = "toggle-shield-charge",
   TOGGLE_LIFE_SUPPORT = "toggle-life-support",
@@ -16,7 +16,7 @@ export enum ShipEvent {
 }
 
 export enum ShipSystem {
-  REACTOR = "reactor",
+  THRUSTERS = "thrusters",
   RADIATOR = "radiator",
   SHIELD = "shield",
   LIFE_SUPPORT = "life-support",
@@ -25,6 +25,10 @@ export enum ShipSystem {
 export const shipSystems = createComponentFactory(
   "ship-systems",
   () => ({
+    metrics: {
+      currentDistance: 0,
+      targetDistance: 200,
+    },
     hull: {
       /* Ship hull integrity */
       integrity: 1,
@@ -36,8 +40,8 @@ export const shipSystems = createComponentFactory(
       integrityLossRate: 0.025,
       /* Max rated power output */
       maxPower: 10000,
-      /* Reactor operating power limit set by player (<= maxPower) */
-      outputPowerLimit: 500,
+      /* Combined power demand of active systems */
+      powerDemand: 0,
       /* Current reactor output power (efficiency * outputPowerLimit) */
       outputPower: 0,
       /* Max rate of heat generation (when outputPower is at max) */
@@ -115,11 +119,11 @@ export const shipSystems = createComponentFactory(
       /* Current oxygen levels */
       currentO2Level: 4000,
       /* Minimum oxygen consumption rate (Normal if no hull breach) */
-      minO2ConsumptionRate: 9,
+      minO2ConsumptionRate: 50,
       /* Oxygen discharge rate (minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minO2ConsumptionRate)) */
       o2ConsumptionRate: 0,
     },
-    powerOrder: [ShipSystem.LIFE_SUPPORT, ShipSystem.RADIATOR, ShipSystem.SHIELD],
+    powerOrder: [ShipSystem.THRUSTERS, ShipSystem.RADIATOR, ShipSystem.SHIELD, ShipSystem.LIFE_SUPPORT],
   }),
   { requires: [transform] },
 );
@@ -140,12 +144,15 @@ export const shipUpdater = createSystem({
 
     for (const ship of entities) {
       const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      const { reactor, radiator, shield, hull, lifeSupport, powerOrder } = shipSystemsComp;
+      const { metrics, reactor, thrusters, radiator, shield, hull, lifeSupport, powerOrder } = shipSystemsComp;
 
-      const effectiveReactorMaxPower = reactor.integrity * reactor.maxPower;
-      reactor.outputPowerLimit = clamp(reactor.outputPowerLimit, 0, effectiveReactorMaxPower);
-
-      const outputPower = reactor.outputPowerLimit * reactor.efficiency;
+      reactor.powerDemand =
+        thrusters.powerDemand +
+        radiator.powerDemand +
+        (lifeSupport.enabled ? lifeSupport.maxPower : 0) +
+        (shield.charging ? shield.maxPower : 0);
+      const maxOutputPower = reactor.maxPower * reactor.integrity * reactor.efficiency;
+      const outputPower = Math.min(reactor.powerDemand, maxOutputPower);
       reactor.outputPower = lerp(reactor.outputPower, outputPower, dt);
       reactor.heatingRate = (reactor.outputPower / reactor.maxPower) * reactor.maxHeatingRate;
 
@@ -165,7 +172,17 @@ export const shipUpdater = createSystem({
       for (const sys of powerOrder) {
         let systemOperatingPower = 0;
 
-        if (sys === ShipSystem.RADIATOR) {
+        if (sys === ShipSystem.THRUSTERS) {
+          thrusters.powerDemand = Math.min(thrusters.powerDemand, thrusters.maxPower);
+
+          const currentPower = Math.min(thrusters.powerDemand, availablePower);
+          thrusters.currentPower = lerp(thrusters.currentPower, currentPower, dt);
+          thrusters.velocity = (thrusters.currentPower / thrusters.maxPower) * thrusters.maxVelocity;
+
+          metrics.currentDistance = Math.min(metrics.currentDistance + thrusters.velocity * dt, metrics.targetDistance);
+
+          systemOperatingPower = thrusters.currentPower;
+        } else if (sys === ShipSystem.RADIATOR) {
           radiator.powerDemand = Math.min(radiator.powerDemand, radiator.maxPower);
 
           const currentPower = Math.min(radiator.powerDemand, availablePower);
@@ -217,16 +234,16 @@ export const shipUpdater = createSystem({
     }
   },
   react: {
-    [ShipEvent.SET_REACTOR_OUTPUT_LIMIT]: ({ data, entities }) => {
-      for (const ship of entities) {
-        const { reactor } = getEntityComponent(ship, shipSystems)!;
-        reactor.outputPowerLimit = data as number;
-      }
-    },
     [ShipEvent.SET_RADIATOR_POWER_DEMAND]: ({ data, entities }) => {
       for (const ship of entities) {
         const { radiator } = getEntityComponent(ship, shipSystems)!;
         radiator.powerDemand = data as number;
+      }
+    },
+    [ShipEvent.SET_THRUSTERS_POWER_DEMAND]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const { thrusters } = getEntityComponent(ship, shipSystems)!;
+        thrusters.powerDemand = data as number;
       }
     },
     [ShipEvent.TOGGLE_SHIELD_CHARGE]: ({ entities }) => {

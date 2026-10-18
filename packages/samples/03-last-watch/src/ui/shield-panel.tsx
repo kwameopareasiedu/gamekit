@@ -16,11 +16,11 @@ export function ShieldPanel() {
 
   return (
     <SystemPanel system="shield" class="bg-yellow-400/5 text-yellow-400" onreorder={changePowerOrder}>
-      <div class="border border-yellow-400 p-4 space-y-2">
+      <div class="border border-yellow-400/30 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
           <SVG path="power.svg" class="w-4 h-4" />
 
-          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+          <div class="relative flex-1 border border-yellow-400/30 grid place-items-center z-0 h-6">
             <small class="font-bold">
               Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
             </small>
@@ -38,7 +38,7 @@ export function ShieldPanel() {
         <div class={"relative flex items-center gap-4"}>
           <SVG path="shield.svg" class="size-4 text-white" />
 
-          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+          <div class="relative flex-1 border border-yellow-400/30 grid place-items-center z-0 h-6">
             <small class="font-bold">Strength [ {strengthPercent.toFixed(1)}% ]</small>
 
             <div

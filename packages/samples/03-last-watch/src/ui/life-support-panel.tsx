@@ -12,17 +12,15 @@ export function LifeSupportPanel() {
   const oxygenPercent = (100 * state.ship.lifeSupport.currentO2Level) / state.ship.lifeSupport.maxO2Level;
   const enabled = state.ship.lifeSupport.enabled;
   const lowPower = enabled && currentPower < 0.4 * maxPower;
-  const lowOxygen = oxygenPercent < 35;
+  const lowOxygen = oxygenPercent < 25;
 
   return (
     <SystemPanel system="life-support" class="bg-pink-400/10 p-4 text-pink-400" onreorder={changePowerOrder}>
-      <p class="absolute left-1/2 top-0 -translate-1/2 text-center font-bold! bg-black px-1">LIFE SUPPORT</p>
-
-      <div class="border border-pink-400 p-4 space-y-2">
+      <div class="border border-pink-400/30 p-4 space-y-2">
         <div class={"relative flex items-center gap-4"}>
           <SVG path="power.svg" class="w-4" />
 
-          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+          <div class="relative flex-1 border border-pink-400/30 grid place-items-center z-0 h-6">
             <small class="font-bold">
               Power [ {currentPower.toFixed(1)}/{maxPower.toFixed(1)}GW ]
             </small>
@@ -40,7 +38,7 @@ export function LifeSupportPanel() {
         <div class={"relative flex items-center gap-4"}>
           <SVG path="oxygen-tank.svg" class="size-4" />
 
-          <div class="relative flex-1 border grid place-items-center z-0 h-6">
+          <div class="relative flex-1 border border-pink-400/30  grid place-items-center z-0 h-6">
             <small class="font-bold">Oxygen [ {oxygenPercent.toFixed(1)}% ]</small>
 
             <div

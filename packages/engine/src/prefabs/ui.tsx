@@ -27,7 +27,6 @@ export function SVG({ path, class: _class }: SVGProps) {
       if (!markup.startsWith("<svg"))
         throw new Error(`svg asset: ${path} does not start with "<svg"`);
 
-      console.log(root.element);
       root.element!.innerHTML = markup;
     });
   });

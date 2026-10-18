@@ -5,11 +5,17 @@ import { RadiatorPanel } from "@/ui/radiator-panel.tsx";
 import { ShieldPanel } from "@/ui/shield-panel.tsx";
 import { LifeSupportPanel } from "@/ui/life-support-panel.tsx";
 import { UIState } from "@/ui/common.ts";
+import { ThrustersPanel } from "@/ui/thrusters-panel.tsx";
+import { SuffocationEffect } from "@/ui/suffocation-effect.tsx";
 
 export const userInterface = createUI({
   createState: (): UIState => {
     return {
       ship: {
+        metrics: {
+          currentDistance: 0,
+          targetDistance: 0,
+        },
         hull: {
           integrity: 0,
         },
@@ -17,7 +23,7 @@ export const userInterface = createUI({
           integrity: 0,
           integrityLossRate: 0,
           maxPower: 0,
-          outputPowerLimit: 0,
+          powerDemand: 0,
           outputPower: 0,
           maxHeatingRate: 0,
           heatingRate: 0,
@@ -25,6 +31,13 @@ export const userInterface = createUI({
           maxHeat: 0,
           heat: 0,
           efficiency: 0,
+        },
+        thrusters: {
+          maxPower: 0,
+          powerDemand: 0,
+          currentPower: 0,
+          maxVelocity: 0,
+          velocity: 0,
         },
         radiator: {
           maxPower: 0,
@@ -56,21 +69,17 @@ export const userInterface = createUI({
           minO2ConsumptionRate: 0,
           o2ConsumptionRate: 0,
         },
-        powerOrder: [ShipSystem.LIFE_SUPPORT, ShipSystem.RADIATOR, ShipSystem.SHIELD],
+        powerOrder: [],
       },
     };
   },
   get({ state }) {
     return (
-      <div class="w-screen h-screen overflow-hidden flex items-end font-mono p-4 gap-4">
-        <div class="min-w-90">
-          <ReactorPanel />
-        </div>
-
-        <span class="flex-1" />
-
+      <div id="rooty" class="fixed left-0 bottom-0 right-0 grid grid-cols-4 gap-2">
         {state.ship.powerOrder.map((sys) => {
           switch (sys) {
+            case ShipSystem.THRUSTERS:
+              return <ThrustersPanel key={sys} />;
             case ShipSystem.RADIATOR:
               return <RadiatorPanel key={sys} />;
             case ShipSystem.SHIELD:
@@ -81,6 +90,9 @@ export const userInterface = createUI({
               return null;
           }
         })}
+
+        <ReactorPanel />
+        <SuffocationEffect />
       </div>
     );
   },

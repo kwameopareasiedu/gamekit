@@ -15,9 +15,6 @@ export function SystemPanel({ class: clazz, system, children, onreorder }: Syste
   const [dragging, setDragging] = state(false);
   const [canReceive, setCanReceive] = state(false);
 
-  const draggable = system !== ShipSystem.REACTOR;
-  const droppable = system !== ShipSystem.REACTOR;
-
   function handleDragStart(e: DragEvent) {
     if (!dragging) return e.preventDefault();
     e.dataTransfer?.setData("sys", system);
@@ -49,27 +46,25 @@ export function SystemPanel({ class: clazz, system, children, onreorder }: Syste
   return (
     <div
       class={cn(
-        "relative flex flex-col gap-4 p-4 min-w-72",
+        "relative flex flex-col gap-4 p-4 min-w-80 font-mono",
         canReceive && "animate-[pulse_0.5s_ease-in-out_infinite]",
         clazz,
       )}
-      draggable={draggable && dragging}
+      draggable={dragging}
       ondragstart={handleDragStart}
-      ondragover={droppable && !dragging ? handleDragOver : undefined}
-      ondragleave={droppable && !dragging ? handleDragLeave : undefined}
-      ondrop={droppable && !dragging ? handleDrop : undefined}>
+      ondragover={!dragging ? handleDragOver : undefined}
+      ondragleave={!dragging ? handleDragLeave : undefined}
+      ondrop={!dragging ? handleDrop : undefined}>
       <p class="absolute left-1/2 top-0 -translate-1/2 text-center font-bold! bg-black px-1">{system.toUpperCase()}</p>
 
-      {draggable && (
-        <button
-          ref={dragHandle}
-          class="absolute z-1 -top-3 left-4 text-white size-5 hover:cursor-grabbing"
-          onmousedown={() => setDragging(true)}
-          onmouseup={() => setDragging(false)}
-          onmouseleave={() => setDragging(false)}>
-          <SVG path="drag.svg" class="size-full" />
-        </button>
-      )}
+      <button
+        ref={dragHandle}
+        class="absolute z-1 -top-3 left-4 text-white size-5 hover:cursor-grabbing"
+        onmousedown={() => setDragging(true)}
+        onmouseup={() => setDragging(false)}
+        onmouseleave={() => setDragging(false)}>
+        <SVG path="drag.svg" class="size-full" />
+      </button>
 
       {children}
     </div>
