@@ -7,6 +7,7 @@ import { LifeSupportPanel } from "@/ui/life-support-panel.tsx";
 import { UIState } from "@/ui/common.ts";
 import { ThrustersPanel } from "@/ui/thrusters-panel.tsx";
 import { SuffocationEffect } from "@/ui/suffocation-effect.tsx";
+import { GameOver } from "@/ui/game-over.tsx";
 
 export const userInterface = createUI({
   createState: (): UIState => {
@@ -93,12 +94,16 @@ export const userInterface = createUI({
 
         <ReactorPanel />
         <SuffocationEffect />
+        {state.gameOver && <GameOver reason={state.gameOver.reason} />}
       </div>
     );
   },
   react: {
     [ShipEvent.SYSTEMS_UPDATED]: ({ state, data }) => {
       state.ship = data;
+    },
+    [ShipEvent.GAME_OVER]: ({ state, data }) => {
+      state.gameOver = { state: true, reason: data };
     },
   },
 });

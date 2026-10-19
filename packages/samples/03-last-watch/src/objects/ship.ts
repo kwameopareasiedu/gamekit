@@ -1,18 +1,24 @@
 import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
-import { emitEvent } from "gamekit-engine/core/scene";
+import { emitEvent, removeEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
 
 export enum ShipEvent {
+  GAME_OVER = "game-over",
   SYSTEMS_UPDATED = "systems-updated",
   SET_THRUSTERS_POWER_DEMAND = "set-thrusters-power-demand",
   SET_RADIATOR_POWER_DEMAND = "set-radiator-power-demand",
   TOGGLE_SHIELD_CHARGE = "toggle-shield-charge",
   TOGGLE_LIFE_SUPPORT = "toggle-life-support",
   CHANGE_POWER_ORDER = "change-power-order",
+}
+
+export enum GameOverReason {
+  SHIP_DESTROYED = "ship-destroyed",
+  CREW_SUFFOCATED = "crew-suffocated",
 }
 
 export enum ShipSystem {
@@ -230,7 +236,13 @@ export const shipUpdater = createSystem({
         availablePower -= systemOperatingPower;
       }
 
-      emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
+      if (lifeSupport.currentO2Level <= 0) {
+        emitEvent(ShipEvent.GAME_OVER, GameOverReason.CREW_SUFFOCATED);
+        removeEntity(ship);
+      } else if (hull.integrity <= 0) {
+        emitEvent(ShipEvent.GAME_OVER, GameOverReason.SHIP_DESTROYED);
+        removeEntity(ship);
+      } else emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
     }
   },
   react: {
