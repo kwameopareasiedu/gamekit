@@ -119,7 +119,7 @@ export const shipSystems = createComponentFactory(
       /* Current oxygen levels */
       currentO2Level: 4000,
       /* Minimum oxygen consumption rate (Normal if no hull breach) */
-      minO2ConsumptionRate: 50,
+      minO2ConsumptionRate: 9,
       /* Oxygen discharge rate (minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minO2ConsumptionRate)) */
       o2ConsumptionRate: 0,
     },
