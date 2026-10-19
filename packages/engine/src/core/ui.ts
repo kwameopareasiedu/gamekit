@@ -433,9 +433,8 @@ function applyElementProps(
         (element as HTMLElement).style.cssText = "";
         Object.assign((element as HTMLElement).style, props[propKey]);
       } else {
-        const info = find(html, propKey);
-
-        if (info.space) {
+        if (propKey in element) {
+          const info = find(html, propKey);
           const propertyName = propKey in element ? propKey : info.property;
           (element as unknown as Record<string, unknown>)[propertyName] = props[propKey];
         } else element.setAttribute(propKey, props[propKey] as never);
@@ -453,9 +452,8 @@ function applyElementProps(
         if (propKey === "style") {
           (element as HTMLElement).style.cssText = "";
         } else {
-          const info = find(html, propKey);
-
-          if (info.space) {
+          if (propKey in element) {
+            const info = find(html, propKey);
             const propertyName = propKey in element ? propKey : info.property;
             (element as unknown as Record<string, unknown>)[propertyName] = null;
           } else element.removeAttribute(propKey);

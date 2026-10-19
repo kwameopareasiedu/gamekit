@@ -227,32 +227,6 @@ export async function updateScene(scene: Scene) {
     }
   }
 
-  if (scene.ui) {
-    const uiStateSnapshot = JSON.stringify(scene.ui.state);
-
-    if (uiStateSnapshot !== scene.ui.stateSnapshot) {
-      renderUI(uiRoot, scene.ui);
-      scene.ui.stateSnapshot = uiStateSnapshot;
-    }
-  }
-}
-
-/** @internal Renders a scene's systems */
-export async function renderScene(scene: Scene) {
-  for (const systemId in scene.systems) {
-    const system = scene.systems[systemId];
-
-    if (system.render) {
-      const entities = getSystemSceneEntities(scene, system);
-      await system.render({ state: system.state, entities });
-    }
-  }
-
-  flushRenderer();
-}
-
-/** @internal Flushes a scene's systems at the end of a frame */
-export async function flushScene(scene: Scene, hmrAvailable: boolean) {
   const completedTimeouts: Timeout[] = [];
 
   for (const timeout of scene.timeouts) {
@@ -283,7 +257,34 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
     const state = scene.ui.state!;
     scene.ui.react({ state, events });
   }
+}
 
+/** @internal Renders a scene's systems */
+export async function renderScene(scene: Scene) {
+  for (const systemId in scene.systems) {
+    const system = scene.systems[systemId];
+
+    if (system.render) {
+      const entities = getSystemSceneEntities(scene, system);
+      await system.render({ state: system.state, entities });
+    }
+  }
+
+  flushRenderer();
+
+  if (scene.ui) {
+    const uiStateSnapshot = JSON.stringify(scene.ui.state);
+
+    if (uiStateSnapshot !== scene.ui.stateSnapshot) {
+      scene.ui.stateSnapshot = uiStateSnapshot;
+      renderUI(uiRoot, scene.ui);
+    }
+  }
+}
+
+/** @internal Flushes a scene's systems at the end of a frame */
+export async function flushScene(scene: Scene, hmrAvailable: boolean) {
+  // Clear system-generated events for current frame
   for (const type in scene.events) {
     delete scene.events[type];
   }
@@ -297,7 +298,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
     }
   }
 
-  /** Decrement/Reset system update countdowns */
+  // Decrement/Reset system update countdowns
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
 
