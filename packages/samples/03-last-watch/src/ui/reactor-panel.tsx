@@ -15,7 +15,7 @@ export function ReactorPanel() {
 
   return (
     <div class="relative col-span-full flex items-center gap-4 p-4 font-mono bg-lime-400/5 text-lime-400">
-      <p class="absolute top-0 left-1/2 -translate-x-1/2 text-center font-bold! bg-black px-1">REACTOR</p>
+      <p class="text-center font-bold! bg-black px-1">REACTOR</p>
 
       <div class="relative flex-1 border grid place-items-center z-0">
         <small class="font-bold">Integrity [ {integrity.toFixed(0)}% ]</small>

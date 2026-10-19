@@ -76,23 +76,26 @@ export const userInterface = createUI({
   },
   get({ state }) {
     return (
-      <div id="rooty" class="fixed left-0 bottom-0 right-0 grid grid-cols-4 gap-2">
-        {state.ship.powerOrder.map((sys) => {
-          switch (sys) {
-            case ShipSystem.THRUSTERS:
-              return <ThrustersPanel key={sys} />;
-            case ShipSystem.RADIATOR:
-              return <RadiatorPanel key={sys} />;
-            case ShipSystem.SHIELD:
-              return <ShieldPanel key={sys} />;
-            case ShipSystem.LIFE_SUPPORT:
-              return <LifeSupportPanel key={sys} />;
-            default:
-              return null;
-          }
-        })}
+      <div class="size-full">
+        <div class="absolute left-0 right-0 bottom-0 grid grid-cols-4 gap-2">
+          {state.ship.powerOrder.map((sys) => {
+            switch (sys) {
+              case ShipSystem.THRUSTERS:
+                return <ThrustersPanel key={sys} />;
+              case ShipSystem.RADIATOR:
+                return <RadiatorPanel key={sys} />;
+              case ShipSystem.SHIELD:
+                return <ShieldPanel key={sys} />;
+              case ShipSystem.LIFE_SUPPORT:
+                return <LifeSupportPanel key={sys} />;
+              default:
+                return null;
+            }
+          })}
 
-        <ReactorPanel />
+          <ReactorPanel />
+        </div>
+
         <SuffocationEffect />
         {state.gameOver && <GameOver reason={state.gameOver.reason} />}
       </div>
