@@ -123,6 +123,7 @@ export function initRenderer(args: { resolution: Resolution }) {
   debug("initializing renderer module");
 
   const { resolution } = args;
+  const ui = document.getElementById("__ui")! as HTMLDivElement;
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
   const aspect = resolution[0] / resolution[1];
 
@@ -150,17 +151,29 @@ export function initRenderer(args: { resolution: Resolution }) {
     return viewport;
   }
 
-  function handleCanvasResize() {
+  function handleWindowResize() {
+    const viewport = updateViewport();
+    ui.style.left = `${viewport[0]}px`;
+    ui.style.top = `${viewport[1]}px`;
+    ui.style.width = `${viewport[2]}px`;
+    ui.style.height = `${viewport[3]}px`;
+
     canvas.width = Math.floor(window.innerWidth);
     canvas.height = Math.floor(window.innerHeight);
-    backend.update({ viewport: updateViewport() });
+    backend.update({ viewport });
   }
 
-  window.addEventListener("resize", handleCanvasResize);
+  window.addEventListener("resize", handleWindowResize);
+
+  const _viewport = updateViewport();
+  ui.style.left = `${_viewport[0]}px`;
+  ui.style.top = `${_viewport[1]}px`;
+  ui.style.width = `${_viewport[2]}px`;
+  ui.style.height = `${_viewport[3]}px`;
 
   canvas.width = Math.floor(window.innerWidth);
   canvas.height = Math.floor(window.innerHeight);
-  backend.init({ canvas, viewport: updateViewport(), resolution });
+  backend.init({ canvas, viewport: viewport, resolution });
 
   debug("initialized renderer module");
 }
