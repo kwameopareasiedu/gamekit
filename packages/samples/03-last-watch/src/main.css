@@ -1,26 +1,72 @@
 @theme {
   --animate-blink: blink 1s step-start infinite;
+  --font-space-age: space-age, sans-serif;
+}
 
-  @keyframes blink {
-    0%,
-    100% {
-      opacity: 15%;
-      filter: grayscale();
-    }
-
-    50% {
-      opacity: 100%;
-      filter: none;
-    }
+@layer utilities {
+  .menu-btn {
+    @apply px-4 py-1.5 font-space-age bg-gray-400/30 border-2 border-gray-400 cursor-pointer transition-colors hover:bg-cyan-400/50 hover:border-cyan-400 active:translate-y-0.5 disabled:opacity-35;
   }
 }
 
 html {
-  font-size: 14px;
+  font-size: 1em;
 }
 
 input[type="range"] {
   &::-webkit-slider-thumb {
     @apply opacity-0;
+  }
+}
+
+@font-face {
+  font-family: space-age;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/space-age.ttf") format(truetype);
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 15%;
+    filter: grayscale();
+  }
+
+  50% {
+    opacity: 100%;
+    filter: none;
+  }
+}
+
+@keyframes fade-in-out {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 100%;
+  }
+  75% {
+    opacity: 100%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 100%;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 100%;
+  }
+  to {
+    opacity: 0;
   }
 }

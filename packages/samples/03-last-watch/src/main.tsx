@@ -1,17 +1,15 @@
 import { init } from "gamekit-engine/core/app";
-import { createScene } from "gamekit-engine/core/scene";
-import { ship, shipUpdater } from "@/objects/ship.ts";
-import { userInterface } from "@/ui";
-import { backdropManager } from "@/objects/backdrop.ts";
+import { createMainMenuScene } from "@/scenes/main-menu/main-menu-scene.tsx";
 
 export default async function () {
   await init({
-    initialScene: createScene({
-      id: "first-scene",
-      assets: [{ src: "nebula.png", type: "image" }],
-      entities: { ship },
-      systems: [shipUpdater, backdropManager],
-      ui: userInterface,
-    }),
+    initialScene: createMainMenuScene(),
+    //      createScene({
+    //      id: "first-scene",
+    //      assets: [{ src: "nebula.png", type: "image" }],
+    //      entities: { ship },
+    //      systems: [shipUpdater, backdropManager],
+    //      ui: userInterface,
+    //    }),
   });
 }

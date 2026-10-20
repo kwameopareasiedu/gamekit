@@ -44,7 +44,7 @@ describes the function of each file/folder.
 | `src/assets/`       | Contains all asset files needed for your game                                                                         |
 | `src/public/`       | Contains files to include in the final public directory as-is                                                         |
 | `src/index.html`    | This is the index HTML file which points to your game. You can use it to add custom metadata to the `<head>` tag      |
-| `src/main.ts`       | This is the entry point into your game. Here is where you initialize GameKit and set things in motion                 |
+| `src/main.tsx`      | This is the entry point into your game. Here is where you initialize GameKit and set things in motion                 |
 | `src/main.css`      | This is the main CSS file of your game. You can use it to customize UI elements.                                      |
 | `.env`              | Contains environment variables your game might need at runtime                                                        |
 | `.gitignore`        | [Git](https://git-scm.com/){:target=_blank} ignore file, indicating files that should be ignored from version control |

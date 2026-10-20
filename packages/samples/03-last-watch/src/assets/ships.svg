@@ -27,9 +27,9 @@
      units="px"
      width="512px"
      inkscape:snap-bbox="true"
-     inkscape:zoom="0.81649001"
-     inkscape:cx="255.36136"
-     inkscape:cy="268.83366"
+     inkscape:zoom="0.4519775"
+     inkscape:cx="-91.81873"
+     inkscape:cy="401.56866"
      inkscape:window-width="1280"
      inkscape:window-height="731"
      inkscape:window-x="0"
@@ -123,19 +123,9 @@
     <path
        id="path6492"
        style="fill-opacity:0.999166;stroke-width:0.491789;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke"
-       d="m 35.964763,118.55962 h 62.24215 l 4.778917,-9.10721 h 39.37862 l 5.00324,9.10721 h 53.42444 l 9.22884,-9.21723 0.002,-28.469373 H 24.387351 v 14.165656 l 3.175,4.986207 v 9.31751 z m 0,-75.373212 h 62.24215 l 4.778917,9.107211 h 39.37862 l 5.00324,-9.107211 h 53.42444 l 9.22884,9.21723 0.002,28.469379 H 24.387351 V 66.707361 l 3.175,-4.986213 v -9.31751 z" />
-    <path
-       id="rect7139"
-       style="fill:#454837;fill-opacity:0.999166;stroke-width:1.08;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke"
-       d="m 174.35071,235.17969 -18.91993,19.98047 v 47.79687 47.79688 l 18.91993,19.98047 109.04187,0 h 59.19531 l 18.91992,-19.98047 v -47.79688 -47.79687 l -18.91992,-19.98047 h -59.19531 z"
-       transform="scale(0.26458333)"
-       sodipodi:nodetypes="ccccccccccccc" />
-    <rect
-       style="fill:#454837;fill-opacity:0.999166;stroke-width:0.262349;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke"
-       id="rect7342"
-       width="66.398918"
-       height="25.20503"
-       x="95.648941"
-       y="67.554863" />
+       d="m 35.964763,118.55962 h 62.24215 l 4.778917,-9.10721 h 39.37862 l 5.00324,9.10721 h 53.42444 l 9.22884,-9.21723 0.002,-28.469373 H 24.387351 v 14.165656 l 3.175,4.986207 v 9.31751 z m 0,-75.373212 h 62.24215 l 4.778917,9.107211 h 39.37862 l 5.00324,-9.107211 h 53.42444 l 9.22884,9.21723 0.002,28.469379 H 24.387351 V 66.707361 l 3.175,-4.986213 v -9.31751 z"
+       inkscape:export-filename="/home/kwameopareasiedu/projects/gamekit/code/gamekit/packages/samples/03-last-watch/src/assets/ship.png"
+       inkscape:export-xdpi="111.15"
+       inkscape:export-ydpi="111.15" />
   </g>
 </svg>

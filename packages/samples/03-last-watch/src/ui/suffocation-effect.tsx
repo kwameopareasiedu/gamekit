@@ -12,7 +12,7 @@ export function SuffocationEffect() {
 
   return (
     <div
-      class="fixed top-0 left-0 w-screen h-screen z-50"
+      class="fixed top-0 left-0 size-full z-50"
       style={{
         backdropFilter: `blur(${(5 * effectStrength).toFixed(2)}px) brightness(${(1 - 0.5 * effectStrength).toFixed(2)})`,
         boxShadow: `0 0 ${(200 * effectStrength).toFixed(2)}px rgba(64, 0, 0, 255) inset`,
