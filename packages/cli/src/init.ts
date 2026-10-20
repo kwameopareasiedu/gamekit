@@ -216,7 +216,7 @@ function generateNewProjectFileTree(args: {
       extension: "html",
     },
 
-    "src/main.ts": {
+    "src/main.tsx": {
       content: `
       import { init } from "gamekit-engine/core/app";
       import { createScene } from "gamekit-engine/core/scene";
