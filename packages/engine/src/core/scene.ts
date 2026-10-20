@@ -6,7 +6,7 @@ import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
-import { renderUI, UserInterface } from "@/core/ui";
+import { NativeUIEvent, renderUI, UserInterface } from "@/core/ui";
 import { merge as deepMerge } from "lodash";
 
 /** Represents metadata about a scene asset */
@@ -275,7 +275,7 @@ export async function renderScene(scene: Scene) {
   if (scene.ui) {
     const uiStateSnapshot = JSON.stringify(scene.ui.state);
 
-    if (uiStateSnapshot !== scene.ui.stateSnapshot) {
+    if (uiStateSnapshot !== scene.ui.stateSnapshot || scene.events[NativeUIEvent.STATE_UPDATED]) {
       scene.ui.stateSnapshot = uiStateSnapshot;
       renderUI(uiRoot, scene.ui);
     }

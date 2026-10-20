@@ -1,6 +1,7 @@
 import { SystemEvent } from "@/core/system";
 import { find, html } from "property-information";
 import { defined } from "@/utils/helpers";
+import { emitEvent } from "@/core/scene";
 
 /** Represents a point for widget hooks to bind to */
 interface Binding {
@@ -78,6 +79,11 @@ export interface UserInterface<S extends object> {
   state: S;
 }
 
+/** @internal Built in UI event names enum */
+export enum NativeUIEvent {
+  STATE_UPDATED = "gamekit::state-updated",
+}
+
 /** @internal Custom widget binding target */
 let currentBinding: Binding | null = null;
 /** @internal Current namespace for document.createElementNS() call */
@@ -140,6 +146,8 @@ export function state<T>(initial: T extends void ? void : T) {
       const setter = valueOrSetter as (val: T) => T;
       bindingSnapshot!.state.data[idx] = setter(bindingSnapshot!.state.data[idx]);
     } else bindingSnapshot!.state.data[idx] = valueOrSetter;
+
+    emitEvent(NativeUIEvent.STATE_UPDATED);
   };
 
   return [bindingSnapshot.state.data[idx], setState] as const;
