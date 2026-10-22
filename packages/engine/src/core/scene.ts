@@ -447,11 +447,13 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        (scene.ui as Writable<UserInterface<Any>>).get = newScene.ui.get;
-        (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
-        (scene.ui as Writable<UserInterface<Any>>).createState = newScene.ui.createState;
-
-        scene.ui.state = deepMerge({}, scene.ui.createState?.(), scene.ui.state);
+        (scene as Writable<Scene>).ui = newScene.ui;
+        uiRoot.replaceChildren();
+        //        (scene.ui as Writable<UserInterface<Any>>).get = newScene.ui.get;
+        //        (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
+        //        (scene.ui as Writable<UserInterface<Any>>).createState = newScene.ui.createState;
+        //
+        //        scene.ui.state = deepMerge({}, scene.ui.createState?.(), scene.ui.state);
 
         renderUI(uiRoot, scene.ui);
       }

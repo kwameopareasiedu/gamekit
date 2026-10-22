@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 
 import type { HTMLAttributesBy_native, SVGAttributesBy_native } from "dom-types";
-import { ElementRef, Widget, WidgetBuilder } from "@/core/ui";
+import { Ref, Widget, WidgetBuilder } from "@/core/ui";
 
 type ElementTagNameMap = HTMLElementTagNameMap & SVGElementTagNameMap;
 
@@ -11,9 +11,13 @@ export namespace JSX {
   export type IntrinsicElements = {
     [K in keyof ElementTagNameMap]: AttributesBy_native[K] & {
       children?: Any;
-      ref?: ElementRef<ElementTagNameMap[K]>;
-      key?: string | number;
+      ref?: Ref<ElementTagNameMap[K]>;
+      key?: unknown;
     };
+  };
+
+  export type IntrinsicAttributes = {
+    key?: unknown;
   };
 }
 
@@ -31,7 +35,7 @@ export function Fragment({ children: _children }: { children?: Widget | Widget[]
 
 export function jsx(
   type: keyof HTMLElementTagNameMap | WidgetBuilder,
-  props: { children?: Any; ref?: ElementRef<Any>; [k: string]: unknown },
+  props: { children?: Any; ref?: Ref<Any>; [k: string]: unknown },
   key?: string,
 ): Widget {
   const { ref, children: _children, ...propsRest } = props;
@@ -39,7 +43,10 @@ export function jsx(
 
   if (typeof type === "function") {
     if (type === Fragment) {
-      return Fragment({ ...propsRest, children });
+      return Fragment({
+        ...propsRest,
+        children: children.flat(Infinity),
+      });
     } else {
       return {
         key: key,

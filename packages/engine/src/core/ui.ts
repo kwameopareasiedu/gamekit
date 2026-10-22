@@ -16,7 +16,7 @@ interface Binding {
 /** Represents common fields for all widget descriptors */
 interface WidgetBase {
   readonly key?: string;
-  readonly ref?: ElementRef<Any>;
+  readonly ref?: Ref<Any>;
   props: { [k: string]: unknown };
   readonly children: Widget[];
 }
@@ -48,7 +48,11 @@ interface FragmentWidget extends WidgetBase {
 export type Widget = TextWidget | HTMLWidget | FunctionWidget | FragmentWidget;
 
 /** Represents a widget returning function */
-export type WidgetBuilder = (props: { [k: string]: unknown; children: Widget[] }) => Widget;
+export type WidgetBuilder = (props: {
+  [k: string]: unknown;
+  children: Widget[];
+  key?: unknown;
+}) => Widget;
 
 type WidgetInstance = Widget & {
   children: WidgetInstance[];
@@ -57,8 +61,8 @@ type WidgetInstance = Widget & {
   mounted?: boolean;
 };
 
-/** Represents a reference to a mounted DOM element */
-export type ElementRef<T extends HTMLElement | SVGElement> = { element: T | null };
+/** Represents a persistent reference */
+export type Ref<T = void> = { value: T | null };
 
 /** A specialized scene system which manages the scene's UI */
 export interface UserInterface<S extends object> {
@@ -125,9 +129,9 @@ export function createUI<S extends object>(
   return userInterface;
 }
 
-/** Creates an element reference to be assigned to html elements */
-export function ref<T extends HTMLElement | SVGElement>() {
-  return { element: null } as ElementRef<T>;
+/** Creates a reference which maintains its values between re-renders */
+export function ref<T = void>() {
+  return { value: null } as Ref<T>;
 }
 
 /** Creates a widget state object which persists between renders */
@@ -150,7 +154,7 @@ export function state<T>(initial: T extends void ? void : T) {
     emitEvent(NativeUIEvent.STATE_UPDATED);
   };
 
-  return [bindingSnapshot.state.data[idx], setState] as const;
+  return [bindingSnapshot.state.data[idx] as T, setState] as const;
 }
 
 /** Registers a callback function to be executed when a UI function component is mounted */
@@ -290,7 +294,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
       const element = document.createElementNS(elementNamespace, widget.tag);
       applyElementProps(element, widget.props);
 
-      if (widget.ref) widget.ref.element = element;
+      if (widget.ref) widget.ref.value = element;
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
@@ -302,7 +306,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
       const element = document.createElement("span");
       element.style.display = "contents";
 
-      if (widget.ref) widget.ref.element = element;
+      if (widget.ref) widget.ref.value = element;
 
       const binding: Binding = { state: { data: [], index: 0 }, oncreate: [], ondestroy: [] };
       const output = evaluateFunctionWidget(widget, binding);
@@ -317,7 +321,7 @@ function createInstance(host: Node, widget: Widget): WidgetInstance {
       const element = document.createElement("span");
       element.style.display = "contents";
 
-      if (widget.ref) widget.ref.element = element;
+      if (widget.ref) widget.ref.value = element;
 
       const children = synchronizeInstances(element, [], widget.children);
       children.forEach((child) => element.appendChild(child.element));
@@ -345,7 +349,7 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const children = synchronizeInstances(element, instance.children, target.children);
       synchronizeDOMElements(element, children);
 
-      if (target.ref) target.ref.element = element;
+      if (target.ref) target.ref.value = element;
       return Object.assign(instance, { ...target, children, element });
     }
     case "function": {
@@ -355,7 +359,7 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const children = synchronizeInstances(element, instance.children, [output]);
       synchronizeDOMElements(element, children);
 
-      if (target.ref) target.ref.element = element;
+      if (target.ref) target.ref.value = element;
       return Object.assign(instance, { ...target, children, element, binding });
     }
     case "fragment": {
@@ -363,7 +367,7 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
       const children = synchronizeInstances(element, instance.children, target.children);
       synchronizeDOMElements(element, children);
 
-      if (target.ref) target.ref.element = element;
+      if (target.ref) target.ref.value = element;
       return Object.assign(instance, { ...target, children, element });
     }
   }
