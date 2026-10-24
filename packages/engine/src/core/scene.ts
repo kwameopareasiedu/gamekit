@@ -6,8 +6,8 @@ import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
-import { NativeUIEvent, renderUI, UserInterface } from "@/core/ui";
 import { merge as deepMerge } from "lodash";
+import { renderUI, setCurrentUI, UserInterface } from "@/core/ui";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -21,17 +21,17 @@ export interface Scene {
   readonly entities: Entity[];
   readonly systems: Record<string, System<object>>;
   readonly events: Record<string, SystemEvent<Any>[]>;
-  readonly ui?: UserInterface<Record<string, Any>>;
+  readonly ui?: UserInterface;
   readonly assets?: AssetInfo[];
   readonly timeouts: Timeout[];
   entitiesByArchetype: Record<string, Entity[]>;
   imageAtlas: ImageAtlas;
 }
 
-/** @internal Registry to track scene objects. Used during HMR reconciliation */
-const sceneRegistry: Record<string, Scene> = {};
 /** @internal Root UI element */
 const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
+/** @internal Registry to track scene objects. Used during HMR reconciliation */
+const sceneRegistry: Record<string, Scene> = {};
 /** @internal The current scene, set from the app module */
 let currentScene: Scene | null = null;
 
@@ -41,7 +41,7 @@ export function createScene(args: {
   entities: Record<string, Entity>;
   systems: System<Any>[];
   assets?: AssetInfo[];
-  ui?: UserInterface<Any>;
+  ui?: UserInterface;
 }) {
   const uniqueSystems: Record<string, System<Any>> = {
     [spriteRenderer.__id]: spriteRenderer,
@@ -143,11 +143,6 @@ export function emitEvent(type: string, data?: unknown) {
   currentScene.events[type].push({ type, data });
 }
 
-/** Returns the UI state object of the current scene */
-export function getUiState<T extends object = Record<string, Any>>() {
-  return currentScene?.ui?.state as T;
-}
-
 /** Schedules a task to be executed immediately after the end of the current frame */
 export function scheduleTask(task: () => void): void;
 
@@ -200,7 +195,7 @@ export async function startScene(scene: Scene) {
   }
 
   if (scene.ui) {
-    scene.ui.stateSnapshot = JSON.stringify(scene.ui.state);
+    setCurrentUI(scene.ui);
     renderUI(uiRoot, scene.ui);
   }
 
@@ -254,8 +249,7 @@ export async function updateScene(scene: Scene) {
 
   if (scene.ui?.react) {
     const events = scene.events;
-    const state = scene.ui.state!;
-    scene.ui.react({ state, events });
+    scene.ui.react({ events });
   }
 }
 
@@ -272,13 +266,9 @@ export async function renderScene(scene: Scene) {
 
   flushRenderer();
 
-  if (scene.ui) {
-    const uiStateSnapshot = JSON.stringify(scene.ui.state);
-
-    if (uiStateSnapshot !== scene.ui.stateSnapshot || scene.events[NativeUIEvent.STATE_UPDATED]) {
-      scene.ui.stateSnapshot = uiStateSnapshot;
-      renderUI(uiRoot, scene.ui);
-    }
+  if (scene.ui?.dirty) {
+    renderUI(uiRoot, scene.ui);
+    scene.ui.dirty = false;
   }
 }
 
@@ -447,15 +437,9 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        (scene as Writable<Scene>).ui = newScene.ui;
-        uiRoot.replaceChildren();
-        //        (scene.ui as Writable<UserInterface<Any>>).get = newScene.ui.get;
-        //        (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
-        //        (scene.ui as Writable<UserInterface<Any>>).createState = newScene.ui.createState;
-        //
-        //        scene.ui.state = deepMerge({}, scene.ui.createState?.(), scene.ui.state);
-
-        renderUI(uiRoot, scene.ui);
+        (scene.ui as Writable<UserInterface>).get = newScene.ui.get;
+        (scene.ui as Writable<UserInterface>).react = newScene.ui.react;
+        renderUI(uiRoot, scene.ui, { hmr: true });
       }
     }
 
