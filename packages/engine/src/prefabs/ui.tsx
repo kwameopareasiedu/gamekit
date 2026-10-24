@@ -1,4 +1,4 @@
-import { mount, ref } from "@/core/ui";
+import { onmount, ref } from "@/core/ui";
 import { getAssetUrl } from "@/core/assets";
 import { cn } from "@/utils/helpers";
 
@@ -17,7 +17,7 @@ interface SVGProps {
 export function SVG({ path, class: _class }: SVGProps) {
   const root = ref<HTMLDivElement>();
 
-  mount(() => {
+  onmount(() => {
     const url = getAssetUrl(path);
 
     fetch(url).then(async (res) => {

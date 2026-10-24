@@ -84,17 +84,7 @@ const playbacks: (Playback | null)[] = [];
 /** @internal A vector representing the listener direction (used for spatial audio computation) */
 const listenerOrientation: Vector2 = [0, 1];
 
-/** Updates the listener orientation given a rotation (radian) */
-export function orientListener(rot: number) {
-  vectorFromRotation(rot, listenerOrientation);
-}
-
-/** @internal Returns the listener orientation vector */
-export function getListenerOrientation() {
-  return listenerOrientation;
-}
-
-/** @internal Creates a playback instance from the given path */
+/** Creates a playback instance from the given path */
 export function createPlayback(
   src: string,
   args?: {
@@ -164,7 +154,7 @@ export function createPlayback(
   return id;
 }
 
-/** @internal Starts a **new** playback of the audio at the `src` path and returns its id */
+/** Starts a **new** playback of the audio at the `src` path and returns its id */
 export function startPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -174,7 +164,7 @@ export function startPlayback(id: number) {
   playback.state = "playing";
 }
 
-/** @internal Pauses a playing audio playback instance */
+/** Pauses a playing audio playback instance */
 export function pausePlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -184,7 +174,7 @@ export function pausePlayback(id: number) {
   playback.state = "paused";
 }
 
-/** @internal Resumes a paused playback instance */
+/** Resumes a paused playback instance */
 export function resumePlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -194,7 +184,7 @@ export function resumePlayback(id: number) {
   playback.state = "playing";
 }
 
-/** @internal Stops a playing playback instance */
+/** Stops a playing playback instance */
 export function stopPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
@@ -205,12 +195,12 @@ export function stopPlayback(id: number) {
   playback.nodes.out.disconnect();
 }
 
-/** @internal Restarts a playback instance */
+/** Restarts a playback instance */
 export function restartPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
 
-  stopPlayback(id);
+  if (playback.state === "playing") stopPlayback(id);
 
   createPlayback(playback.src, {
     id: id,
@@ -223,16 +213,16 @@ export function restartPlayback(id: number) {
   startPlayback(id);
 }
 
-/** @internal Disposes of a playback instance */
+/** Disposes of a playback instance */
 export function disposePlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
 
-  stopPlayback(id);
+  if (playback.state === "playing") stopPlayback(id);
   playbacks[id] = null;
 }
 
-/** @internal Update properties of a playback instance */
+/** Update properties of a playback instance */
 export function configurePlayback(
   id: number,
   args: { volume?: number; pan?: number; mute?: boolean; effect?: AudioEffect },
@@ -335,6 +325,16 @@ export function configureChannel(
       warn(`effect: ${args.effect.id} (${args.effect.type}) not found on audio channel: ${id}`);
     } else updateEffect(effectNode, args.effect);
   }
+}
+
+/** Updates the listener orientation given a rotation (radian) */
+export function orientListener(rot: number) {
+  vectorFromRotation(rot, listenerOrientation);
+}
+
+/** @internal Returns the listener orientation vector */
+export function getListenerOrientation() {
+  return listenerOrientation;
 }
 
 /** @internal Initializes the audio module */

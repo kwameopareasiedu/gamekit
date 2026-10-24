@@ -59,7 +59,7 @@ type WidgetInstance = Widget & {
 };
 
 /** Represents a persistent reference */
-export type Ref<T = void> = { value: T | null };
+export type Ref<T = void> = { value: T };
 
 /** A specialized scene system which manages the scene's UI */
 export interface UserInterface {
@@ -118,7 +118,7 @@ export function createUI(
 }
 
 /** Creates a global state object for a user interface tree */
-export function shared<State extends object>(
+export function sharedState<State extends object>(
   id: string,
   init: () => State,
 ): (<S extends (state: State) => Any = (state: State) => State>(selector?: S) => ReturnType<S>) & {
@@ -131,8 +131,7 @@ export function shared<State extends object>(
 
   const update = (updater: (draft: Draft<State>) => void) => {
     const wrappedUpdater = (draft: Draft<State>) => {
-      // Prevents updated from returning a value,
-      // which violates Immer's rules
+      // Prevents updated from returning a value, which violates Immer's rules
       updater(draft);
     };
 
@@ -143,7 +142,7 @@ export function shared<State extends object>(
   const hook = Object.assign(
     <S extends (state: State) => Any = (state: State) => State>(selector?: S): ReturnType<S> => {
       if (!selector) return ctx.state as never;
-      return selector(ctx.state) as never;
+      return selector(ctx.state);
     },
     { state: ctx.state, update },
   );
@@ -153,12 +152,12 @@ export function shared<State extends object>(
 }
 
 /** Creates a reference which maintains its values between re-renders */
-export function ref<T = void>() {
-  return { value: null } as Ref<T>;
+export function ref<T = void>(initial?: T) {
+  return { value: initial ?? undefined } as Ref<T>;
 }
 
-/** Creates a widget state object which persists between renders */
-export function scoped<T>(initial: T extends void ? void : T) {
+/** Creates a scoped widget state object which persists between renders */
+export function scopedState<T>(initial?: T extends void ? void : T) {
   if (!currentBinding) throw new Error("state must be called within a function component");
 
   const bindingSnapshot = currentBinding;
@@ -181,13 +180,13 @@ export function scoped<T>(initial: T extends void ? void : T) {
 }
 
 /** Registers a callback function to be executed when a UI function component is mounted */
-export function mount(callback: () => void) {
+export function onmount(callback: () => void) {
   if (!currentBinding) throw new Error("oncreate must be called within a function component");
   currentBinding.mount.push(callback);
 }
 
 /** Registers a callback function to be executed when a UI function component is unmounted */
-export function unmount(callback: () => void) {
+export function onunmount(callback: () => void) {
   if (!currentBinding) throw new Error("ondestroy must be called within a function component");
   currentBinding.unmount.push(callback);
 }

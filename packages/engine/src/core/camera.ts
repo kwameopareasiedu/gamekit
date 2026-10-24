@@ -10,7 +10,7 @@ export interface Camera {
 const camera: Camera = { pos: [0, 0], rot: 0, zoom: 1 };
 
 /** Moves the camera to position (x, y) */
-export function focus(x: number, y: number) {
+export function focusCamera(x: number, y: number) {
   if (camera.pos[0] !== x || camera.pos[1] !== y) {
     camera.pos[0] = x;
     camera.pos[1] = y;
@@ -18,14 +18,14 @@ export function focus(x: number, y: number) {
 }
 
 /** Sets the camera zoom level */
-export function zoom(zoom: number) {
+export function zoomCamera(zoom: number) {
   const clampedZ = Math.max(EPSILON, zoom);
 
   if (camera.zoom !== clampedZ) camera.zoom = clampedZ;
 }
 
 /** Sets the camera rotate (radian) */
-export function orient(rot: number) {
+export function orientCamera(rot: number) {
   if (camera.rot !== rot) camera.rot = rot;
 }
 
