@@ -135,7 +135,9 @@ export function shared<State extends object>(
       // which violates Immer's rules
       updater(draft);
     };
+
     ctx.state = produce(ctx.state, wrappedUpdater);
+    if (currentUi) currentUi.dirty = true;
   };
 
   const hook = Object.assign(

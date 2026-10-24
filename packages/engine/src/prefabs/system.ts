@@ -44,13 +44,13 @@ export const audioPlayer = createSystem({
   start({ entities }) {
     for (const entity of entities) {
       const comp = getEntityComponent(entity, audioSource)!;
-      const { src, loop, channelId, effects, autoPlay, spatial } = comp;
+      const { src, loop, channelId, effects, autoPlay, spatial, onend } = comp;
       // If spatialization is enabled, add a low-pass muffler for sounds behind listener position
       const resolvedEffects: AudioEffect[] | undefined = spatial
         ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: OPEN_CUTOFF }]
         : effects;
 
-      comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects });
+      comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects, onend });
 
       if (autoPlay) startPlayback(comp.playback);
     }
@@ -118,13 +118,13 @@ export const audioPlayer = createSystem({
       const comp = getEntityComponent(entity, audioSource);
 
       if (comp) {
-        const { src, loop, channelId, effects, autoPlay, spatial } = comp;
+        const { src, loop, channelId, effects, autoPlay, spatial, onend } = comp;
         // If spatialization is enabled, add a low-pass muffler for sounds behind listener
         const resolvedEffects: AudioEffect[] | undefined = spatial
           ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: 20000 }]
           : effects;
 
-        comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects });
+        comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects, onend });
         if (autoPlay) startPlayback(comp.playback);
       }
     },

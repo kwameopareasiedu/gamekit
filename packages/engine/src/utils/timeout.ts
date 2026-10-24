@@ -15,7 +15,7 @@ export function cancelTimeout(timeout: Timeout) {
 
 /** @internal Creates a new timeout object */
 export function createTimeout(timeoutMs: number, task: () => void) {
-  const timeoutSeconds = timeoutMs * 1000;
+  const timeoutSeconds = timeoutMs / 1000;
   return { task, timeoutSeconds, completed: false } as Timeout;
 }
 

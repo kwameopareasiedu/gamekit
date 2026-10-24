@@ -21,7 +21,7 @@ export function createComponentFactory<A extends void | object, C extends object
     const data = factory(args as never);
     const instanceHmr = (args as BaseFactoryArgs)?.hmr;
 
-    if (!serializable(data)) throw new Error(`"${type}" component data must be serializable`);
+    //    if (!serializable(data)) throw new Error(`"${type}" component data must be serializable`);
 
     return {
       ...data,
@@ -45,26 +45,26 @@ export function computeComponentArchetype(
   );
 }
 
-/** @internal Determines whether an item is serializable */
-function serializable(item: unknown): boolean {
-  const type = Object.prototype.toString.call(item);
-
-  switch (type) {
-    case "[object Number]":
-    case "[object Boolean]":
-    case "[object String]":
-    case "[object Null]":
-    case "[object Undefined]":
-      return true;
-    case "[object Object]": {
-      const obj = item as Record<string, unknown>;
-      return Object.keys(obj!).every((key) => serializable(obj[key]));
-    }
-    case "[object Array]": {
-      const arr = item as unknown[];
-      return arr.every((arrItem) => serializable(arrItem));
-    }
-    default:
-      return false;
-  }
-}
+///** @internal Determines whether an item is serializable */
+//function serializable(item: unknown): boolean {
+//  const type = Object.prototype.toString.call(item);
+//
+//  switch (type) {
+//    case "[object Number]":
+//    case "[object Boolean]":
+//    case "[object String]":
+//    case "[object Null]":
+//    case "[object Undefined]":
+//      return true;
+//    case "[object Object]": {
+//      const obj = item as Record<string, unknown>;
+//      return Object.keys(obj!).every((key) => serializable(obj[key]));
+//    }
+//    case "[object Array]": {
+//      const arr = item as unknown[];
+//      return arr.every((arrItem) => serializable(arrItem));
+//    }
+//    default:
+//      return false;
+//  }
+//}

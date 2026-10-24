@@ -60,6 +60,7 @@ export const audioSource = createComponentFactory(
       maxDistance: number;
       falloff: "lin" | "log" | "exp";
     };
+    onend?: () => void;
   }) => {
     if (data.spatial) {
       if (data.spatial.minDistance < 0) {
@@ -76,6 +77,7 @@ export const audioSource = createComponentFactory(
       channelId: data.channelId,
       effects: data.effects,
       spatial: data.spatial,
+      onend: data.onend,
       playback: -1,
     };
   },
