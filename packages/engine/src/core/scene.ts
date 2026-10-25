@@ -194,11 +194,6 @@ export async function startScene(scene: Scene) {
     await Promise.all(audioAssetsInfo.map((info) => downloadAudioAsset(info.src)));
   }
 
-  if (scene.ui) {
-    setCurrentUI(scene.ui);
-    renderUI(uiRoot, scene.ui);
-  }
-
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
 
@@ -206,6 +201,11 @@ export async function startScene(scene: Scene) {
       const entities = getSystemSceneEntities(scene, system);
       await system.start({ state: system.state, entities });
     }
+  }
+
+  if (scene.ui) {
+    setCurrentUI(scene.ui);
+    renderUI(uiRoot, scene.ui);
   }
 
   debug(`started "${scene.id}" scene`);
@@ -268,7 +268,6 @@ export async function renderScene(scene: Scene) {
 
   if (scene.ui?.dirty) {
     renderUI(uiRoot, scene.ui);
-    scene.ui.dirty = false;
   }
 }
 

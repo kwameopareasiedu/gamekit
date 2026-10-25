@@ -136,7 +136,7 @@ export function sharedState<State extends object>(
     };
 
     ctx.state = produce(ctx.state, wrappedUpdater);
-    if (currentUi) currentUi.dirty = true;
+    currentUi!.dirty = true;
   };
 
   const hook = Object.assign(
@@ -173,7 +173,7 @@ export function scopedState<T>(initial?: T extends void ? void : T) {
       bindingSnapshot!.state.data[idx] = setter(bindingSnapshot!.state.data[idx]);
     } else bindingSnapshot!.state.data[idx] = valueOrSetter;
 
-    if (currentUi) currentUi.dirty = true;
+    currentUi!.dirty = true;
   };
 
   return [bindingSnapshot.state.data[idx] as T, setter] as const;
@@ -201,6 +201,7 @@ export function setCurrentUI(ui: UserInterface) {
 export function renderUI(root: HTMLElement, ui: UserInterface, opts?: { hmr?: boolean }) {
   hmr = opts?.hmr ?? false;
 
+  ui.dirty = false;
   const target = normalizeToWidget(ui.get());
   const instance = reconcileInstance(root, ui.instance, target);
 
@@ -393,11 +394,11 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
     }
     case "fragment": {
       const element = instance.element as HTMLElement;
-      const children = reconcileInstances(element, instance.childInstances, target.children);
-      updateElementNodes(element, children);
+      const childInstances = reconcileInstances(element, instance.childInstances, target.children);
+      updateElementNodes(element, childInstances);
 
       if (target.ref) target.ref.value = element;
-      return Object.assign(instance, { ...target, children, element });
+      return Object.assign(instance, { ...target, childInstances, element });
     }
   }
 }
@@ -460,9 +461,6 @@ function notifyInstanceUnmount(instance: WidgetInstance) {
       break;
     }
   }
-
-  //  console.log("unmounting!!!");
-  //  instance.element.parentNode?.removeChild(instance.element);
 }
 
 /** @internal Applies `props` to an HTML element */

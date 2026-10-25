@@ -58,7 +58,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   lastFrameTime = performance.now();
 
-  await processFrame();
+  requestAnimationFrame(processFrame);
 
   debug("started application");
 }
