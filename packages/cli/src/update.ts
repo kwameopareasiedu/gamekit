@@ -164,7 +164,7 @@ async function createRuntime(rootDir: string) {
       const { default: launch } = await import("@/main"); 
 
       if (typeof launch !== "function") {
-        throw "main.ts: no default function export";
+        throw "main.tsx: no default function export";
       }
       
       const launchButton = document.querySelector("#__launch-btn")!;
@@ -240,7 +240,7 @@ async function updateConfig(rootDir: string, config: GameKitConfig) {
 
         <body>
           <canvas id="__canvas" class="fixed top-0 left-0 w-screen h-screen z-10"></canvas>
-          <div id="__ui" class="fixed top-0 left-0 w-screen h-screen z-20 translate-0"></div>
+          <div id="__ui" class="fixed top-0 left-0 w-screen h-screen z-20 translate-0 overflow-hidden"></div>
           <div id="__loader" class="fixed top-0 left-0 w-screen h-screen z-30 flex flex-col items-center justify-center gap-2 bg-black">
             <div class="size-16">
               <img src="/favicon.svg" class="size-full object-contain" alt="Gamekit">

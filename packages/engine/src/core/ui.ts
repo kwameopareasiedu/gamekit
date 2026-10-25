@@ -200,8 +200,8 @@ export function setCurrentUI(ui: UserInterface) {
 /** @internal Renders a widget to the root DOM element */
 export function renderUI(root: HTMLElement, ui: UserInterface, opts?: { hmr?: boolean }) {
   hmr = opts?.hmr ?? false;
-
   ui.dirty = false;
+
   const target = normalizeToWidget(ui.get());
   const instance = reconcileInstance(root, ui.instance, target);
 
