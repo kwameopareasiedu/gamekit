@@ -1,7 +1,9 @@
 import { SystemEvent } from "@/core/system";
 import { find, html } from "property-information";
 import { defined } from "@/utils/helpers";
-import { Draft, produce } from "immer";
+import { Draft, produce, setAutoFreeze } from "immer";
+
+setAutoFreeze(false);
 
 /** Represents a point for widget hooks to bind to */
 interface Binding {
@@ -322,7 +324,7 @@ function createInstance(host: Node, target: Widget): WidgetInstance {
     }
     case "html": {
       const element = document.createElementNS(elementNamespace, target.tag);
-      applyElementProps(element, target.props);
+      updateElementProps(element, target.props);
 
       if (target.ref) target.ref.value = element;
 
@@ -374,7 +376,7 @@ function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstanc
     }
     case "html": {
       const element = instance.element as HTMLElement;
-      applyElementProps(element, target.props, instance.props);
+      updateElementProps(element, target.props, instance.props);
 
       const childInstances = reconcileInstances(element, instance.childInstances, target.children);
       updateElementNodes(element, childInstances);
@@ -464,7 +466,7 @@ function notifyInstanceUnmount(instance: WidgetInstance) {
 }
 
 /** @internal Applies `props` to an HTML element */
-function applyElementProps(
+function updateElementProps(
   element: Element,
   props: Record<string, unknown>,
   prevProps?: Record<string, unknown>,
@@ -508,32 +510,32 @@ function applyElementProps(
 }
 
 /** @internal Reorders the children of the given element to match the target instances */
-function updateElementNodes(host: HTMLElement, target: WidgetInstance[]) {
+function updateElementNodes(element: HTMLElement, target: WidgetInstance[]) {
   // The SVG element sets its children dynamically.
   // so we exclude it to avoid deleting all its children
-  if (host.classList.contains("gamekit::svg")) return;
+  if (element.classList.contains("gamekit::svg")) return;
 
-  let currentElement: Node | null = host.firstChild;
+  let currentChildElement: Node | null = element.firstChild;
 
   for (let i = 0; i < target.length; i++) {
-    const targetElement = target[i].element;
+    const targetChildElement = target[i].element;
 
-    if (!currentElement) {
-      host.append(targetElement);
-      currentElement = null;
-    } else if (currentElement !== targetElement) {
-      const nextCurrent = currentElement.nextSibling;
-      host.replaceChild(targetElement, currentElement);
-      currentElement = nextCurrent;
+    if (!currentChildElement) {
+      element.append(targetChildElement);
+      currentChildElement = null;
+    } else if (currentChildElement !== targetChildElement) {
+      const nextCurrent = currentChildElement.nextSibling;
+      element.replaceChild(targetChildElement, currentChildElement);
+      currentChildElement = nextCurrent;
     } else {
-      currentElement = currentElement.nextSibling;
+      currentChildElement = currentChildElement.nextSibling;
     }
   }
 
-  if (host.childNodes.length > target.length) {
-    for (let idx = host.childNodes.length - 1; idx >= target.length; idx--) {
-      const currentElement = host.childNodes[idx];
-      host.removeChild(currentElement);
+  if (element.childNodes.length > target.length) {
+    for (let idx = element.childNodes.length - 1; idx >= target.length; idx--) {
+      const currentElement = element.childNodes[idx];
+      element.removeChild(currentElement);
     }
   }
 }
