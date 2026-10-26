@@ -1,8 +1,9 @@
 import { onmount, ref } from "@/core/ui";
 import { getAssetUrl } from "@/core/assets";
 import { cn } from "@/utils/helpers";
+import { JSX } from "@/utils/jsx-runtime";
 
-interface SVGProps {
+interface SVGProps extends Omit<JSX.IntrinsicElements["div"], "class"> {
   path: string;
   class?: string;
 }
@@ -14,7 +15,7 @@ interface SVGProps {
  *  <SVG path="icon1.svg" class="text-green-500" />
  * ```
  */
-export function SVG({ path, class: _class }: SVGProps) {
+export function SVG({ path, class: _class, ...props }: SVGProps) {
   const root = ref<HTMLDivElement>();
 
   onmount(() => {
@@ -31,5 +32,5 @@ export function SVG({ path, class: _class }: SVGProps) {
     });
   });
 
-  return <div ref={root} class={cn("gamekit::svg", _class)} />;
+  return <div ref={root} class={cn("gamekit::svg", _class)} {...props} />;
 }
