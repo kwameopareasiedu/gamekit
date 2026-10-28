@@ -6,7 +6,7 @@ import { ImageAtlas } from "@/utils/atlas";
 type RGBA = [number, number, number, number];
 
 const MAX_TEXTURE_SIZE = 2048;
-const MAX_SPRITE_PER_BATCH = 1000;
+const MAX_SPRITE_PER_BATCH = 1024;
 const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
 const QUAD_ATTRS = 4; // x, y, u, v
 const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
@@ -60,8 +60,6 @@ out vec2 f_uv;
 
 void main() {
   gl_Position = vec4(a_position, 0, 1);
-  
-//  f_uv = vec2(a_uv.x, 1.0 - a_uv.y);
   f_uv = a_uv;
 }`;
 const BASE_SCREEN_FRAG_SRC = `#version 300 es

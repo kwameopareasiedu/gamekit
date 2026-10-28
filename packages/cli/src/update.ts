@@ -124,6 +124,7 @@ async function createRuntime(rootDir: string) {
           },
         },
         server: {
+          host: "0.0.0.0",
           fs: {
             allow: [__dirname, srcRoot],
           },

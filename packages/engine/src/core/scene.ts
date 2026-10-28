@@ -212,20 +212,21 @@ export async function startScene(scene: Scene) {
 }
 
 /** @internal Updates a scene's systems */
-export async function updateScene(scene: Scene) {
+export function updateScene(scene: Scene) {
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
 
     if (system.update && system.updateCountdown <= 0) {
       const entities = getSystemSceneEntities(scene, system);
-      await system.update({ state: system.state, entities });
+      system.update({ state: system.state, entities });
     }
   }
 
   const completedTimeouts: Timeout[] = [];
 
   for (const timeout of scene.timeouts) {
-    await updateTimeout(timeout);
+    // Ignore promise of timeout
+    void updateTimeout(timeout);
 
     if (timeout.completed) {
       completedTimeouts.push(timeout);
@@ -243,7 +244,7 @@ export async function updateScene(scene: Scene) {
     if (system.react) {
       const events = scene.events;
       const entities = getSystemSceneEntities(scene, system);
-      await system.react({ state: system.state, entities, events });
+      system.react({ state: system.state, entities, events });
     }
   }
 
@@ -254,13 +255,13 @@ export async function updateScene(scene: Scene) {
 }
 
 /** @internal Renders a scene's systems */
-export async function renderScene(scene: Scene) {
+export function renderScene(scene: Scene) {
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
 
     if (system.render) {
       const entities = getSystemSceneEntities(scene, system);
-      await system.render({ state: system.state, entities });
+      system.render({ state: system.state, entities });
     }
   }
 
@@ -272,7 +273,7 @@ export async function renderScene(scene: Scene) {
 }
 
 /** @internal Flushes a scene's systems at the end of a frame */
-export async function flushScene(scene: Scene, hmrAvailable: boolean) {
+export function flushScene(scene: Scene, hmrAvailable: boolean) {
   // Clear system-generated events for current frame
   for (const type in scene.events) {
     delete scene.events[type];
@@ -283,7 +284,7 @@ export async function flushScene(scene: Scene, hmrAvailable: boolean) {
 
     if (system.flush) {
       const entities = getSystemSceneEntities(scene, system);
-      await system.flush({ state: system.state, entities });
+      system.flush({ state: system.state, entities });
     }
   }
 

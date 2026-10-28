@@ -28,17 +28,17 @@ export interface System<S extends object> extends HmrAware {
   /** Called **once** to initialize the system */
   readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Called every frame to update the system */
-  readonly update?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  readonly update?: (args: { state: S; entities: Array<Entity> }) => void;
   /** Called every frame to react to events generated in the update phase */
   readonly react?: (args: {
     state: S;
     entities: Array<Entity>;
     events: Record<string, SystemEvent<Any>[]>;
-  }) => void | Promise<void>;
+  }) => void;
   /** Called every frame to render the system */
-  readonly render?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  readonly render?: (args: { state: S; entities: Array<Entity> }) => void;
   /** Called after every frame to run cleanup before the next frame */
-  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void;
   /** Called **once** to run cleanup when the scene is being disposed */
   readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
   /** Countdown to next update tick */

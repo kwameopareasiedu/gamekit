@@ -14,13 +14,13 @@ import { Resolution, resolutions } from "@/core/settings";
 import { getCamera } from "@/core/camera";
 import { disposeAudio, initAudio } from "@/core/audio";
 
+const camera = getCamera();
 let appIsRunning = false;
 let resolution: Resolution = resolutions.hd;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
-let lastFrameTime = 0;
-let cameraState = JSON.stringify(getCamera());
+let lastFrameTimeMs = 0;
 
 /** Initializes GameKit and starts the fixed-step game loop */
 export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
@@ -56,7 +56,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
     toggleLoader(false);
   }
 
-  lastFrameTime = performance.now();
+  lastFrameTimeMs = performance.now();
 
   requestAnimationFrame(processFrame);
 
@@ -86,34 +86,30 @@ export function __internal__hideLauncher() {
 }
 
 /** @internal Processes a frame in the game loop */
-async function processFrame() {
+async function processFrame(currentFrameTimeMs: number) {
   try {
     if (appIsRunning) {
-      const currentFrameTime = performance.now();
-      const timeDelta = 0.001 * (currentFrameTime - lastFrameTime);
-      lastFrameTime = currentFrameTime;
+      const timeDelta = 0.001 * (currentFrameTimeMs - lastFrameTimeMs);
+      lastFrameTimeMs = currentFrameTimeMs;
 
       setTimeDelta(timeDelta);
 
       freezeInputState();
 
       if (currentScene) {
-        await updateScene(currentScene);
+        updateScene(currentScene);
       }
 
       resetInputState();
 
       if (currentScene) {
-        const cam = getCamera();
-        const newCameraState = JSON.stringify(cam);
-
-        if (cameraState !== newCameraState) {
-          updateView(cam);
-          cameraState = newCameraState;
+        if (camera.dirty) {
+          updateView(camera);
+          camera.dirty = false;
         }
 
-        await renderScene(currentScene);
-        await flushScene(currentScene, hmrAvailable);
+        renderScene(currentScene);
+        flushScene(currentScene, hmrAvailable);
       }
 
       if (stagedScene) {

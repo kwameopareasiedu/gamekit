@@ -61,7 +61,7 @@ type WidgetInstance = Widget & {
 };
 
 /** Represents a persistent reference */
-export type Ref<T = void> = { value: T };
+export type Ref<T = Any> = { value: T };
 
 /** A specialized scene system which manages the scene's UI */
 export interface UserInterface {
@@ -154,7 +154,7 @@ export function sharedState<State extends object>(
 }
 
 /** Creates a reference which maintains its values between re-renders */
-export function ref<T = void>(initial?: T) {
+export function ref<T = Any>(initial?: T) {
   return { value: initial ?? undefined } as Ref<T>;
 }
 
