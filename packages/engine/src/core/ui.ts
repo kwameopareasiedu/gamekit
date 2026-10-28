@@ -163,7 +163,7 @@ export function ref<T = Any>(initial?: T) {
 
 /** Creates a scoped widget state object which persists between renders */
 export function scopedState<T>(initial?: T extends void ? void : T) {
-  if (!currentBinding) throw new Error("state must be called within a function component");
+  if (!currentBinding) throw new Error("scopedState must be called within a function component");
 
   const bindingSnapshot = currentBinding;
   const idx = bindingSnapshot.state.index++;
@@ -186,13 +186,13 @@ export function scopedState<T>(initial?: T extends void ? void : T) {
 
 /** Registers a callback function to be executed when a UI function component is mounted */
 export function onmount(callback: () => void) {
-  if (!currentBinding) throw new Error("oncreate must be called within a function component");
+  if (!currentBinding) throw new Error("onmount must be called within a function component");
   currentBinding.mount.push(callback);
 }
 
 /** Registers a callback function to be executed when a UI function component is unmounted */
 export function onunmount(callback: () => void) {
-  if (!currentBinding) throw new Error("ondestroy must be called within a function component");
+  if (!currentBinding) throw new Error("onunmount must be called within a function component");
   currentBinding.unmount.push(callback);
 }
 

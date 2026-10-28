@@ -8,6 +8,7 @@ import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
 import { disposeUI, renderUI, setCurrentUI, UserInterface } from "@/core/ui";
+import { createTransition, Transition, updateTransition } from "@/utils/transition";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -24,6 +25,7 @@ export interface Scene {
   readonly ui?: UserInterface;
   readonly assets?: AssetInfo[];
   readonly timeouts: Timeout[];
+  readonly transitions: Transition[];
   entitiesByArchetype: Record<string, Entity[]>;
   imageAtlas: ImageAtlas;
 }
@@ -78,6 +80,7 @@ export function createScene(args: {
     imageAtlas: { info: {}, images: [] },
     entitiesByArchetype: {},
     timeouts: [],
+    transitions: [],
     ui: args.ui,
   };
 
@@ -144,23 +147,42 @@ export function emitEvent(type: string, data?: unknown) {
 }
 
 /** Schedules a task to be executed immediately after the end of the current frame */
-export function scheduleTask(task: () => void): void;
+export function scheduleTask(task: () => void): Timeout;
 
 /**
  * Schedules a task to be executed after a specified number of milliseconds has elapsed.
  * If `timeoutMs` is zero, `task` is executed immediately after the current frame
  */
-export function scheduleTask(timeoutMs: number, task: () => void): void;
+export function scheduleTask(timeoutMs: number, task: () => void): Timeout;
 
 export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () => void) {
   if (!currentScene) throw new Error("no current scene");
 
   if (typeof taskOrTimeoutMs === "function") {
-    currentScene.timeouts.push(createTimeout(0, taskOrTimeoutMs));
+    const timeout = createTimeout(0, taskOrTimeoutMs);
+    currentScene.timeouts.push(timeout);
+    return timeout;
   } else {
     if (!task) throw new Error("undefined task");
-    currentScene.timeouts.push(createTimeout(taskOrTimeoutMs, task));
+    const timeout = createTimeout(taskOrTimeoutMs, task);
+    currentScene.timeouts.push(timeout);
+    return timeout;
   }
+}
+
+/** Creates a transition that animates a value in a 0 to 1 range */
+export function animateValue(
+  durationMs: number,
+  curve?: Transition["curve"],
+  mode?: Transition["mode"],
+  ontransition?: Transition["ontransition"],
+) {
+  if (!currentScene) throw new Error("no current scene");
+
+  const transition = createTransition(durationMs, curve, mode, ontransition);
+  currentScene.transitions.push(transition);
+
+  return transition;
 }
 
 /** @internal Called by the app module to set the current scene */
@@ -213,6 +235,21 @@ export async function startScene(scene: Scene) {
 
 /** @internal Updates a scene's systems */
 export function updateScene(scene: Scene) {
+  const completedTransitions: Transition[] = [];
+
+  for (const transition of scene.transitions) {
+    updateTransition(transition);
+
+    if (transition.state === "stopped") {
+      completedTransitions.push(transition);
+    }
+  }
+
+  for (const transition of completedTransitions) {
+    const index = scene.transitions.indexOf(transition);
+    scene.transitions.splice(index, 1);
+  }
+
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
 
