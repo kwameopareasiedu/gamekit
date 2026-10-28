@@ -171,9 +171,14 @@ export function createTransition(
   } as Transition;
 }
 
-/** Gets the value of a transition */
+/** Returns the value of a transition */
 export function getTransitionValue(transition: Transition) {
   return transition.curve ? transition.curve(transition.value) : transition.value;
+}
+
+/** Returns the state of a transition */
+export function getTransitionState(transition: Transition) {
+  return transition.state;
 }
 
 /** Pauses the transition */

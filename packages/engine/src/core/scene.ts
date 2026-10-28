@@ -218,6 +218,8 @@ export async function startScene(scene: Scene) {
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
+    // Initialize the system state before starting
+    system.state = system.createState?.() ?? {};
 
     if (system.start) {
       const entities = getSystemSceneEntities(scene, system);

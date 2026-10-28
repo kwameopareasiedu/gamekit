@@ -77,7 +77,7 @@ export function createSystem<S extends object>(
     : undefined;
 
   const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
-  const initialState = args.createState?.() ?? ({} as S);
+
   const system: System<S> = {
     __id: args.id,
     __version: Date.now(),
@@ -86,7 +86,7 @@ export function createSystem<S extends object>(
     componentArchetype: computeComponentArchetype(args.componentFactories),
     updateCountdown: updateInterval,
     createState: args.createState,
-    state: initialState,
+    state: {} as S,
     start: args.start,
     update: args.update,
     react: systemReactFn,
