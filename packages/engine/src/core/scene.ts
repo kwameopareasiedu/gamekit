@@ -7,7 +7,7 @@ import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { audioPlayer, spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
-import { renderUI, setCurrentUI, UserInterface } from "@/core/ui";
+import { disposeUI, renderUI, setCurrentUI, UserInterface } from "@/core/ui";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -451,7 +451,9 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
 export async function disposeScene(scene: Scene) {
   debug(`disposing "${scene.id}" scene`);
 
-  uiRoot.replaceChildren();
+  if (scene.ui) {
+    disposeUI(uiRoot, scene.ui);
+  }
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
