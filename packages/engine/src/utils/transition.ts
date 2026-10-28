@@ -164,7 +164,7 @@ export function createTransition(
     value: 0,
     state: "started",
     rate: rate,
-    mode: mode,
+    mode: mode ?? "none",
     curve: curve,
     ontransition: ontransition,
     dir: 1,
