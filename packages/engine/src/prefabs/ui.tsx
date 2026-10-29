@@ -32,5 +32,5 @@ export function SVG({ path, class: _class, ...props }: SVGProps) {
     });
   });
 
-  return <div ref={root} class={cn("gamekit::svg", _class)} {...props} />;
+  return <div ref={root} class={cn("gamekit__svg", _class)} {...props} />;
 }

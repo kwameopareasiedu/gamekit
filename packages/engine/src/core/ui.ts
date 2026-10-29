@@ -525,7 +525,7 @@ function updateElementProps(
 function updateElementNodes(element: HTMLElement, target: WidgetInstance[]) {
   // The SVG element sets its children dynamically.
   // so we exclude it to avoid deleting all its children
-  if (element.classList.contains("gamekit::svg")) return;
+  if (element.classList.contains("gamekit__svg")) return;
 
   let currentChildElement: Node | null = element.firstChild;
 
