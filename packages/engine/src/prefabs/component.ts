@@ -7,14 +7,14 @@ import { Bounds } from "@/utils/math";
  * Creates a metadata component consisting of a required `id` string and optional `description`,
  * `tags` and `categories`.
  */
-export const metadata = createComponentFactory(
-  "gamekit::metadata",
+export const $metadata = createComponentFactory(
+  "gamekit::$metadata",
   (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
 );
 
 /** Creates a transform component which contains position, rotation and scale data */
-export const transform = createComponentFactory(
-  "gamekit::transform",
+export const $transform = createComponentFactory(
+  "gamekit::$transform",
   (data?: { pos?: [number, number]; rot?: number; scale?: [number, number] }) => {
     return {
       pos: data?.pos ?? [0, 0],
@@ -26,8 +26,8 @@ export const transform = createComponentFactory(
 );
 
 /** Creates a sprite component to render images on an entity */
-export const sprite = createComponentFactory(
-  "gamekit::sprite",
+export const $sprite = createComponentFactory(
+  "gamekit::$sprite",
   (data: {
     src: string;
     size?: [number, number];
@@ -43,12 +43,12 @@ export const sprite = createComponentFactory(
       crop: data.crop ?? [0, 0, 0, 0],
     } satisfies Sprite;
   },
-  { requires: [transform] },
+  { requires: [$transform] },
 );
 
 /** Creates an audio source component play audio from and entity */
-export const audioSource = createComponentFactory(
-  "gamekit::audio-source",
+export const $audioSource = createComponentFactory(
+  "gamekit::$audio-source",
   (data: {
     src: string;
     loop?: boolean;
@@ -81,5 +81,5 @@ export const audioSource = createComponentFactory(
       playback: -1,
     };
   },
-  { requires: [transform] },
+  { requires: [$transform] },
 );

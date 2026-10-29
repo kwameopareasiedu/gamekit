@@ -1,7 +1,12 @@
 import { HmrAware } from "@/types/shared";
 
 /** Components are plain objects that hold data for a system to implement an engine feature */
-export type Component<C extends object> = C & { __hmr: boolean } & HmrAware;
+export type Component<C extends object> = C & {
+  /** @internal Indicates if the component instance is HMR aware */
+  __hmr: boolean;
+  /** @internal List of component `__id` required on a host entity */
+  __requires: string[];
+} & HmrAware;
 
 /** The base arguments for a component factory */
 export type BaseFactoryArgs = { hmr?: boolean };
@@ -21,15 +26,13 @@ export function createComponentFactory<A extends void | object, C extends object
     const data = factory(args as never);
     const instanceHmr = (args as BaseFactoryArgs)?.hmr;
 
-    //    if (!serializable(data)) throw new Error(`"${type}" component data must be serializable`);
-
     return {
       ...data,
       __id: type,
       __version: Date.now(),
-      __requires: opts?.requires?.map((fac) => fac.__id),
+      __requires: opts?.requires?.map((fac) => fac.__id) ?? [],
       __hmr: instanceHmr ?? opts?.hmr ?? true,
-    } satisfies Component<C>;
+    } satisfies Component<C> as Component<C>;
   }, hmrProps);
 }
 
@@ -44,27 +47,3 @@ export function computeComponentArchetype(
       .join(":") ?? ""
   );
 }
-
-///** @internal Determines whether an item is serializable */
-//function serializable(item: unknown): boolean {
-//  const type = Object.prototype.toString.call(item);
-//
-//  switch (type) {
-//    case "[object Number]":
-//    case "[object Boolean]":
-//    case "[object String]":
-//    case "[object Null]":
-//    case "[object Undefined]":
-//      return true;
-//    case "[object Object]": {
-//      const obj = item as Record<string, unknown>;
-//      return Object.keys(obj!).every((key) => serializable(obj[key]));
-//    }
-//    case "[object Array]": {
-//      const arr = item as unknown[];
-//      return arr.every((arrItem) => serializable(arrItem));
-//    }
-//    default:
-//      return false;
-//  }
-//}

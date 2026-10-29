@@ -2,7 +2,7 @@ import { createSystem, NativeSystemEvent } from "@/core/system";
 import { drawImage } from "@/core/renderer";
 import { getImageAsset } from "@/core/assets";
 import { Entity, getEntityComponent } from "@/core/entity";
-import { audioSource, sprite, transform } from "@/prefabs/component";
+import { $audioSource, $sprite, $transform } from "@/prefabs/component";
 import {
   AudioEffect,
   configurePlayback,
@@ -18,13 +18,13 @@ const MUFFLER_EFFECT_NAME = "gamekit::spatial-muffler-lowpass";
 const OPEN_CUTOFF = 20000;
 
 /** @internal A system responsible for rendering sprite components in entities */
-export const spriteRenderer = createSystem({
+export const $spriteRenderer = createSystem({
   id: "gamekit::sprite-renderer",
-  componentFactories: [sprite, transform],
+  componentFactories: [$sprite, $transform],
   render: ({ entities }) => {
     for (const entity of entities) {
-      const { src, size, layer, flip, crop } = getEntityComponent(entity, sprite)!;
-      const { pos, rot, scale } = getEntityComponent(entity, transform)!;
+      const { src, size, layer, flip, crop } = getEntityComponent(entity, $sprite)!;
+      const { pos, rot, scale } = getEntityComponent(entity, $transform)!;
       const img = getImageAsset(src);
 
       drawImage(img, pos, rot, scale, size, layer, flip, crop);
@@ -33,9 +33,9 @@ export const spriteRenderer = createSystem({
 });
 
 /** @internal A system responsible for processing audio source components in entities */
-export const audioPlayer = createSystem({
+export const $audioPlayer = createSystem({
   id: "gamekit::audio-source-player",
-  componentFactories: [audioSource],
+  componentFactories: [$audioSource],
   createState() {
     return {
       localUp: [0, 1] as Vector2,
@@ -43,7 +43,7 @@ export const audioPlayer = createSystem({
   },
   start({ entities }) {
     for (const entity of entities) {
-      const comp = getEntityComponent(entity, audioSource)!;
+      const comp = getEntityComponent(entity, $audioSource)!;
       const { src, loop, channelId, effects, autoPlay, spatial, onend } = comp;
       // If spatialization is enabled, add a low-pass muffler for sounds behind listener position
       const resolvedEffects: AudioEffect[] | undefined = spatial
@@ -57,12 +57,12 @@ export const audioPlayer = createSystem({
   },
   update({ entities, state }) {
     for (const entity of entities) {
-      const { playback, spatial } = getEntityComponent(entity, audioSource)!;
+      const { playback, spatial } = getEntityComponent(entity, $audioSource)!;
 
       if (playback !== -1 && spatial) {
         // Run spatial audio calculation with the camera position as the listener position
         const { minDistance, maxDistance, falloff } = spatial;
-        const { pos } = getEntityComponent(entity, transform)!;
+        const { pos } = getEntityComponent(entity, $transform)!;
         const listenerPos = getCamera().pos;
         const listenerForward = getListenerOrientation();
         const camDist = vectorDistance(pos, listenerPos);
@@ -115,7 +115,7 @@ export const audioPlayer = createSystem({
   react: {
     [NativeSystemEvent.ADD_ENTITY]: ({ data }) => {
       const entity = data as Entity;
-      const comp = getEntityComponent(entity, audioSource);
+      const comp = getEntityComponent(entity, $audioSource);
 
       if (comp) {
         const { src, loop, channelId, effects, autoPlay, spatial, onend } = comp;
@@ -130,7 +130,7 @@ export const audioPlayer = createSystem({
     },
     [NativeSystemEvent.REMOVE_ENTITY]: ({ data }) => {
       const entity = data as Entity;
-      const comp = getEntityComponent(entity, audioSource);
+      const comp = getEntityComponent(entity, $audioSource);
 
       if (comp && comp.playback !== -1) {
         disposePlayback(comp.playback);
@@ -139,7 +139,7 @@ export const audioPlayer = createSystem({
   },
   dispose({ entities }) {
     for (const entity of entities) {
-      const { playback } = getEntityComponent(entity, audioSource)!;
+      const { playback } = getEntityComponent(entity, $audioSource)!;
       if (playback !== -1) disposePlayback(playback);
     }
   },

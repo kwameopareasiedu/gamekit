@@ -1,7 +1,7 @@
 # Sprites
 
 Sprites are the primary way of displaying images in GameKit. An entity with a `sprite` component can
-be processed by the built-in `spriteRenderer` system and rendered as part of the scene.
+be processed by the built-in `$spriteRenderer` system and rendered as part of the scene.
 
 ## Sprites
 

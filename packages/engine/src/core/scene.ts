@@ -5,7 +5,7 @@ import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
-import { audioPlayer, spriteRenderer } from "@/prefabs/system";
+import { $audioPlayer, $spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
 import { disposeUI, renderUI, setCurrentUI, UserInterface } from "@/core/ui";
 import { createTransition, Transition, updateTransition } from "@/utils/transition";
@@ -46,8 +46,8 @@ export function createScene(args: {
   ui?: UserInterface;
 }) {
   const uniqueSystems: Record<string, System<Any>> = {
-    [spriteRenderer.__id]: spriteRenderer,
-    [audioPlayer.__id]: audioPlayer,
+    [$spriteRenderer.__id]: $spriteRenderer,
+    [$audioPlayer.__id]: $audioPlayer,
   };
 
   for (const system of args.systems) {
