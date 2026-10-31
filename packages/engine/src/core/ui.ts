@@ -53,12 +53,43 @@ export type WidgetBuilder = (props: {
   key?: unknown;
 }) => Widget;
 
-type WidgetInstance = Widget & {
-  childInstances: WidgetInstance[];
-  binding?: Binding;
-  element: Node;
+/** Represents common fields for all instances */
+interface InstanceBase {
+  readonly key?: string;
+  readonly ref?: Ref<Any>;
+  readonly children: Instance[];
+  props: { [k: string]: unknown };
   mounted?: boolean;
-};
+}
+
+/** Represents instance data for `null`, `undefined`, booleans, strings and numbers */
+interface TextInstance extends InstanceBase {
+  readonly type: "text";
+  readonly text: string;
+  readonly element: Node;
+}
+
+/** Represents instance data for HTML tag names */
+interface HTMLInstance extends InstanceBase {
+  readonly type: "html";
+  readonly tag: keyof HTMLElementTagNameMap;
+  readonly element: Node;
+}
+
+/** Represents instance data for function widgets */
+interface FunctionInstance extends InstanceBase {
+  readonly type: "function";
+  readonly get: WidgetBuilder;
+  binding?: Binding;
+}
+
+/** Represents instance data for fragment widgets */
+interface FragmentInstance extends InstanceBase {
+  readonly type: "fragment";
+}
+
+/** Represents a widget instance */
+export type Instance = TextInstance | HTMLInstance | FunctionInstance | FragmentInstance;
 
 /** Represents a persistent reference */
 export type Ref<T = Any> = { value: T };
@@ -72,7 +103,7 @@ export interface UserInterface {
   /** Called to run cleanup when the scene is being disposed */
   readonly dispose?: () => void | Promise<void>;
   /** Current widget instance */
-  instance?: WidgetInstance;
+  instance?: Instance;
   /** Indicates the UI needs to re-rendered */
   dirty?: boolean;
 }
@@ -223,71 +254,75 @@ export function disposeUI(root: HTMLElement, ui: UserInterface) {
   root.replaceChildren();
 }
 
-/** @internal Converts a value to a {@link Widget} object */
+/** @internal Converts a value to a widget */
 function normalizeToWidget(val: null | undefined | string | number | boolean | Widget): Widget {
   if (val === null || val === undefined || typeof val === "boolean") {
     return { key: undefined, ref: undefined, type: "text", text: "", props: {}, children: [] };
   } else if (typeof val === "string" || typeof val === "number") {
     const text = val.toString();
     return { key: undefined, ref: undefined, type: "text", text, props: {}, children: [] };
+  } else if (Array.isArray(val)) {
+    return { key: undefined, ref: undefined, type: "fragment", props: {}, children: val };
   } else {
-    return { ...val, children: val.children.flat(Infinity).map(normalizeToWidget) };
+    const _children = val.children;
+    const children = !_children ? [] : Array.isArray(_children) ? _children : [_children];
+    return { ...val, children: children.flat(Infinity).map(normalizeToWidget) };
   }
 }
 
-/** @internal Returns `true` if both widgets have the same identity */
-function instanceMatchesTarget(instance: WidgetInstance, target: Widget) {
-  if (instance.type !== target.type || instance.key !== target.key) return false;
+/** @internal Returns `true` if an instance and a widget have the same identity */
+function instanceMatchesWidget(instance: Instance, widget: Widget) {
+  if (instance.type !== widget.type || instance.key !== widget.key) return false;
 
-  switch (target.type) {
+  switch (widget.type) {
     case "text":
       return true;
     case "html":
-      return (instance as HTMLWidget).tag === target.tag;
+      return (instance as HTMLInstance).tag === widget.tag;
     case "function":
       if (hmr) return true;
-      return (instance as FunctionWidget).get === target.get;
+      return (instance as FunctionInstance).get === widget.get;
     case "fragment":
       return true;
   }
 }
 
-/** @internal Synchronizes a widget instance with a target descriptor */
-function reconcileInstance(host: Node, instance?: WidgetInstance, target?: Widget) {
-  if (!target) {
+/** @internal Synchronizes an instance against a widget */
+function reconcileInstance(host: Node, instance?: Instance, widget?: Widget) {
+  if (!widget) {
     if (instance) notifyInstanceUnmount(instance);
     return null;
   }
 
-  if (instance && instanceMatchesTarget(instance, target)) {
-    return updateInstance(instance, target);
+  if (instance && instanceMatchesWidget(instance, widget)) {
+    return updateInstance(host, instance, widget);
   }
 
   if (instance) notifyInstanceUnmount(instance);
 
-  if (((target as HTMLWidget).tag as string) === "svg") {
+  if (((widget as HTMLWidget).tag as string) === "svg") {
     const prevElementNamespace = elementNamespace;
     elementNamespace = "http://www.w3.org/2000/svg";
 
-    const newInstance = createInstance(host, target);
+    const newInstance = createInstance(host, widget);
     elementNamespace = prevElementNamespace;
     return newInstance;
   }
 
-  return createInstance(host, target);
+  return createInstance(host, widget);
 }
 
 /** @internal Synchronizes multiple widget instances with target descriptors */
-function reconcileInstances(host: Node, instances: WidgetInstance[], targets: Widget[]) {
-  const instancesBuffer: (WidgetInstance | undefined)[] = [...instances];
-  const resolvedInstances: WidgetInstance[] = [];
+function reconcileInstances(host: Node, instances: Instance[], widgets: Widget[]) {
+  const instancesBuffer: (Instance | undefined)[] = [...instances];
+  const resolvedInstances: Instance[] = [];
 
-  for (let i = 0; i < targets.length; i++) {
-    const targetWidget = targets[i];
+  for (let i = 0; i < widgets.length; i++) {
+    const widget = widgets[i];
     const indexedInstance = instancesBuffer[i];
 
-    if (defined(targetWidget.key)) {
-      const keyedInstance = instancesBuffer.find((w) => w?.key === targetWidget.key);
+    if (defined(widget.key)) {
+      const keyedInstance = instancesBuffer.find((w) => w?.key === widget.key);
 
       if (keyedInstance) {
         const keyedInstanceIdx = instancesBuffer.indexOf(keyedInstance);
@@ -297,10 +332,10 @@ function reconcileInstances(host: Node, instances: WidgetInstance[], targets: Wi
           instancesBuffer.splice(keyedInstanceIdx, 1, undefined as never);
         }
 
-        const resolved = reconcileInstance(host, keyedInstance, targetWidget);
+        const resolved = reconcileInstance(host, keyedInstance, widget);
         if (resolved) resolvedInstances.push(resolved);
       } else {
-        const resolved = reconcileInstance(host, indexedInstance, targetWidget);
+        const resolved = reconcileInstance(host, indexedInstance, widget);
         if (resolved) resolvedInstances.push(resolved);
       }
     } else {
@@ -310,14 +345,14 @@ function reconcileInstances(host: Node, instances: WidgetInstance[], targets: Wi
           // end to make it available for future matching while preserve instance buffer ordering.
           instancesBuffer.push(...instancesBuffer.splice(i, 1, undefined as never));
 
-          const resolved = reconcileInstance(host, undefined, targetWidget);
+          const resolved = reconcileInstance(host, undefined, widget);
           if (resolved) resolvedInstances.push(resolved);
         } else {
-          const resolved = reconcileInstance(host, indexedInstance, targetWidget);
+          const resolved = reconcileInstance(host, indexedInstance, widget);
           if (resolved) resolvedInstances.push(resolved);
         }
       } else {
-        const resolved = reconcileInstance(host, undefined, targetWidget);
+        const resolved = reconcileInstance(host, undefined, widget);
         if (resolved) resolvedInstances.push(resolved);
       }
     }
@@ -326,98 +361,99 @@ function reconcileInstances(host: Node, instances: WidgetInstance[], targets: Wi
   return resolvedInstances;
 }
 
-/** @internal Creates an instance from a target widget descriptor */
-function createInstance(host: Node, target: Widget): WidgetInstance {
-  switch (target.type) {
+/** @internal Creates an instance from a widget */
+function createInstance(host: Node, widget: Widget): Instance {
+  switch (widget.type) {
     case "text": {
-      const element = document.createTextNode(target.text);
+      const element = document.createTextNode(widget.text);
       host.appendChild(element);
-      return { ...target, element, childInstances: [] };
+      return { ...widget, children: [], element };
     }
     case "html": {
-      const element = document.createElementNS(elementNamespace, target.tag);
-      updateElementProps(element, target.props);
+      const element = document.createElementNS(elementNamespace, widget.tag);
+      updateElementProps(element, widget.props);
 
-      if (target.ref) target.ref.value = element;
+      if (widget.ref) widget.ref.value = element;
 
-      const childInstances = reconcileInstances(element, [], target.children);
-      childInstances.forEach((child) => element.appendChild(child.element));
-      host.appendChild(element);
+      const children = reconcileInstances(element, [], widget.children);
 
-      return { ...target, childInstances, element };
-    }
-    case "function": {
-      const element = document.createElement("span");
-      element.style.display = "contents";
+      for (const child of children) {
+        const childElements = getInstanceElements(child);
 
-      if (target.ref) target.ref.value = element;
-
-      const binding: Binding = { state: { data: [], index: 0 }, mount: [], unmount: [] };
-      const targetChild = evaluateFunctionWidget(target, binding);
-      const childInstances = reconcileInstances(element, [], [targetChild]);
-
-      childInstances.forEach((child) => element.appendChild(child.element));
-      host.appendChild(element);
-
-      return { ...target, binding, childInstances, element };
-    }
-    case "fragment": {
-      const element = document.createElement("span");
-      element.style.display = "contents";
-
-      if (target.ref) target.ref.value = element;
-
-      const childInstances = reconcileInstances(element, [], target.children);
-      childInstances.forEach((child) => element.appendChild(child.element));
-      host.appendChild(element);
-
-      return { ...target, childInstances, element };
-    }
-  }
-}
-
-/** @internal Updates an instance with a widget descriptor */
-function updateInstance(instance: WidgetInstance, target: Widget): WidgetInstance {
-  switch (target.type) {
-    case "text": {
-      if ((instance as TextWidget).text !== target.text) {
-        instance.element.textContent = target.text;
+        for (const childElement of childElements) {
+          element.appendChild(childElement);
+        }
       }
 
-      return Object.assign(instance, target);
-    }
-    case "html": {
-      const element = instance.element as HTMLElement;
-      updateElementProps(element, target.props, instance.props);
+      host.appendChild(element);
 
-      const childInstances = reconcileInstances(element, instance.childInstances, target.children);
-      updateElementNodes(element, childInstances);
-
-      if (target.ref) target.ref.value = element;
-      return Object.assign(instance, { ...target, childInstances, element });
+      return { ...widget, children, element };
     }
     case "function": {
-      const element = instance.element as HTMLElement;
-      const binding = instance.binding!;
-      const targetChild = evaluateFunctionWidget(target, binding);
-      const childInstances = reconcileInstances(element, instance.childInstances, [targetChild]);
-      updateElementNodes(element, childInstances);
+      const binding: Binding = { state: { data: [], index: 0 }, mount: [], unmount: [] };
+      const widgetChild = evaluateFunctionWidget(widget, binding);
+      const children = reconcileInstances(host, [], [widgetChild]);
 
-      if (target.ref) target.ref.value = element;
-      return Object.assign(instance, { ...target, childInstances, element, binding });
+      for (const child of children) {
+        const childElements = getInstanceElements(child);
+
+        for (const childElement of childElements) {
+          host.appendChild(childElement);
+        }
+      }
+
+      return { ...widget, binding, children };
     }
     case "fragment": {
-      const element = instance.element as HTMLElement;
-      const childInstances = reconcileInstances(element, instance.childInstances, target.children);
-      updateElementNodes(element, childInstances);
+      const children = reconcileInstances(host, [], widget.children);
 
-      if (target.ref) target.ref.value = element;
-      return Object.assign(instance, { ...target, childInstances, element });
+      for (const child of children) {
+        const childElements = getInstanceElements(child);
+
+        for (const childElement of childElements) {
+          host.appendChild(childElement);
+        }
+      }
+
+      return { ...widget, children };
     }
   }
 }
 
-/** @internal Mounts a function widget */
+/** @internal Updates an instance with a matching widget descriptor */
+function updateInstance(host: Node, instance: Instance, widget: Widget): Instance {
+  switch (widget.type) {
+    case "text": {
+      if ((instance as TextInstance).text !== widget.text) {
+        (instance as TextInstance).element.textContent = widget.text;
+      }
+
+      return Object.assign(instance, widget);
+    }
+    case "html": {
+      const element = (instance as HTMLInstance).element as HTMLElement;
+      updateElementProps(element, widget.props, instance.props);
+
+      const children = reconcileInstances(element, instance.children, widget.children);
+      updateElementNodes(element, children);
+
+      if (widget.ref) widget.ref.value = element;
+      return Object.assign(instance, { ...widget, children });
+    }
+    case "function": {
+      const binding = (instance as FunctionInstance).binding!;
+      const widgetChild = evaluateFunctionWidget(widget, binding);
+      const children = reconcileInstances(host, instance.children, [widgetChild]);
+      return Object.assign(instance, { ...widget, children, binding });
+    }
+    case "fragment": {
+      const children = reconcileInstances(host, instance.children, widget.children);
+      return Object.assign(instance, { ...widget, children });
+    }
+  }
+}
+
+/** @internal Executes a function widget with a binding and returns the function's subtree */
 function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding) {
   const previousBinding = currentBinding;
 
@@ -427,18 +463,19 @@ function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding) {
   currentBinding.unmount.splice(0);
 
   const rendered = normalizeToWidget(widget.get({ ...widget.props, children: widget.children }));
+
   currentBinding = previousBinding;
 
   return rendered;
 }
 
 /** @internal Calls the oncreate of the instance tree after attaching to the DOM */
-function notifyInstanceMount(instance: WidgetInstance) {
+function notifyInstanceMount(instance: Instance) {
   switch (instance.type) {
     case "text":
       break;
     case "html": {
-      instance.childInstances.forEach(notifyInstanceMount);
+      instance.children.forEach(notifyInstanceMount);
       break;
     }
     case "function": {
@@ -446,32 +483,33 @@ function notifyInstanceMount(instance: WidgetInstance) {
         instance.binding?.mount.forEach((cb) => cb());
         instance.mounted = true;
       }
-      instance.childInstances.forEach(notifyInstanceMount);
+
+      instance.children.forEach(notifyInstanceMount);
       break;
     }
     case "fragment": {
-      instance.childInstances.forEach(notifyInstanceMount);
+      instance.children.forEach(notifyInstanceMount);
       break;
     }
   }
 }
 
 /** @internal Calls the ondestroy of the instance tree before detaching from the DOM */
-function notifyInstanceUnmount(instance: WidgetInstance) {
+function notifyInstanceUnmount(instance: Instance) {
   switch (instance.type) {
     case "text":
       break;
     case "html": {
-      instance.childInstances.forEach(notifyInstanceUnmount);
+      instance.children.forEach(notifyInstanceUnmount);
       break;
     }
     case "function": {
       instance.binding?.unmount.forEach((cb) => cb());
-      instance.childInstances.forEach(notifyInstanceUnmount);
+      instance.children.forEach(notifyInstanceUnmount);
       break;
     }
     case "fragment": {
-      instance.childInstances.forEach(notifyInstanceUnmount);
+      instance.children.forEach(notifyInstanceUnmount);
       break;
     }
   }
@@ -521,16 +559,20 @@ function updateElementProps(
   }
 }
 
-/** @internal Reorders the children of the given element to match the target instances */
-function updateElementNodes(element: HTMLElement, target: WidgetInstance[]) {
-  // The SVG element sets its children dynamically.
-  // so we exclude it to avoid deleting all its children
+/** @internal Reorders the children of the given element to match the instances */
+function updateElementNodes(element: HTMLElement, instances: Instance[]) {
+  // Since SVG widget prefab sets its children dynamically,
+  // we exclude it here to avoid deleting its children
   if (element.classList.contains("gamekit__svg")) return;
+
+  const instanceElements = instances.reduce((elements, instance) => {
+    return [...elements, ...getInstanceElements(instance)];
+  }, [] as Node[]);
 
   let currentChildElement: Node | null = element.firstChild;
 
-  for (let i = 0; i < target.length; i++) {
-    const targetChildElement = target[i].element;
+  for (let i = 0; i < instanceElements.length; i++) {
+    const targetChildElement = instanceElements[i];
 
     if (!currentChildElement) {
       element.append(targetChildElement);
@@ -544,10 +586,29 @@ function updateElementNodes(element: HTMLElement, target: WidgetInstance[]) {
     }
   }
 
-  if (element.childNodes.length > target.length) {
-    for (let idx = element.childNodes.length - 1; idx >= target.length; idx--) {
+  if (element.childNodes.length > instanceElements.length) {
+    for (let idx = element.childNodes.length - 1; idx >= instanceElements.length; idx--) {
       const currentElement = element.childNodes[idx];
       element.removeChild(currentElement);
+    }
+  }
+}
+
+/**
+ * @internal Returns the direct DOM elements of an instance, accounting for function/fragment
+ * instances which have no DOM representation of their own and relying on DOM elements of their
+ * children
+ */
+function getInstanceElements(instance: Instance): Node[] {
+  switch (instance.type) {
+    case "text":
+    case "html":
+      return [instance.element];
+    case "function":
+    case "fragment": {
+      return instance.children.reduce((elements, child) => {
+        return [...elements, ...getInstanceElements(child)];
+      }, [] as Node[]);
     }
   }
 }
