@@ -2,7 +2,7 @@ import { getTimeDelta } from "@/utils/helpers";
 import { clamp } from "@/utils/math";
 
 /** Represents a transition state  */
-export type TransitionState = "started" | "paused" | "stopped";
+export type TransitionState = "idle" | "started" | "paused" | "stopped";
 
 /** Represents how a transition behaves when it reaches its end */
 export type TransitionMode = "none" | "restart" | "alternate";
@@ -23,7 +23,7 @@ export interface Transition {
   /** @internal Custom curve to transform the transition's value */
   readonly curve: TransitionCurve;
   /** @internal Callback for state changes */
-  ontransition?: (state: TransitionState | "resumed" | "restarted" | "reversed") => void;
+  ontransition?: (state: TransitionState | "restarted" | "reversed") => void;
 }
 
 const C1 = 1.70158;
@@ -33,6 +33,83 @@ const C4 = (2 * Math.PI) / 3;
 const C5 = (2 * Math.PI) / 4.5;
 const N1 = 7.5625;
 const D1 = 2.75;
+
+/** @internal Creates a new timeout object */
+export function createTransition(
+  durationMs: number,
+  opts?: {
+    curve?: TransitionCurve;
+    mode?: TransitionMode;
+    ontransition?: Transition["ontransition"];
+  },
+) {
+  const durationSeconds = durationMs / 1000;
+  const rate = 1.0 / durationSeconds;
+
+  return {
+    value: 0,
+    state: "started",
+    rate: rate,
+    mode: opts?.mode ?? "none",
+    curve: opts?.curve ?? LINEAR,
+    ontransition: opts?.ontransition,
+  } satisfies Transition as Transition;
+}
+
+/** Returns the value of a transition */
+export function getTransitionValue(transition: Transition) {
+  return transition.curve ? transition.curve(transition.value) : transition.value;
+}
+
+/** Returns the state of a transition */
+export function getTransitionState(transition: Transition) {
+  return transition.state;
+}
+
+/** Starts/Resumes the transition */
+export function startTransition(transition: Transition) {
+  transition.state = "started";
+  transition.ontransition?.("started");
+}
+
+/** Pauses the transition */
+export function pauseTransition(transition: Transition) {
+  transition.state = "paused";
+  transition.ontransition?.("paused");
+}
+
+/** Stops the transition */
+export function stopTransition(transition: Transition) {
+  transition.state = "stopped";
+  transition.ontransition?.("stopped");
+}
+
+/** @internal Updates the transition's value */
+export function updateTransition(transition: Transition) {
+  if (transition.state !== "started") return;
+
+  const incr = transition.rate * getTimeDelta();
+  transition.value = clamp(transition.value + incr, 0, 1);
+
+  if (
+    (transition.value === 1 && transition.rate > 0) ||
+    (transition.value === 0 && transition.rate < 0)
+  ) {
+    switch (transition.mode) {
+      case "none":
+        stopTransition(transition);
+        break;
+      case "restart":
+        transition.value = 0;
+        transition.ontransition?.("restarted");
+        break;
+      case "alternate":
+        transition.rate *= -1;
+        transition.ontransition?.("reversed");
+        break;
+    }
+  }
+}
 
 export const LINEAR: TransitionCurve = (value) => value;
 
@@ -149,79 +226,3 @@ export const EASE_IN_OUT_BOUNCE: TransitionCurve = (value) => {
     ? (1 - EASE_OUT_BOUNCE(1 - 2 * value)) / 2
     : (1 + EASE_OUT_BOUNCE(2 * value - 1)) / 2;
 };
-
-/** @internal Creates a new timeout object */
-export function createTransition(
-  durationMs: number,
-  curve?: TransitionCurve,
-  mode?: TransitionMode,
-  ontransition?: Transition["ontransition"],
-) {
-  const durationSeconds = durationMs / 1000;
-  const rate = 1.0 / durationSeconds;
-
-  return {
-    value: 0,
-    state: "started",
-    rate: rate,
-    mode: mode ?? "none",
-    curve: curve,
-    ontransition: ontransition,
-    dir: 1,
-  } as Transition;
-}
-
-/** Returns the value of a transition */
-export function getTransitionValue(transition: Transition) {
-  return transition.curve ? transition.curve(transition.value) : transition.value;
-}
-
-/** Returns the state of a transition */
-export function getTransitionState(transition: Transition) {
-  return transition.state;
-}
-
-/** Pauses the transition */
-export function pauseTransition(transition: Transition) {
-  transition.state = "paused";
-  transition.ontransition?.("paused");
-}
-
-/** Resumes the transition */
-export function resumeTransition(transition: Transition) {
-  transition.state = "started";
-  transition.ontransition?.("resumed");
-}
-
-/** Stops the transition */
-export function stopTransition(transition: Transition) {
-  transition.state = "stopped";
-  transition.ontransition?.("stopped");
-}
-
-/** @internal Updates the transition's value */
-export function updateTransition(transition: Transition) {
-  if (transition.state !== "started") return;
-
-  const incr = transition.rate * getTimeDelta();
-  transition.value = clamp(transition.value + incr, 0, 1);
-
-  if (
-    (transition.value === 1 && transition.rate > 0) ||
-    (transition.value === 0 && transition.rate < 0)
-  ) {
-    switch (transition.mode) {
-      case "none":
-        stopTransition(transition);
-        break;
-      case "restart":
-        transition.value = 0;
-        transition.ontransition?.("restarted");
-        break;
-      case "alternate":
-        transition.rate *= -1;
-        transition.ontransition?.("reversed");
-        break;
-    }
-  }
-}

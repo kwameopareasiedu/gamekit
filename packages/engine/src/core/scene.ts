@@ -170,8 +170,8 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
   }
 }
 
-/** Creates a transition that animates a value in a 0 to 1 range */
-export function animateValue(
+/** Starts a transition that animates a value in a 0 to 1 range */
+export function beginTransition(
   durationMs: number,
   curve?: Transition["curve"],
   mode?: Transition["mode"],
@@ -179,7 +179,7 @@ export function animateValue(
 ) {
   if (!currentScene) throw new Error("no current scene");
 
-  const transition = createTransition(durationMs, curve, mode, ontransition);
+  const transition = createTransition(durationMs, { curve, mode, ontransition });
   currentScene.transitions.push(transition);
 
   return transition;
