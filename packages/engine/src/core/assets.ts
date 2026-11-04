@@ -1,11 +1,8 @@
 import { debug } from "@/utils/helpers";
 import { ensureAudioContext as getAudioContext } from "@/core/audio";
 
-/** @internal The URL map of the consumer project's `assets` directory */
 const assetUrls: Record<string, string> = {};
-/** @internal Internal image download cache */
 const imageCache: Record<string, HTMLImageElement> = {};
-/** @internal Internal audio download cache */
 const audioCache: Record<string, AudioBuffer> = {};
 
 /** Asset URLs import registrant (Called in _start.ts) */

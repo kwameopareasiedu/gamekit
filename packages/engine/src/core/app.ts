@@ -9,7 +9,7 @@ import {
 } from "@/core/scene";
 import { debug, error, setTimeDelta } from "@/utils/helpers";
 import { disposeInput, freezeInputState, initInput, resetInputState } from "@/core/input";
-import { disposeRenderer, initRenderer, setResolution, updateView } from "@/core/renderer";
+import { disposeRenderer, initRenderer, updateRenderer } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
 import { getCamera } from "@/core/camera";
 import { disposeAudio, initAudio } from "@/core/audio";
@@ -28,7 +28,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
     debug("updating application");
     resolution = args.resolution ?? resolutions.hd;
 
-    setResolution(resolution);
+    updateRenderer({ resolution });
     __internal__hideLauncher();
 
     hmrAvailable = true;
@@ -104,7 +104,7 @@ async function processFrame(currentFrameTimeMs: number) {
 
       if (currentScene) {
         if (camera.dirty) {
-          updateView(camera);
+          updateRenderer({ camera });
           camera.dirty = false;
         }
 

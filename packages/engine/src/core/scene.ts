@@ -2,7 +2,7 @@ import { NativeSystemEvent, System, SystemEvent } from "@/core/system";
 import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/core/entity";
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
-import { flushRenderer, getRendererInfo, setTextureAtlas } from "@/core/renderer";
+import { flushRenderer, getMaxTextureSize, updateRenderer } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { $audioPlayer, $spriteRenderer } from "@/prefabs/system";
@@ -30,11 +30,8 @@ export interface Scene {
   imageAtlas: ImageAtlas;
 }
 
-/** @internal Root UI element */
 const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
-/** @internal Registry to track scene objects. Used during HMR reconciliation */
 const sceneRegistry: Record<string, Scene> = {};
-/** @internal The current scene, set from the app module */
 let currentScene: Scene | null = null;
 
 /** Creates and returns a scene */
@@ -196,7 +193,7 @@ export async function startScene(scene: Scene) {
   debug(`starting "${scene.id}" scene`);
 
   if (scene.assets) {
-    const { maxTextureSize } = getRendererInfo();
+    const maxTextureSize = getMaxTextureSize();
     const imageAssetsInfo = scene.assets.filter((info) => info.type === "image");
     const imageAssets = await Promise.all(
       imageAssetsInfo.map((info) => downloadImageAsset(info.src)),
@@ -210,7 +207,7 @@ export async function startScene(scene: Scene) {
 
     debug(`"${scene.id}" texture atlas`, scene.imageAtlas);
 
-    setTextureAtlas(scene.imageAtlas);
+    updateRenderer({ atlas: scene.imageAtlas });
 
     const audioAssetsInfo = scene.assets.filter((info) => info.type === "audio");
     await Promise.all(audioAssetsInfo.map((info) => downloadAudioAsset(info.src)));

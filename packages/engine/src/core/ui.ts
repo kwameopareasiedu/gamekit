@@ -108,16 +108,11 @@ export interface UserInterface {
   dirty?: boolean;
 }
 
-/** @internal Registry to track UI store across HMR updates */
 const storeRegistry: Record<string, unknown> = {};
-/** @internal The current ui object, set from the scene module */
 let currentUi: UserInterface | null = null;
-/** @internal Custom widget binding target */
 let currentBinding: Binding | null = null;
-/** @internal Current namespace for document.createElementNS() call */
 let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
   "http://www.w3.org/1999/xhtml";
-/** Indicates that a render was triggered by an HMR update */
 let hmr = false;
 
 /** Creates a UI system for a scene */
