@@ -1,5 +1,5 @@
 import { createSystem, NativeSystemEvent } from "@/core/system";
-import { drawImage } from "@/core/renderer";
+import { bufferImage } from "@/core/renderer";
 import { getImageAsset } from "@/core/assets";
 import { Entity, getEntityComponent } from "@/core/entity";
 import { $audioSource, $sprite, $transform } from "@/prefabs/component";
@@ -27,7 +27,7 @@ export const $spriteRenderer = createSystem({
       const { pos, rot, scale } = getEntityComponent(entity, $transform)!;
       const img = getImageAsset(src);
 
-      drawImage(img, pos, rot, scale, size, layer, flip, crop);
+      bufferImage(img, pos, rot, scale, size, layer, flip, crop);
     }
   },
 });
