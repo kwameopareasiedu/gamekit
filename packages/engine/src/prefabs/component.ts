@@ -34,6 +34,7 @@ export const $sprite = createComponentFactory(
     layer?: number;
     flip?: "x" | "y" | boolean;
     crop?: Bounds;
+    opacity?: number
   }) => {
     return {
       src: data.src,
@@ -41,6 +42,7 @@ export const $sprite = createComponentFactory(
       layer: Math.max(0, data.layer ?? 0),
       flip: data.flip ?? false,
       crop: data.crop ?? [0, 0, 0, 0],
+      opacity: data.opacity ?? 1
     } satisfies Sprite;
   },
   { requires: [$transform] },

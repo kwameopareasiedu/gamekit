@@ -23,11 +23,11 @@ export const $spriteRenderer = createSystem({
   componentFactories: [$sprite, $transform],
   render: ({ entities }) => {
     for (const entity of entities) {
-      const { src, size, layer, flip, crop } = getEntityComponent(entity, $sprite)!;
+      const { src, size, layer, flip, crop, opacity } = getEntityComponent(entity, $sprite)!;
       const { pos, rot, scale } = getEntityComponent(entity, $transform)!;
       const img = getImageAsset(src);
 
-      bufferImage(img, pos, rot, scale, size, layer, flip, crop);
+      bufferImage(img, pos, rot, scale, size, layer, flip, crop, opacity);
     }
   },
 });

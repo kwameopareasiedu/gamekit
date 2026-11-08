@@ -77,6 +77,7 @@ interface Drawable {
   readonly layer: number;
   readonly flip: Flip;
   readonly crop: Bounds;
+  readonly opacity: number;
 }
 
 const MAX_TEXTURE_SIZE = 2048;
@@ -84,7 +85,7 @@ const MAX_SPRITE_PER_BATCH = 1024;
 const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
 const QUAD_ATTRS = 4; // x, y, u, v
 const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
-const INSTANCE_ATTRS = 9; // u0, v0, u1, v1, tx, ty, r, sx, sy
+const INSTANCE_ATTRS = 10; // u0, v0, u1, v1, tx, ty, r, sx, sy, op
 const INSTANCE_ATTRS_STRIDE = INSTANCE_ATTRS * FLOAT_SIZE;
 const BASE_OBJECT_VERT_SRC = `#version 300 es
 layout(location=0) in vec2  a_position;
@@ -95,10 +96,13 @@ layout(location=3) in vec2  a_translate;
 layout(location=4) in float a_rotation;
 layout(location=5) in vec2  a_scale;
 
+layout(location=6) in float a_opacity;
+
 uniform mat4 u_projection;
 uniform mat4 u_view;
 
 out vec2 f_uv;
+out float f_opacity;
 
 void main() {
   float cs = cos(-a_rotation);
@@ -113,22 +117,25 @@ void main() {
   vec2 uv1 = a_atlas_bounds.zw;
   
   f_uv = mix(uv0, uv1, a_uv);
+  f_opacity = a_opacity;
 }`;
 const BASE_OBJECT_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
+in float f_opacity;
 
 out vec4 color;
 
 uniform sampler2D u_tex;
 
 void main() {
-  color = texture(u_tex, f_uv);
+  vec4 col = texture(u_tex, f_uv);
+  color = vec4(col.rgb, col.a * f_opacity);
 }`;
 const BASE_SCREEN_VERT_SRC = `#version 300 es
-layout(location=0) in vec2  a_position;
-layout(location=1) in vec2  a_uv;
+layout(location=0) in vec2 a_position;
+layout(location=1) in vec2 a_uv;
 
 out vec2 f_uv;
 
@@ -394,6 +401,7 @@ export function flushRenderer() {
       objectInstanceData[bufferIdx + 6] /* r  */ = drawable.rot;
       objectInstanceData[bufferIdx + 7] /* sx */ = drawable.size[0] * drawable.scale[0];
       objectInstanceData[bufferIdx + 8] /* sy */ = drawable.size[1] * drawable.scale[1];
+      objectInstanceData[bufferIdx + 9] /* op */ = drawable.opacity;
 
       drawableCount++;
     }
@@ -449,9 +457,10 @@ export function bufferImage(
   layer: number,
   flip: Flip,
   crop: Bounds,
+  opacity: number,
 ) {
   if (!drawables[layer]) drawables[layer] = [];
-  drawables[layer].push({ image, pos, rot, scale, size, layer, flip, crop });
+  drawables[layer].push({ image, pos, rot, scale, size, layer, flip, crop, opacity });
 }
 
 /** @internal Returns the max supported texture size */
@@ -507,6 +516,7 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   gl.enableVertexAttribArray(3); // a_translate (instance)
   gl.enableVertexAttribArray(4); // a_rotation (instance)
   gl.enableVertexAttribArray(5); // a_scale (instance)
+  gl.enableVertexAttribArray(6); // a_opacity (instance)
 
   gl.bindBuffer(gl.ARRAY_BUFFER, objectQuadBuffer);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, QUAD_ATTRS_STRIDE, 0);
@@ -523,6 +533,8 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   gl.vertexAttribDivisor(4, 1);
   gl.vertexAttribPointer(5, 2, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 7 * FLOAT_SIZE);
   gl.vertexAttribDivisor(5, 1);
+  gl.vertexAttribPointer(6, 1, gl.FLOAT, false, INSTANCE_ATTRS_STRIDE, 9 * FLOAT_SIZE);
+  gl.vertexAttribDivisor(6, 1);
 
   screenBuffer = createFrameBuffer(gl);
   screenTexture = gl.createTexture();

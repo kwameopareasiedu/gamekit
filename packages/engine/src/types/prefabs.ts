@@ -10,6 +10,7 @@ export interface Sprite {
   readonly layer: number;
   readonly flip: Flip;
   readonly crop: Bounds;
+  readonly opacity: number;
 }
 
 /** Represents data describing the orientation of an object in 2D space */
