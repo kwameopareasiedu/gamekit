@@ -1,10 +1,9 @@
 import { debug, error, warn } from "@/utils/helpers";
 import { Resolution } from "@/core/settings";
 import { ImageAtlas } from "@/utils/atlas";
-
-import { Flip } from "@/types/prefabs";
 import { Camera } from "@/core/camera";
 import { Bounds } from "@/utils/math";
+import { Flip } from "@/utils/types";
 import { mat4 } from "wgpu-matrix";
 
 /** Represents the drawable bounds of the canvas */

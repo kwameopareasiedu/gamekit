@@ -1,5 +1,5 @@
 import { createComponentFactory } from "@/core/component";
-import { Sprite, Transform } from "@/types/prefabs";
+import { Sprite, Transform } from "@/utils/types";
 import { AudioEffect } from "@/core/audio";
 import { Bounds } from "@/utils/math";
 
