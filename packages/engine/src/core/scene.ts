@@ -1,4 +1,4 @@
-import { NativeSystemEvent, System, SystemEvent } from "@/core/system";
+import { InternalSystemEvent, System, SystemEvent } from "@/core/system";
 import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/core/entity";
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
@@ -9,6 +9,7 @@ import { $audioPlayer, $spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
 import { disposeUI, renderUI, setCurrentUI, UserInterface } from "@/core/ui";
 import { createTransition, Transition, updateTransition } from "@/utils/transition";
+import { Component } from "@/core/component";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -18,7 +19,7 @@ export interface AssetInfo {
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
-  readonly id: string;
+  readonly name: string;
   readonly entities: Entity[];
   readonly systems: Record<string, System<object>>;
   readonly events: Record<string, SystemEvent<Any>[]>;
@@ -36,42 +37,38 @@ let currentScene: Scene | null = null;
 
 /** Creates and returns a scene */
 export function createScene(args: {
-  id: string;
+  name: string;
   entities: Record<string, Entity>;
   systems: System<Any>[];
   assets?: AssetInfo[];
   ui?: UserInterface;
 }) {
-  const uniqueSystems: Record<string, System<Any>> = {
-    [$spriteRenderer.__id]: $spriteRenderer,
-    [$audioPlayer.__id]: $audioPlayer,
+  const systemMap: Record<string, System<Any>> = {
+    [$spriteRenderer.__name]: $spriteRenderer,
+    [$audioPlayer.__name]: $audioPlayer,
   };
 
   for (const system of args.systems) {
-    if (uniqueSystems[system.__id]) {
-      throw new Error(`duplicate "${system.__id}" system in "${args.id}" scene`);
-    } else uniqueSystems[system.__id] = system;
+    if (systemMap[system.__name]) {
+      throw new Error(`duplicate "${system.__name}" system in "${args.name}" scene`);
+    } else systemMap[system.__name] = system;
   }
 
-  const uniqueStaticEntities: Record<string, Entity> = {};
   const entities: Entity[] = [];
 
-  for (const [staticId, entity] of Object.entries(args.entities)) {
-    if (staticId === "") {
-      throw new Error(`empty id for static "${entity.__id}" entity in "${args.id}" scene`);
-    } else if (uniqueSystems[staticId]) {
-      throw new Error(`duplicates static "${entity.__id}" entity in "${args.id}" scene`);
+  for (const [sceneId, entity] of Object.entries(args.entities)) {
+    if (sceneId === "") {
+      throw new Error(`empty id for entity "${entity.__name}" in "${args.name}" scene`);
     } else {
-      uniqueStaticEntities[staticId] = entity;
-      entity.__staticId = staticId;
+      entity.__sceneId = sceneId;
       entities.push(entity);
     }
   }
 
   const scene: Scene = {
-    id: args.id,
+    name: args.name,
     entities: entities,
-    systems: uniqueSystems as never,
+    systems: systemMap as never,
     events: {},
     assets: args.assets,
     imageAtlas: { info: {}, images: [] },
@@ -83,7 +80,7 @@ export function createScene(args: {
 
   updateSceneEntitiesByArchetype(scene);
 
-  sceneRegistry[args.id] = scene;
+  sceneRegistry[args.name] = scene;
 
   return scene;
 }
@@ -104,8 +101,8 @@ export function addEntity(entity: Entity) {
       }
     }
 
-    emitEvent(NativeSystemEvent.ADD_ENTITY, entity);
-    debug(`added "${entity.__id}" to "${currentScene!.id}" scene`);
+    emitEvent(InternalSystemEvent.ADD_ENTITY, entity);
+    debug(`added "${entity.__name}" to "${currentScene!.name}" scene`);
   });
 }
 
@@ -127,8 +124,8 @@ export function removeEntity(entity: Entity) {
       }
     }
 
-    emitEvent(NativeSystemEvent.REMOVE_ENTITY, entity);
-    debug(`removed "${entity.__id}" from "${currentScene!.id}" scene`);
+    emitEvent(InternalSystemEvent.REMOVE_ENTITY, entity);
+    debug(`removed "${entity.__name}" from "${currentScene!.name}" scene`);
   });
 }
 
@@ -190,7 +187,7 @@ export function setCurrentScene(scene: Scene) {
 
 /** @internal Initializes a scene's systems */
 export async function startScene(scene: Scene) {
-  debug(`starting "${scene.id}" scene`);
+  debug(`starting "${scene.name}" scene`);
 
   if (scene.assets) {
     const maxTextureSize = getMaxTextureSize();
@@ -205,7 +202,7 @@ export async function startScene(scene: Scene) {
       padding: 2,
     });
 
-    debug(`"${scene.id}" texture atlas`, scene.imageAtlas);
+    debug(`"${scene.name}" texture atlas`, scene.imageAtlas);
 
     updateRenderer({ atlas: scene.imageAtlas });
 
@@ -229,7 +226,7 @@ export async function startScene(scene: Scene) {
     renderUI(uiRoot, scene.ui);
   }
 
-  debug(`started "${scene.id}" scene`);
+  debug(`started "${scene.name}" scene`);
 }
 
 /** @internal Updates a scene's systems */
@@ -334,63 +331,57 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
   }
 
   if (hmrAvailable) {
-    debug(`performing HMR for "${scene.id}" scene`);
+    debug(`performing HMR for "${scene.name}" scene`);
 
-    const newScene = sceneRegistry[scene.id];
+    const newScene = sceneRegistry[scene.name];
 
     if (newScene) {
-      // Add added static entities
+      // Add new scene entities
       for (const newEntity of newScene.entities) {
-        if (scene.entities.every((ent) => ent.__staticId !== newEntity.__staticId)) {
+        if (scene.entities.every((ent) => ent.__sceneId !== newEntity.__sceneId)) {
           scene.entities.push(newEntity);
           updateSceneEntitiesByArchetype(scene);
-
-          debug(`added "${newEntity.__id}" to "${scene.id}"`);
+          debug(`added "${newEntity.__name}" to "${scene.name}" scene`);
         }
       }
 
-      // Remove removed static entities
+      // Remove removed scene entities
       for (const currentEntity of scene.entities) {
-        if (!currentEntity.__staticId) continue;
+        if (!currentEntity.__sceneId) continue;
 
-        if (newScene.entities.every((ent) => ent.__staticId !== currentEntity.__staticId)) {
+        if (newScene.entities.every((ent) => ent.__sceneId !== currentEntity.__sceneId)) {
           scene.entities.splice(scene.entities.indexOf(currentEntity), 1);
           updateSceneEntitiesByArchetype(scene);
-
-          debug(`removed "${currentEntity.__id}" to "${scene.id}"`);
+          debug(`removed "${currentEntity.__name}" to "${scene.name}" scene`);
         }
       }
 
       // Update existing entities
       for (const currentEntity of scene.entities) {
         const newEntity = newScene.entities.find(
-          (ent) => ent.__staticId === currentEntity.__staticId,
+          (ent) => ent.__sceneId === currentEntity.__sceneId,
         );
 
         if (!newEntity) continue;
 
         for (const compId in currentEntity.components) {
-          const currentComponent = currentEntity.components[compId];
-          const newComponent = newEntity.components[compId];
+          const currentComponent = currentEntity.components[compId] as Component<Any>;
+          const newComponent = newEntity.components[compId] as Component<Any>;
 
           if (currentComponent && !newComponent) {
             // Remove removed components from all entities
             delete currentEntity.components[compId];
-            debug(`removed "${currentComponent.__id}" from "${currentEntity.__id}"`);
+            debug(`removed "${currentComponent.__name}" from "${currentEntity.__name}"`);
           } else if (!currentComponent && newComponent) {
             // Add added components to all entities
             currentEntity.components[compId] = { ...newComponent };
-            debug(`added "${newComponent.__id}" to "${currentEntity.__id}"`);
-          } else if (
-            currentComponent &&
-            newComponent &&
-            currentComponent.__version !== newComponent.__version
-          ) {
+            debug(`added "${newComponent.__name}" to "${currentEntity.__name}"`);
+          } else if (currentComponent && newComponent) {
             // Add added keys to components of all entities
             for (const newCompKey in newComponent) {
               if (!(newCompKey in currentComponent)) {
                 currentComponent[newCompKey] = newComponent[newCompKey];
-                debug(`added "${newComponent.__id}.${newCompKey}" to "${currentEntity.__id}"`);
+                debug(`added "${newComponent.__name}.${newCompKey}" to "${currentEntity.__name}"`);
               }
             }
 
@@ -399,14 +390,13 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
               if (!(currentCompKey in newComponent)) {
                 delete currentComponent[currentCompKey];
                 debug(
-                  `removed "${newComponent.__id}.${currentCompKey}" from "${currentEntity.__id}"`,
+                  `removed "${newComponent.__name}.${currentCompKey}" from "${currentEntity.__name}"`,
                 );
               }
             }
 
-            if (currentEntity.__staticId && newComponent.__hmr) {
-              // Update updated keys of components of static entities only
-
+            if (currentEntity.__sceneId && newComponent.__hmr) {
+              // Update updated keys of components of scene entities only
               for (const newCompKey in newComponent) {
                 if (
                   newCompKey in currentComponent &&
@@ -415,7 +405,9 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
                     JSON.stringify(newComponent[newCompKey])
                 ) {
                   currentComponent[newCompKey] = newComponent[newCompKey];
-                  debug(`updated "${newComponent.__id}.${newCompKey}" of "${currentEntity.__id}"`);
+                  debug(
+                    `updated "${newComponent.__name}.${newCompKey}" of "${currentEntity.__name}"`,
+                  );
                 }
               }
             }
@@ -429,44 +421,41 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
       const currentSystems = Object.values(scene.systems);
       const newSystems = Object.values(newScene.systems);
 
-      // Add added systems
+      // Add new systems
       for (const newSystem of newSystems) {
-        if (currentSystems.every((sys) => sys.__id !== newSystem.__id)) {
-          scene.systems[newSystem.__id] = newSystem;
+        if (currentSystems.every((sys) => sys.__name !== newSystem.__name)) {
+          scene.systems[newSystem.__name] = newSystem;
           updateSceneEntitiesByArchetype(scene);
 
           const entities = getSystemSceneEntities(scene, newSystem);
           newSystem.start?.({ state: newSystem.state, entities });
-          debug(`added "${newSystem.__id}" to "${scene.id}"`);
+          debug(`added "${newSystem.__name}" to "${scene.name}"`);
         }
       }
 
       // Remove removed systems
       for (const currentSystem of currentSystems) {
-        if (newSystems.every((sys) => sys.__id !== currentSystem.__id)) {
+        if (newSystems.every((sys) => sys.__name !== currentSystem.__name)) {
           const entities = getSystemSceneEntities(scene, currentSystem);
           currentSystem.dispose?.({ state: currentSystem.state, entities });
 
-          delete scene.systems[currentSystem.__id];
-          debug(`removed "${currentSystem.__id}" from "${scene.id}"`);
+          delete scene.systems[currentSystem.__name];
+          debug(`removed "${currentSystem.__name}" from "${scene.name}"`);
         }
       }
 
       // Update updated systems
       for (const currentSystem of currentSystems) {
         for (const updatedSystem of newSystems) {
-          if (
-            currentSystem.__id === updatedSystem.__id &&
-            currentSystem.__version !== updatedSystem.__version
-          ) {
+          if (currentSystem.__name === updatedSystem.__name) {
             updatedSystem.state = deepMerge({}, updatedSystem.state, currentSystem.state);
 
-            scene.systems[updatedSystem.__id] = updatedSystem;
+            scene.systems[updatedSystem.__name] = updatedSystem;
             updateSceneEntitiesByArchetype(scene);
 
             const entities = getSystemSceneEntities(scene, updatedSystem);
             updatedSystem.start?.({ state: updatedSystem.state, entities });
-            debug(`updated "${updatedSystem.__id}" in "${scene.id}"`);
+            debug(`updated "${updatedSystem.__name}" in "${scene.name}"`);
           }
         }
       }
@@ -479,13 +468,13 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
       }
     }
 
-    debug(`finished HMR for "${scene.id}" scene`);
+    debug(`finished HMR for "${scene.name}" scene`);
   }
 }
 
 /** @internal Disposes of a scene's systems */
 export async function disposeScene(scene: Scene) {
-  debug(`disposing "${scene.id}" scene`);
+  debug(`disposing "${scene.name}" scene`);
 
   if (scene.ui) {
     disposeUI(uiRoot, scene.ui);
@@ -500,7 +489,7 @@ export async function disposeScene(scene: Scene) {
     }
   }
 
-  debug(`disposed "${scene.id}" scene`);
+  debug(`disposed "${scene.name}" scene`);
 }
 
 /** @internal Regroups a scene's entities by system component archetype */

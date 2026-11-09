@@ -1,67 +1,55 @@
 import { Component, ComponentFactory, computeComponentArchetype } from "@/core/component";
 import { System } from "@/core/system";
-import { HmrAware } from "@/types/shared";
 
 /** Entities are simply a group of components with an id that represent a game world object */
-export interface Entity extends HmrAware {
-  /** List of components making up this entity */
-  readonly components: Record<string, Component<AnyObject> | undefined>;
-  /** A unique key of the sorted system's component ids */
+export interface Entity {
+  /** The name of the entity */
+  readonly __name: string;
+  /** @internal The entity's component list */
+  readonly components: Component<object>[];
+  /** @internal A unique key of the sorted system's component ids */
   componentArchetype: string;
-  /** @internal Declaration ID which is set if the scene created before runtime */
-  __staticId?: string;
+  /** @internal Scene-assigned ID which is set if the statically part of scene */
+  __sceneId?: string;
 }
 
 /** Creates and returns an entity instance */
-export function createEntity(type: string, components: Component<object>[]) {
-  const uniqueComponents = {} as Record<string, Component<AnyObject>>;
-
+export function createEntity(name: string, components: Component<object>[]) {
   for (const comp of components) {
-    if (uniqueComponents[comp.__id]) {
-      throw new Error(`"${type}" entity duplicates "${comp.__id}" component`);
+    // Apply component singleton check
+    if (comp.__singleton) {
+      const count = components.filter((cmp) => cmp.__name === comp.__name).length;
+      if (count > 1) throw new Error(`"${name}" entity has multiple "${comp.__name}" components`);
     }
 
-    uniqueComponents[comp.__id] = comp;
-  }
+    // Apply component dependency check
+    const deps = (comp as Component<object>).__deps ?? [];
+    const depsPresent = deps.every((name) => !!components.find((c) => c.__name === name)) ?? true;
 
-  for (const comp of components) {
-    const requirements = (comp as { __requires?: string[] }).__requires ?? [];
-    const requirementsSatisfied =
-      requirements.every((reqCompId) => !!uniqueComponents[reqCompId]) ?? true;
-
-    if (!requirementsSatisfied) {
-      const requirementIds = requirements.map((reqCompId) => reqCompId);
-      throw new Error(`"${comp.__id}" entity requires components: ${requirementIds.join(", ")}`);
+    if (!depsPresent) {
+      const typesRequired = deps.map((type) => type);
+      throw new Error(`"${name}" entity requires components: ${typesRequired.join(", ")}`);
     }
   }
 
   const entity: Entity = {
-    __id: type,
-    __version: Date.now(),
-    components: uniqueComponents,
+    __name: name,
+    components: components,
     componentArchetype: computeComponentArchetype(components),
   };
 
   return entity;
 }
 
-/** Extracts the typed component object from an entity, given its corresponding factory function */
+/** Returns the first component instance matching the given factory function (and `id` if provided) */
 export function getEntityComponent<C extends object>(
   entity: Entity,
   componentFactory: ComponentFactory<never, C>,
+  opts?: { id?: string },
 ) {
-  return entity.components[componentFactory.__id] as
-    Omit<C, keyof HmrAware | "__requires" | "__hmr"> | undefined;
-}
-
-/** Returns `true` if an entity has the specified component(s) */
-export function entityHasComponent(
-  entity: Entity,
-  componentFactory: ComponentFactory<never, object> | ComponentFactory<never, object>[],
-) {
-  if (Array.isArray(componentFactory)) {
-    return componentFactory.every((fac) => entity.components[fac.__id]);
-  } else return !!entity.components[componentFactory.__id];
+  return entity.components.find((comp) => {
+    return comp.__name === componentFactory.__name && (opts?.id ? comp.__id === opts.id : true);
+  }) as Omit<C, "__singleton" | "__hmr" | "__deps"> | undefined;
 }
 
 /** @internal Determines if an entity is compatible with a given system */

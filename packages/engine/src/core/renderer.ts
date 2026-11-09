@@ -220,7 +220,7 @@ export function loadShader(id: string, src: string) {
 }
 
 /** Activates the screen shader with the given `id`. Passing `null` deactivates all shaders */
-export function setActivateShader(id: string | null) {
+export function setActiveShader(id: string | null) {
   const gl = ensureGlContext();
 
   if (id === null) {

@@ -1,28 +1,26 @@
 import { Entity } from "@/core/entity";
 import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 
-import { HmrAware } from "@/types/shared";
-
 /** Represents a system event instance */
 export interface SystemEvent<D> {
   readonly type: string;
   readonly data: D;
 }
 
-/** @internal Built in system event names enum */
-export enum NativeSystemEvent {
+/** @internal Internal system event names enum */
+export enum InternalSystemEvent {
   ADD_ENTITY = "gamekit::add-entity",
   REMOVE_ENTITY = "gamekit::remove-entity",
 }
 
-/** Systems are processors for component data. Systems are essentially behavior functions */
-export interface System<S extends object> extends HmrAware {
+/** Systems implement behavior on entities which have required components */
+export interface System<S extends object> {
+  /** The name of the system */
+  readonly __name: string;
   /** Wait time between update calls in seconds */
   readonly updateInterval: number;
-  /** A unique key of the sorted system's component ids */
+  /** The system's component archetype */
   readonly componentArchetype: string;
-  /** Component ids to filter entities passed to the lifecycle functions */
-  readonly componentIds?: string[];
   /** Called to create the initial state for this system */
   readonly createState?: () => S;
   /** Called **once** to initialize the system */
@@ -50,17 +48,17 @@ export interface System<S extends object> extends HmrAware {
 /** Creates and returns a system */
 export function createSystem<S extends object>(
   args: Pick<System<S>, "createState" | "start" | "update" | "render" | "flush" | "dispose"> & {
-    /** Unique system id in scene */
-    readonly id: System<S>["__id"];
-    /** A unique key of the sorted system's component ids */
-    readonly componentFactories?: ComponentFactory<never, object>[];
-    /** Wait time between update calls in milliseconds (E.g. A value of 50 means update every 50ms) */
+    /** Unique name of the system */
+    readonly name: string;
+    /** A list of components an entity must possess to be processed by this system */
+    readonly deps?: ComponentFactory<never, object>[];
+    /** Number of milliseconds to wait between update calls */
     readonly updateIntervalMs?: number;
-    /** An object of events to listen out for, paired with a callback function */
+    /** A map of events to listen out for paired with their callback function */
     readonly react?: Record<string, (args: { data: Any; entities: Entity[]; state: S }) => void>;
   },
 ) {
-  const systemReactFn = args.react
+  const reactFn = args.react
     ? ({ events, entities, state }: Parameters<NonNullable<System<S>["react"]>>[0]) => {
         for (const evtName in args.react) {
           const matchingEvents = evtName in events ? events[evtName] : null;
@@ -79,17 +77,15 @@ export function createSystem<S extends object>(
   const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
 
   const system: System<S> = {
-    __id: args.id,
-    __version: Date.now(),
+    __name: args.name,
     updateInterval: updateInterval,
-    componentIds: args.componentFactories?.map((factory) => factory.__id),
-    componentArchetype: computeComponentArchetype(args.componentFactories),
+    componentArchetype: computeComponentArchetype(args.deps),
     updateCountdown: updateInterval,
     createState: args.createState,
     state: {} as S,
     start: args.start,
     update: args.update,
-    react: systemReactFn,
+    react: reactFn,
     render: args.render,
     flush: args.flush,
     dispose: args.dispose,

@@ -1,4 +1,4 @@
-import { createSystem, NativeSystemEvent } from "@/core/system";
+import { createSystem, InternalSystemEvent } from "@/core/system";
 import { bufferImage } from "@/core/renderer";
 import { getImageAsset } from "@/core/assets";
 import { Entity, getEntityComponent } from "@/core/entity";
@@ -19,8 +19,8 @@ const OPEN_CUTOFF = 20000;
 
 /** @internal A system responsible for rendering sprite components in entities */
 export const $spriteRenderer = createSystem({
-  id: "gamekit::sprite-renderer",
-  componentFactories: [$sprite, $transform],
+  name: "gamekit::sprite-renderer",
+  deps: [$sprite, $transform],
   render: ({ entities }) => {
     for (const entity of entities) {
       const { src, size, layer, flip, crop, opacity } = getEntityComponent(entity, $sprite)!;
@@ -34,8 +34,8 @@ export const $spriteRenderer = createSystem({
 
 /** @internal A system responsible for processing audio source components in entities */
 export const $audioPlayer = createSystem({
-  id: "gamekit::audio-source-player",
-  componentFactories: [$audioSource],
+  name: "gamekit::audio-source-player",
+  deps: [$audioSource],
   createState() {
     return {
       localUp: [0, 1] as Vector2,
@@ -113,7 +113,7 @@ export const $audioPlayer = createSystem({
     }
   },
   react: {
-    [NativeSystemEvent.ADD_ENTITY]: ({ data }) => {
+    [InternalSystemEvent.ADD_ENTITY]: ({ data }) => {
       const entity = data as Entity;
       const comp = getEntityComponent(entity, $audioSource);
 
@@ -128,7 +128,7 @@ export const $audioPlayer = createSystem({
         if (autoPlay) startPlayback(comp.playback);
       }
     },
-    [NativeSystemEvent.REMOVE_ENTITY]: ({ data }) => {
+    [InternalSystemEvent.REMOVE_ENTITY]: ({ data }) => {
       const entity = data as Entity;
       const comp = getEntityComponent(entity, $audioSource);
 

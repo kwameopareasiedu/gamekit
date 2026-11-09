@@ -7,34 +7,36 @@ import { Bounds } from "@/utils/math";
  * Creates a metadata component consisting of a required `id` string and optional `description`,
  * `tags` and `categories`.
  */
-export const $metadata = createComponentFactory(
-  "gamekit::$metadata",
-  (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
-);
+export const $metadata = createComponentFactory({
+  name: "gamekit::$metadata",
+  get: (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
+  singleton: true,
+});
 
 /** Creates a transform component which contains position, rotation and scale data */
-export const $transform = createComponentFactory(
-  "gamekit::$transform",
-  (data?: { pos?: [number, number]; rot?: number; scale?: [number, number] }) => {
+export const $transform = createComponentFactory({
+  name: "gamekit::$transform",
+  get: (data?: { pos?: [number, number]; rot?: number; scale?: [number, number] }) => {
     return {
       pos: data?.pos ?? [0, 0],
       rot: data?.rot ?? 0,
       scale: data?.scale ?? [1, 1],
     } satisfies Transform;
   },
-  { hmr: false },
-);
+  singleton: true,
+  hmr: false,
+});
 
 /** Creates a sprite component to render images on an entity */
-export const $sprite = createComponentFactory(
-  "gamekit::$sprite",
-  (data: {
+export const $sprite = createComponentFactory({
+  name: "gamekit::$sprite",
+  get: (data: {
     src: string;
     size?: [number, number];
     layer?: number;
     flip?: "x" | "y" | boolean;
     crop?: Bounds;
-    opacity?: number
+    opacity?: number;
   }) => {
     return {
       src: data.src,
@@ -42,16 +44,16 @@ export const $sprite = createComponentFactory(
       layer: Math.max(0, data.layer ?? 0),
       flip: data.flip ?? false,
       crop: data.crop ?? [0, 0, 0, 0],
-      opacity: data.opacity ?? 1
+      opacity: data.opacity ?? 1,
     } satisfies Sprite;
   },
-  { requires: [$transform] },
-);
+  deps: [$transform],
+});
 
 /** Creates an audio source component play audio from and entity */
-export const $audioSource = createComponentFactory(
-  "gamekit::$audio-source",
-  (data: {
+export const $audioSource = createComponentFactory({
+  name: "gamekit::$audio-source",
+  get: (data: {
     src: string;
     loop?: boolean;
     autoPlay?: boolean;
@@ -83,5 +85,5 @@ export const $audioSource = createComponentFactory(
       playback: -1,
     };
   },
-  { requires: [$transform] },
-);
+  deps: [$transform],
+});
