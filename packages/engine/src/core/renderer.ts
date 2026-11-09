@@ -386,10 +386,17 @@ export function flushRenderer() {
       }
 
       const bufferIdx = drawableCount * INSTANCE_ATTRS;
-      const u0 = (rect.x + drawable.crop[0]) / MAX_TEXTURE_SIZE;
-      const v0 = (rect.y + drawable.crop[1]) / MAX_TEXTURE_SIZE;
-      const u1 = (rect.x + drawable.crop[0] + (drawable.crop[2] || rect.w)) / MAX_TEXTURE_SIZE;
-      const v1 = (rect.y + drawable.crop[1] + (drawable.crop[3] || rect.h)) / MAX_TEXTURE_SIZE;
+      const iu0 = (rect.x + drawable.crop[0]) / MAX_TEXTURE_SIZE;
+      const iv0 = (rect.y + drawable.crop[1]) / MAX_TEXTURE_SIZE;
+      const iu1 = iu0 + (drawable.crop[2] || rect.w) / MAX_TEXTURE_SIZE;
+      const iv1 = iv0 + (drawable.crop[3] || rect.h) / MAX_TEXTURE_SIZE;
+      const flipX = drawable.flip === "x" || drawable.flip === true;
+      const flipY = drawable.flip === "y" || drawable.flip === true;
+
+      const u0 = !flipX ? iu0 : iu1;
+      const v0 = !flipY ? iv0 : iv1;
+      const u1 = !flipX ? iu1 : iu0;
+      const v1 = !flipY ? iv1 : iv0;
 
       //noinspection PointlessArithmeticExpressionJS
       objectInstanceData[bufferIdx + 0] /* u0 */ = u0;
