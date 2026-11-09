@@ -42,14 +42,20 @@ export function createEntity(name: string, components: Component<object>[]) {
 }
 
 /** Returns the first component instance matching the given factory function (and `id` if provided) */
-export function getEntityComponent<C extends object>(
+export function getEntityComponent<C extends object, O extends { id?: string; all?: boolean }>(
   entity: Entity,
   componentFactory: ComponentFactory<never, C>,
-  opts?: { id?: string },
-) {
+  opts?: O,
+): O["all"] extends true ? C[] : C | undefined {
+  if (opts?.all) {
+    return entity.components.filter((comp) => {
+      return comp.__name === componentFactory.__name && (opts?.id ? comp.__id === opts.id : true);
+    }) as never;
+  }
+
   return entity.components.find((comp) => {
     return comp.__name === componentFactory.__name && (opts?.id ? comp.__id === opts.id : true);
-  }) as Omit<C, "__singleton" | "__hmr" | "__deps"> | undefined;
+  }) as never;
 }
 
 /** @internal Determines if an entity is compatible with a given system */

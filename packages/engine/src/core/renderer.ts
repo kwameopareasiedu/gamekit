@@ -73,6 +73,7 @@ interface Drawable {
   readonly rot: number;
   readonly scale: [number, number];
   readonly size: [number, number];
+  readonly offset: [number, number];
   readonly layer: number;
   readonly flip: Flip;
   readonly crop: Bounds;
@@ -395,8 +396,8 @@ export function flushRenderer() {
       objectInstanceData[bufferIdx + 1] /* v0 */ = v0;
       objectInstanceData[bufferIdx + 2] /* u1 */ = u1;
       objectInstanceData[bufferIdx + 3] /* v1 */ = v1;
-      objectInstanceData[bufferIdx + 4] /* tx */ = drawable.pos[0];
-      objectInstanceData[bufferIdx + 5] /* ty */ = drawable.pos[1];
+      objectInstanceData[bufferIdx + 4] /* tx */ = drawable.pos[0] + drawable.offset[0];
+      objectInstanceData[bufferIdx + 5] /* ty */ = drawable.pos[1] + drawable.offset[1];
       objectInstanceData[bufferIdx + 6] /* r  */ = drawable.rot;
       objectInstanceData[bufferIdx + 7] /* sx */ = drawable.size[0] * drawable.scale[0];
       objectInstanceData[bufferIdx + 8] /* sy */ = drawable.size[1] * drawable.scale[1];
@@ -453,13 +454,14 @@ export function bufferImage(
   rot: number,
   scale: [number, number],
   size: [number, number],
+  offset: [number, number],
   layer: number,
   flip: Flip,
   crop: Bounds,
   opacity: number,
 ) {
   if (!drawables[layer]) drawables[layer] = [];
-  drawables[layer].push({ image, pos, rot, scale, size, layer, flip, crop, opacity });
+  drawables[layer].push({ image, pos, rot, scale, size, offset, layer, flip, crop, opacity });
 }
 
 /** @internal Returns the max supported texture size */

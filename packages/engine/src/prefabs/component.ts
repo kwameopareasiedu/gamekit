@@ -33,6 +33,7 @@ export const $sprite = createComponentFactory({
   get: (data: {
     src: string;
     size?: [number, number];
+    offset?: [number, number];
     layer?: number;
     flip?: "x" | "y" | boolean;
     crop?: Bounds;
@@ -41,6 +42,7 @@ export const $sprite = createComponentFactory({
     return {
       src: data.src,
       size: data.size ?? [24, 24],
+      offset: data.offset ?? [0, 0],
       layer: Math.max(0, data.layer ?? 0),
       flip: data.flip ?? false,
       crop: data.crop ?? [0, 0, 0, 0],

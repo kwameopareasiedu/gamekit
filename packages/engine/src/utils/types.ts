@@ -7,6 +7,7 @@ export type Flip = "x" | "y" | boolean;
 export interface Sprite {
   readonly src: string;
   readonly size: [number, number];
+  readonly offset: [number, number];
   readonly layer: number;
   readonly flip: Flip;
   readonly crop: Bounds;
