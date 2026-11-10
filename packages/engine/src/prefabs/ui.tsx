@@ -34,3 +34,18 @@ export function SVG({ path, class: _class, ...props }: SVGProps) {
 
   return <div ref={root} class={cn("gamekit__svg", _class)} {...props} />;
 }
+
+interface ImgProps extends Omit<JSX.IntrinsicElements["img"], "src"> {
+  src: string;
+}
+
+/**
+ * A component which renders images from the assets (E.g: `/src/assets/icon1.img`)
+ *
+ * ```jsx
+ *  <Img src="icon1.img" />
+ * ```
+ */
+export function Img({ src, alt, ...props }: ImgProps) {
+  return <img src={getAssetUrl(src)} alt={alt} {...props} />;
+}
