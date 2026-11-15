@@ -37,6 +37,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   debug("creating application");
   resolution = args.resolution ?? resolutions.hd;
+  __internal__hideLauncher();
 
   initInput();
   initAudio();

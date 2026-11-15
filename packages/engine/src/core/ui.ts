@@ -7,6 +7,7 @@ setAutoFreeze(false);
 
 /** Represents a point for widget hooks to bind to */
 interface Binding {
+  readonly ref: { readonly data: Any[]; index: number };
   readonly state: { readonly data: Any[]; index: number };
   readonly mount: (() => void)[];
   readonly unmount: (() => void)[];
@@ -184,7 +185,16 @@ export function sharedState<State extends object>(
 
 /** Creates a reference which maintains its values between re-renders */
 export function ref<T = Any>(initial?: T) {
-  return { value: initial ?? undefined } as Ref<T>;
+  if (!currentBinding) throw new Error("ref must be called within a function component");
+
+  const bindingSnapshot = currentBinding;
+  const idx = bindingSnapshot.ref.index++;
+
+  if (!(idx in bindingSnapshot.ref.data)) {
+    bindingSnapshot.ref.data[idx] = initial;
+  }
+
+  return { value: bindingSnapshot.ref.data[idx] } satisfies Ref<T> as Ref<T>;
 }
 
 /** Creates a scoped widget state object which persists between renders */
@@ -385,7 +395,12 @@ function createInstance(host: Node, widget: Widget): Instance {
       return { ...widget, children, element };
     }
     case "function": {
-      const binding: Binding = { state: { data: [], index: 0 }, mount: [], unmount: [] };
+      const binding: Binding = {
+        ref: { data: [], index: 0 },
+        state: { data: [], index: 0 },
+        mount: [],
+        unmount: [],
+      };
       const widgetChild = evaluateFunctionWidget(widget, binding);
       const children = reconcileInstances(host, [], [widgetChild]);
 
