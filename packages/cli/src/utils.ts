@@ -4,7 +4,7 @@ import fs from "fs-extra";
 import chalk from "chalk";
 import { FileTree } from "@/types";
 
-/** Ensures that the given `dir` is a GameKit project or throws an error */
+/** Ensures that the given `dir` is a GameKit project else throws an error */
 export function assertGameKitRootDir(dir: string) {
   const { configFile } = getProjectPaths(dir);
 
@@ -47,7 +47,7 @@ export function getPrettierConfig(args: { filePath: string }): Options {
 }
 
 /**
- * Writes the given `FileTree` object to the file system, formatting each file according to its
+ * Writes the given file tree object to the file system, formatting each file according to its
  * extension and overwriting existing files.
  */
 export async function writeFileTree(rootDir: string, tree: FileTree) {
