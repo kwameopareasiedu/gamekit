@@ -204,12 +204,19 @@ let screenViewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
 let atlas: ImageAtlas | null = null;
 
-/** Sets the clear color of the renderer */
+/**
+ * Sets the clear color of the renderer
+ * @param {string} color Hex color value (E.g: #ffd9a2 or #f3e499dd)
+ */
 export function setClearColor(color: string) {
   updateWebgl({ clearColor: color });
 }
 
-/** Loads a screen fragment shader */
+/**
+ * Loads a screen fragment shader
+ * @param {string} id Unique shader id
+ * @param {string} src Fragment shader source string
+ */
 export function loadShader(id: string, src: string) {
   const gl = ensureGlContext();
   const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
@@ -219,7 +226,10 @@ export function loadShader(id: string, src: string) {
   debug(`loaded "${id}" shader`);
 }
 
-/** Activates the screen shader with the given `id`. Passing `null` deactivates all shaders */
+/**
+ * Activates the screen shader with the given `id`. Passing `null` deactivates all shaders
+ * @param {string} id Shader id (or null for default shader)
+ */
 export function setActiveShader(id: string | null) {
   const gl = ensureGlContext();
 
@@ -238,7 +248,12 @@ export function setActiveShader(id: string | null) {
   }
 }
 
-/** Sets the value of a uniform field within the active shader */
+/**
+ * Sets the value of a uniform field within the active shader
+ * @param {string} name Uniform variable name within the shader source
+ * @param {ShaderUniformType} type Uniform variable type within the shader source
+ * @param args Uniform variable value (based on the type)
+ */
 export function setShaderUniform<S extends ShaderUniformType>(
   name: string,
   type: S,
@@ -282,11 +297,16 @@ export function setShaderUniform<S extends ShaderUniformType>(
   else if (type === "mat4x4") gl.uniformMatrix4fv(loc, ...(args as ShaderUniformArgs["mat4x4"]));
 }
 
-/** @internal Initializes the renderer module */
-export function initRenderer(args: { resolution: Resolution }) {
+/**
+ * @internal Initializes the renderer module
+ * @param args Init renderer arguments
+ */
+export function initRenderer(args: {
+  /** Desired viewport resolution */
+  resolution: Resolution;
+}) {
   debug("initializing renderer module");
 
-  const { resolution } = args;
   const ui = document.getElementById("__ui")! as HTMLDivElement;
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
   const aspect = args.resolution[0] / args.resolution[1];
@@ -338,17 +358,25 @@ export function initRenderer(args: { resolution: Resolution }) {
 
   canvas.width = Math.ceil(window.innerWidth);
   canvas.height = Math.ceil(window.innerHeight);
-  initWebgl(canvas, resolution, viewport);
+  initWebgl(canvas, args.resolution, viewport);
 
   debug("initialized renderer module");
 }
 
-/** @internal Updates the renderer parameters */
+/**
+ * @internal Updates the renderer parameters
+ * @param args Update renderer arguments
+ */
 export function updateRenderer(args: {
+  /** WebGL clear color */
   clearColor?: string;
+  /** Desired viewport resolution */
   resolution?: Resolution;
+  /** Letterbox viewport bounds */
   viewport?: Viewport;
+  /** Atlas object to load into GPU texture memory */
   atlas?: ImageAtlas;
+  /** Camera properties for updating the view matrix */
   camera?: Camera;
 }) {
   updateWebgl(args);
@@ -454,7 +482,19 @@ export function disposeRenderer() {
   debug("disposed renderer module");
 }
 
-/** @internal Buffers an image to be drawn with specified parameters */
+/**
+ * @internal Buffers an image to be drawn with specified parameters
+ * @param {HTMLImageElement} image Image data to draw
+ * @param {[number, number]} pos Global position of image
+ * @param {number} rot Global rotation of image (radian)
+ * @param {[number, number]} scale Global size scale of image
+ * @param {[number, number]} size Dimensions of image
+ * @param {[number, number]} offset Offset of image
+ * @param {number} layer Layer on which to draw the image (z-position)
+ * @param {Flip} flip Indicates the flip status of the image (horizontal, vertical or both)
+ * @param {Bounds} crop The region of the image to draw
+ * @param {number} opacity The transparency value of the image (0 to 1)
+ */
 export function bufferImage(
   image: HTMLImageElement,
   pos: [number, number],
@@ -471,13 +511,21 @@ export function bufferImage(
   drawables[layer].push({ image, pos, rot, scale, size, offset, layer, flip, crop, opacity });
 }
 
-/** @internal Returns the max supported texture size */
-export function getMaxTextureSize() {
+/**
+ * @internal Returns the max supported texture size
+ * @returns {number} The max supported texture size
+ */
+export function getMaxTextureSize(): number {
   const gl = ensureGlContext();
   return Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), MAX_TEXTURE_SIZE);
 }
 
-/** @internal Creates the webgl context and initializes related parameters */
+/**
+ * @internal Creates the webgl context and initializes related parameters
+ * @param {HTMLCanvasElement} canvas The HTML canvas to render to
+ * @param {Resolution} resolution The desired viewport resolution
+ * @param {Viewport} viewport The letterbox viewport bounds
+ */
 function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: Viewport): void {
   if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
   if (!gl) throw new Error("webgl2 not supported");
@@ -593,12 +641,20 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   debug("initialized webgl backend");
 }
 
-/** @internal Updates the webgl parameters */
+/**
+ * @internal Updates the webgl parameters
+ * @param args Update WebGL arguments
+ */
 function updateWebgl(args: {
+  /** WebGL clear color */
   clearColor?: string;
+  /** Desired viewport resolution */
   resolution?: Resolution;
+  /** Letterbox viewport bounds */
   viewport?: Viewport;
+  /** Atlas object to load into GPU texture memory */
   atlas?: ImageAtlas;
+  /** Camera properties for updating the view matrix */
   camera?: Camera;
 }) {
   if (!gl) return;
@@ -671,14 +727,23 @@ function ensureGlContext() {
   return gl;
 }
 
-/** @internal Clears the viewport of the current frame buffer*/
+/**
+ * @internal Clears the viewport of the current frame buffer
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {Viewport} viewport The viewport dimensions to clear
+ */
 function clearViewport(gl: WebGL2RenderingContext, viewport: Viewport) {
   gl.scissor(...viewport);
   gl.clearColor(...clearColor);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
 
-/** @internal Executes an instanced draw call to the frame buffer */
+/**
+ * @internal Executes an instanced draw call to the current frame buffer
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {number} atlasTextureIndex The index of the texture the fragment shader samples from
+ * @param {number} instances The number of instances to draw
+ */
 function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, instances: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, objectInstanceDataBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, objectInstanceData);
@@ -692,7 +757,11 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instances);
 }
 
-/** @internal Draws the framebuffer pixels to the canvas */
+/**
+ * @internal Draws the screen framebuffer pixels to the canvas. NB: The screen framebuffer must
+ * be bound before calling this function
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ */
 function drawToCanvas(gl: WebGL2RenderingContext) {
   gl.activeTexture(gl.TEXTURE0 + atlas!.images.length);
   gl.bindTexture(gl.TEXTURE_2D, screenTexture);
@@ -704,8 +773,18 @@ function drawToCanvas(gl: WebGL2RenderingContext) {
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 
-/** @internal Creates a webgl shader program from vertex and fragment shaders source code */
-function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string) {
+/**
+ * @internal Creates a webgl shader program from vertex and fragment shaders source code
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {string} vertexSource The vertex shader source code
+ * @param {string} fragmentSource The fragment shader source code
+ * @returns {WebGLProgram} The compiled WebGL shader program
+ */
+function createProgram(
+  gl: WebGL2RenderingContext,
+  vertexSource: string,
+  fragmentSource: string,
+): WebGLProgram {
   const vs = createShader(gl, vertexSource, gl.VERTEX_SHADER);
   const fs = createShader(gl, fragmentSource, gl.FRAGMENT_SHADER);
   const program = gl.createProgram();
@@ -727,8 +806,14 @@ function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmen
   return program;
 }
 
-/** @internal Creates and compiles GLSL source code into a webgl shader */
-function createShader(gl: WebGL2RenderingContext, src: string, type: number) {
+/**
+ * @internal Creates and compiles GLSL source code into a webgl shader
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {string} src The shader source code
+ * @param {number} type The shader type
+ * @returns {WebGLShader} The compiles WebGL shader
+ */
+function createShader(gl: WebGL2RenderingContext, src: string, type: number): WebGLShader {
   const shader = gl.createShader(type);
   if (!shader) throw new Error("unable to create shader");
 
@@ -744,8 +829,12 @@ function createShader(gl: WebGL2RenderingContext, src: string, type: number) {
   return shader;
 }
 
-/** @internal Creates a webgl framebuffer object */
-function createFrameBuffer(gl: WebGL2RenderingContext) {
+/**
+ * @internal Creates a webgl framebuffer object
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @returns {WebGLFramebuffer} The newly created framebuffer object
+ */
+function createFrameBuffer(gl: WebGL2RenderingContext): WebGLFramebuffer {
   const frameBuffer = gl.createFramebuffer();
   const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
 
@@ -756,8 +845,12 @@ function createFrameBuffer(gl: WebGL2RenderingContext) {
   return frameBuffer;
 }
 
-/** @internal Transforms a hex color string into an RGBA tuple ranging from 0 to 1 */
-function transformColor(color: string) {
+/**
+ * @internal Transforms a hex color string into an RGBA tuple ranging from 0 to 1
+ * @param {string} color The Hex color string
+ * @returns {RGBA} The RGBA tuple
+ */
+function transformColor(color: string): RGBA {
   if (!color.startsWith("#")) throw new Error(`color must begin with #: ${color}`);
   if (![6, 8].includes(color.substring(1).length))
     throw new Error(`invalid color format must be #xxxxxx or #xxxxxxxx: ${color}`);
