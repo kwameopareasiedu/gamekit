@@ -29,7 +29,11 @@ export type ComponentCreator<A, C extends object> = (args: A) => C;
 /** Represents a component factory function */
 export type ComponentFactory<A, C extends object> = ((args: A) => C) & { __name: string };
 
-/** Returns a component factory function which is used to create components */
+/**
+ * Returns a component factory function which is used to create components
+ * @param fargs Component factory creation arguments
+ * @returns A factory function to create component instances
+ */
 export function createComponentFactory<A extends void | object, C extends object>(fargs: {
   /** Unique name of the component factory */
   readonly name: string;
@@ -66,10 +70,14 @@ export function createComponentFactory<A extends void | object, C extends object
   );
 }
 
-/** Computes the archetype string from the ordered list of components or component factories */
+/**
+ * @internal Computes the archetype string from the ordered list of components or component factories
+ * @param {Component<Any>[] | ComponentFactory<Any, never>[]} [items] Optional list of component or factories
+ * @returns {string} The computed archetype string
+ */
 export function computeComponentArchetype(
   items?: Component<Any>[] | ComponentFactory<Any, never>[],
-) {
+): string {
   return (
     items
       ?.toSorted((c1, c2) => c2.__name.localeCompare(c1.__name))
@@ -78,12 +86,17 @@ export function computeComponentArchetype(
   );
 }
 
-/** Returns an internal attribute of a component */
+/**
+ * Returns an internal attribute of a component
+ * @param {Component} comp The component object
+ * @param {"id" | "name"} attrName The internal attribute name
+ * @returns {string} The specified internal attribute
+ */
 export function getComponentAttr<T extends "id" | "name">(
   comp: Component<Any>,
-  attr: T,
+  attrName: T,
 ): T extends "id" ? string | undefined : string {
-  switch (attr) {
+  switch (attrName) {
     case "id":
       return comp.__id;
     case "name":

@@ -22,8 +22,16 @@ let stagedScene: Scene | null = null;
 let hmrAvailable = false;
 let lastFrameTimeMs = 0;
 
-/** Initializes GameKit and starts the fixed-step game loop */
-export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
+/**
+ * Initializes GameKit and starts the fixed-step game loop
+ * @param args Init arguments
+ */
+export async function init(args: {
+  /** First scene to load after the app is initialized */
+  initialScene: Scene;
+  /** Viewport resolution which determines the scaling aspect ratio */
+  resolution?: Resolution;
+}) {
   if (appIsRunning) {
     debug("updating application");
     resolution = args.resolution ?? resolutions.hd;
@@ -64,19 +72,25 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
   debug("started application");
 }
 
-/** Stages a scene to be loaded in after the current frame */
+/**
+ * Stages a scene to be loaded in after the current frame
+ * @param scene Non-null scene to load
+ */
 export function loadScene(scene: Scene) {
   if (!scene) throw new Error("cannot load a null scene");
   stagedScene = scene;
 }
 
-/** Notifies the application to quit */
+/** Quits the current application after the current frame */
 export function quit() {
   appIsRunning = false;
 }
 
-/** Returns the current resolution */
-export function getResolution() {
+/**
+ * Returns the current resolution
+ * @returns {Resolution} The current resolution
+ */
+export function getResolution(): Resolution {
   return resolution;
 }
 

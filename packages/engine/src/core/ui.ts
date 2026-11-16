@@ -16,7 +16,7 @@ interface Binding {
 /** Represents common fields for all widget descriptors */
 interface WidgetBase {
   readonly key?: string;
-  readonly ref?: Ref<Any>;
+  readonly ref?: Ref;
   props: { [k: string]: unknown };
   readonly children: Widget[];
 }
@@ -57,7 +57,7 @@ export type WidgetBuilder = (props: {
 /** Represents common fields for all instances */
 interface InstanceBase {
   readonly key?: string;
-  readonly ref?: Ref<Any>;
+  readonly ref?: Ref;
   readonly children: Instance[];
   props: { [k: string]: unknown };
   mounted?: boolean;
@@ -116,13 +116,17 @@ let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/s
   "http://www.w3.org/1999/xhtml";
 let hmr = false;
 
-/** Creates a UI system for a scene */
+/**
+ * Creates a scene user interface
+ * @param args UI creation arguments
+ * @returns {UserInterface} The created user interface
+ */
 export function createUI(
   args: Pick<UserInterface, "get" | "dispose"> & {
     /** An object of events to listen out for, paired with a callback function */
     react?: Record<string, (args: { data: Any }) => void>;
   },
-) {
+): UserInterface {
   const uiReactFn = args.react
     ? ({ events }: Parameters<NonNullable<UserInterface["react"]>>[0]) => {
         for (const evtName in args.react) {
@@ -139,6 +143,7 @@ export function createUI(
       }
     : undefined;
 
+  //noinspection UnnecessaryLocalVariableJS
   const userInterface: UserInterface = {
     get: args.get,
     react: uiReactFn,
@@ -149,7 +154,10 @@ export function createUI(
   return userInterface;
 }
 
-/** Creates a global state object for a user interface tree */
+/**
+ * Creates a global state object for a user interface tree
+ * @deprecated Replace with context-like API
+ */
 export function sharedState<State extends object>(
   id: string,
   init: () => State,
@@ -183,7 +191,11 @@ export function sharedState<State extends object>(
   return hook;
 }
 
-/** Creates a reference which maintains its values between re-renders */
+/**
+ * Creates a reference which maintains its values between re-renders
+ * @param [initial] Optional initial value
+ * @return The current ref value
+ */
 export function ref<T = Any>(initial?: T) {
   if (!currentBinding) throw new Error("ref must be called within a function component");
 
@@ -197,8 +209,12 @@ export function ref<T = Any>(initial?: T) {
   return { value: bindingSnapshot.ref.data[idx] } satisfies Ref<T> as Ref<T>;
 }
 
-/** Creates a scoped widget state object which persists between renders */
-export function scopedState<T>(initial?: T extends void ? void : T) {
+/**
+ * Creates a local widget state object which persists between renders
+ * @param [initial] Optional initial value
+ * @return The tuple comprising the current state value and a setter function
+ */
+export function state<T>(initial?: T extends void ? void : T) {
   if (!currentBinding) throw new Error("scopedState must be called within a function component");
 
   const bindingSnapshot = currentBinding;
@@ -220,37 +236,62 @@ export function scopedState<T>(initial?: T extends void ? void : T) {
   return [bindingSnapshot.state.data[idx] as T, setter] as const;
 }
 
-/** Registers a callback function to be executed when a UI function component is mounted */
+/**
+ * Registers a callback function to be executed when a UI function component is mounted
+ * @param callback Callback function to register
+ */
 export function onmount(callback: () => void) {
   if (!currentBinding) throw new Error("onmount must be called within a function component");
   currentBinding.mount.push(callback);
 }
 
-/** Registers a callback function to be executed when a UI function component is unmounted */
+/**
+ * Registers a callback function to be executed when a UI function component is unmounted
+ * @param callback Callback function to register
+ */
 export function onunmount(callback: () => void) {
   if (!currentBinding) throw new Error("onunmount must be called within a function component");
   currentBinding.unmount.push(callback);
 }
 
-/** @internal Sets the current UI object */
+/**
+ * @internal Sets the current UI object
+ * @param {UserInterface} ui Non-null user interface object
+ */
 export function setCurrentUI(ui: UserInterface) {
   if (!ui) throw new Error("null UI");
   currentUi = ui;
 }
 
-/** @internal Renders a widget to the root DOM element */
-export function renderUI(root: HTMLElement, ui: UserInterface, opts?: { hmr?: boolean }) {
+/**
+ * @internal Renders a user interface to the provided root DOM element
+ * @param {HTMLElement} root The root UI mount element
+ * @param {UserInterface} ui The user interface object to render
+ * @param [opts] Additional render options
+ */
+export function renderUI(
+  root: HTMLElement,
+  ui: UserInterface,
+  opts?: {
+    /** Indicates if render is caused by an HMR event */
+    hmr?: boolean;
+  },
+) {
   hmr = opts?.hmr ?? false;
   ui.dirty = false;
 
-  const target = normalizeToWidget(ui.get());
+  const target = toWidget(ui.get());
   const instance = reconcileInstance(root, ui.instance, target);
 
   if (instance) notifyInstanceMount(instance);
   ui.instance = instance ?? undefined;
 }
 
-/** @internal Disposes a UI element and removes it form the root DOM element */
+/**
+ * @internal Disposes a UI element and removes it form the root DOM element
+ * @param {HTMLElement} root The root UI mount element
+ * @param {UserInterface} ui The user interface object to unmount
+ */
 export function disposeUI(root: HTMLElement, ui: UserInterface) {
   if (ui.instance) {
     notifyInstanceUnmount(ui.instance);
@@ -259,8 +300,12 @@ export function disposeUI(root: HTMLElement, ui: UserInterface) {
   root.replaceChildren();
 }
 
-/** @internal Converts a value to a widget */
-function normalizeToWidget(val: null | undefined | string | number | boolean | Widget): Widget {
+/**
+ * @internal Converts a value to a widget
+ * @param {null | undefined | string | number | boolean | Widget} val The value to convert to a widget
+ * @returns {Widget} The converted widget object
+ */
+function toWidget(val: null | undefined | string | number | boolean | Widget): Widget {
   if (val === null || val === undefined || typeof val === "boolean") {
     return { key: undefined, ref: undefined, type: "text", text: "", props: {}, children: [] };
   } else if (typeof val === "string" || typeof val === "number") {
@@ -271,12 +316,17 @@ function normalizeToWidget(val: null | undefined | string | number | boolean | W
   } else {
     const _children = val.children;
     const children = !_children ? [] : Array.isArray(_children) ? _children : [_children];
-    return { ...val, children: children.flat(Infinity).map(normalizeToWidget) };
+    return { ...val, children: children.flat(Infinity).map(toWidget) };
   }
 }
 
-/** @internal Returns `true` if an instance and a widget have the same identity */
-function instanceMatchesWidget(instance: Instance, widget: Widget) {
+/**
+ * @internal Checks if an instance and a widget have the same identity
+ * @param {Instance} instance The target instance
+ * @param {Widget} widget The target widget
+ * @returns {boolean} `true` if the instance and a widget have the same identity
+ */
+function instanceMatchesWidget(instance: Instance, widget: Widget): boolean {
   if (instance.type !== widget.type || instance.key !== widget.key) return false;
 
   switch (widget.type) {
@@ -292,8 +342,14 @@ function instanceMatchesWidget(instance: Instance, widget: Widget) {
   }
 }
 
-/** @internal Synchronizes an instance against a widget */
-function reconcileInstance(host: Node, instance?: Instance, widget?: Widget) {
+/**
+ * @internal Synchronizes an instance against a widget
+ * @param {Node} host The DOM node mount point
+ * @param {Instance} instance The instance to synchronize
+ * @param {Widget} widget The widget to synchronize against
+ * @returns {Instance | null} The synchronized instance or `null` if the instance is removed
+ */
+function reconcileInstance(host: Node, instance?: Instance, widget?: Widget): Instance | null {
   if (!widget) {
     if (instance) notifyInstanceUnmount(instance);
     return null;
@@ -317,8 +373,14 @@ function reconcileInstance(host: Node, instance?: Instance, widget?: Widget) {
   return createInstance(host, widget);
 }
 
-/** @internal Synchronizes multiple widget instances with target descriptors */
-function reconcileInstances(host: Node, instances: Instance[], widgets: Widget[]) {
+/**
+ * @internal Synchronizes multiple widget instances with target descriptors
+ * @param {Node} host The DOM node mount point
+ * @param {Instance[]} instances The instances to synchronize
+ * @param {Widget[]} widgets The widgets to synchronize against
+ * @returns {Instance[]} The synchronized instances
+ */
+function reconcileInstances(host: Node, instances: Instance[], widgets: Widget[]): Instance[] {
   const instancesBuffer: (Instance | undefined)[] = [...instances];
   const resolvedInstances: Instance[] = [];
 
@@ -366,7 +428,12 @@ function reconcileInstances(host: Node, instances: Instance[], widgets: Widget[]
   return resolvedInstances;
 }
 
-/** @internal Creates an instance from a widget */
+/**
+ * @internal Creates an instance from a widget
+ * @param {Node} host The DOM node mount point
+ * @param {Widget} widget The widget with which to create an instance
+ * @returns The newly created instance, mounted to the host
+ */
 function createInstance(host: Node, widget: Widget): Instance {
   switch (widget.type) {
     case "text": {
@@ -430,7 +497,13 @@ function createInstance(host: Node, widget: Widget): Instance {
   }
 }
 
-/** @internal Updates an instance with a matching widget descriptor */
+/**
+ * @internal Updates an instance with a matching widget descriptor
+ * @param {Node} host The DOM node mount point
+ * @param {Instance} instance The instance to update
+ * @param {Widget} widget The widget with which to update the instance
+ * @returns The updated instance, mounted to the host
+ */
 function updateInstance(host: Node, instance: Instance, widget: Widget): Instance {
   switch (widget.type) {
     case "text": {
@@ -463,8 +536,13 @@ function updateInstance(host: Node, instance: Instance, widget: Widget): Instanc
   }
 }
 
-/** @internal Executes a function widget with a binding and returns the function's subtree */
-function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding) {
+/**
+ * @internal Executes a function widget with a binding and returns the function's subtree
+ * @param {FunctionWidget} widget The function widget to evaluate
+ * @param {Binding} binding The binding to associate with the function
+ * @returns {Widget} The widget rendered by the function widge
+ */
+function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding): Widget {
   const previousBinding = currentBinding;
 
   currentBinding = binding;
@@ -472,14 +550,17 @@ function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding) {
   currentBinding.mount.splice(0);
   currentBinding.unmount.splice(0);
 
-  const rendered = normalizeToWidget(widget.get({ ...widget.props, children: widget.children }));
+  const rendered = toWidget(widget.get({ ...widget.props, children: widget.children }));
 
   currentBinding = previousBinding;
 
   return rendered;
 }
 
-/** @internal Calls the oncreate of the instance tree after attaching to the DOM */
+/**
+ * @internal Calls the oncreate of the instance tree after attaching to the DOM
+ * @param {Instance} instance The target instance
+ */
 function notifyInstanceMount(instance: Instance) {
   switch (instance.type) {
     case "text":
@@ -504,7 +585,10 @@ function notifyInstanceMount(instance: Instance) {
   }
 }
 
-/** @internal Calls the ondestroy of the instance tree before detaching from the DOM */
+/**
+ * @internal Calls the ondestroy of the instance tree before detaching from the DOM
+ * @param {Instance} instance The target instance
+ */
 function notifyInstanceUnmount(instance: Instance) {
   switch (instance.type) {
     case "text":
@@ -525,7 +609,12 @@ function notifyInstanceUnmount(instance: Instance) {
   }
 }
 
-/** @internal Applies `props` to an HTML element */
+/**
+ * @internal Applies `props` to an HTML element
+ * @param {Element} element The target DOM element
+ * @param {Record} props The props to apply to the element
+ * @param {Record} [prevProps] The props to remove from the element
+ */
 function updateElementProps(
   element: Element,
   props: Record<string, unknown>,
@@ -569,7 +658,11 @@ function updateElementProps(
   }
 }
 
-/** @internal Reorders the children of the given element to match the instances */
+/**
+ * @internal Updates the children of the given DOM element to match the instances nodes
+ * @param {HTMLElement} element The target DOM element
+ * @param {Instance[]} instances The target instances
+ */
 function updateElementNodes(element: HTMLElement, instances: Instance[]) {
   // Since SVG widget prefab sets its children dynamically,
   // we exclude it here to avoid deleting its children
@@ -608,6 +701,8 @@ function updateElementNodes(element: HTMLElement, instances: Instance[]) {
  * @internal Returns the direct DOM elements of an instance, accounting for function/fragment
  * instances which have no DOM representation of their own and relying on DOM elements of their
  * children
+ * @param {Instance} instance The target instance
+ * @returns {Node[]} A list of direct DOM nodes associated with the instance
  */
 function getInstanceElements(instance: Instance): Node[] {
   switch (instance.type) {

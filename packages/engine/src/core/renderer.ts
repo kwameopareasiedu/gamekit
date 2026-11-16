@@ -318,26 +318,26 @@ export function initRenderer(args: { resolution: Resolution }) {
 
   function handleWindowResize() {
     const viewport = updateViewport();
-    ui.style.left = `${viewport[0]}px`;
-    ui.style.top = `${viewport[1]}px`;
-    ui.style.width = `${viewport[2]}px`;
-    ui.style.height = `${viewport[3]}px`;
+    ui.style.left = `${Math.ceil(viewport[0])}px`;
+    ui.style.top = `${Math.ceil(viewport[1])}px`;
+    ui.style.width = `${Math.ceil(viewport[2])}px`;
+    ui.style.height = `${Math.ceil(viewport[3])}px`;
 
-    canvas.width = Math.floor(window.innerWidth);
-    canvas.height = Math.floor(window.innerHeight);
+    canvas.width = Math.ceil(window.innerWidth);
+    canvas.height = Math.ceil(window.innerHeight);
     updateWebgl({ viewport });
   }
 
   window.addEventListener("resize", handleWindowResize);
 
   const _viewport = updateViewport();
-  ui.style.left = `${_viewport[0]}px`;
-  ui.style.top = `${_viewport[1]}px`;
-  ui.style.width = `${_viewport[2]}px`;
-  ui.style.height = `${_viewport[3]}px`;
+  ui.style.left = `${Math.ceil(_viewport[0])}px`;
+  ui.style.top = `${Math.ceil(_viewport[1])}px`;
+  ui.style.width = `${Math.ceil(_viewport[2])}px`;
+  ui.style.height = `${Math.ceil(_viewport[3])}px`;
 
-  canvas.width = Math.floor(window.innerWidth);
-  canvas.height = Math.floor(window.innerHeight);
+  canvas.width = Math.ceil(window.innerWidth);
+  canvas.height = Math.ceil(window.innerHeight);
   initWebgl(canvas, resolution, viewport);
 
   debug("initialized renderer module");

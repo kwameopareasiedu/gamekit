@@ -3,7 +3,9 @@ import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 
 /** Represents a system event instance */
 export interface SystemEvent<D> {
+  /** Unique event type name */
   readonly type: string;
+  /** Optional event data */
   readonly data: D;
 }
 
@@ -45,7 +47,11 @@ export interface System<S extends object> {
   state: S;
 }
 
-/** Creates and returns a system */
+/**
+ * Creates a system
+ * @param args System creation arguments
+ * @returns {System} The newly created system
+ */
 export function createSystem<S extends object>(
   args: Pick<System<S>, "createState" | "start" | "update" | "render" | "flush" | "dispose"> & {
     /** Unique name of the system */
@@ -57,7 +63,7 @@ export function createSystem<S extends object>(
     /** A map of events to listen out for paired with their callback function */
     readonly react?: Record<string, (args: { data: Any; entities: Entity[]; state: S }) => void>;
   },
-) {
+): System<S> {
   const reactFn = args.react
     ? ({ events, entities, state }: Parameters<NonNullable<System<S>["react"]>>[0]) => {
         for (const evtName in args.react) {
@@ -76,6 +82,7 @@ export function createSystem<S extends object>(
 
   const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
 
+  //noinspection UnnecessaryLocalVariableJS
   const system: System<S> = {
     __name: args.name,
     updateInterval: updateInterval,

@@ -1,4 +1,4 @@
-import { onmount, ref } from "@/core/ui";
+import { onmount, onunmount, ref } from "@/core/ui";
 import { getAssetUrl } from "@/core/assets";
 import { cn } from "@/utils/helpers";
 import { JSX } from "@/utils/jsx-runtime";
@@ -30,6 +30,10 @@ export function SVG({ path, class: _class, ...props }: SVGProps) {
 
       root.value!.innerHTML = markup;
     });
+  });
+
+  onunmount(() => {
+    root.value!.innerHTML = "";
   });
 
   return <div ref={root} class={cn("gamekit__svg", _class)} {...props} />;

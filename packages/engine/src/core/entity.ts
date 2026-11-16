@@ -13,8 +13,13 @@ export interface Entity {
   __sceneId?: string;
 }
 
-/** Creates and returns an entity instance */
-export function createEntity(name: string, components: Component<object>[]) {
+/**
+ * Creates an entity instance
+ * @param {string} name Entity name
+ * @param {Component[]} components List of components that make up the entity
+ * @returns {Entity} The newly created entity
+ */
+export function createEntity(name: string, components: Component<object>[]): Entity {
   for (const comp of components) {
     // Apply component singleton check
     if (comp.__singleton) {
@@ -32,6 +37,7 @@ export function createEntity(name: string, components: Component<object>[]) {
     }
   }
 
+  //noinspection UnnecessaryLocalVariableJS
   const entity: Entity = {
     __name: name,
     components: components,
@@ -41,8 +47,22 @@ export function createEntity(name: string, components: Component<object>[]) {
   return entity;
 }
 
-/** Returns the first component instance matching the given factory function (and `id` if provided) */
-export function getEntityComponent<C extends object, O extends { id?: string; all?: boolean }>(
+/**
+ * Returns the first component instance matching the given factory function (and `id` if provided)
+ * @param {Entity} entity The target entity
+ * @param {ComponentFactory} componentFactory Component factory function whose type matches the desired instance
+ * @param [opts] Additional find options
+ * @returns A single matching component or a list of matching components depending on `opts?.all`
+ */
+export function getEntityComponent<
+  C extends object,
+  O extends {
+    /** ID of a specific component instance to return */
+    id?: string;
+    /** If `true`, all matching components are returned */
+    all?: boolean;
+  },
+>(
   entity: Entity,
   componentFactory: ComponentFactory<never, C>,
   opts?: O,
@@ -58,12 +78,22 @@ export function getEntityComponent<C extends object, O extends { id?: string; al
   }) as never;
 }
 
-/** @internal Determines if an entity is compatible with a given system */
-export function entityMatchesSystem(entity: Entity, system: System<object>) {
-  return system.componentArchetype && entity.componentArchetype.includes(system.componentArchetype);
+/**
+ * @internal Determines if an entity is compatible with a given system
+ * @param {Entity} entity The target entity
+ * @param {System} system The target system
+ * @returns {boolean} `true` if the entity's component archetype string contains the system's archetype string
+ */
+export function entityMatchesSystem(entity: Entity, system: System<object>): boolean {
+  return (
+    !!system.componentArchetype && entity.componentArchetype.includes(system.componentArchetype)
+  );
 }
 
-/** @internal Recomputes the entity's `componentArchetype` based on the component list */
+/**
+ * @internal Recomputes the entity's `componentArchetype` based on the component list
+ * @param {Entity} entity The target entity
+ */
 export function updateEntityComponentArchetype(entity: Entity) {
   entity.componentArchetype = computeComponentArchetype(Object.values(entity.components));
 }
