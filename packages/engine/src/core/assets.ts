@@ -23,7 +23,7 @@ export async function __internal__registerAssetUrls($assetUrls: Record<string, s
  * @param {string} src Relative asset path from the `assets` directory
  * @returns {string} The fully qualified URL to the asset
  */
-export function getAssetUrl(src: string) {
+export function getAssetUrl(src: string): string {
   return assetUrls[src];
 }
 
@@ -32,7 +32,7 @@ export function getAssetUrl(src: string) {
  * @param {string} src Relative image asset path from the `assets` directory
  * @returns {Promise<HTMLImageElement>} A promise which resolves to the downloaded image asset
  */
-export async function downloadImageAsset(src: string) {
+export async function downloadImageAsset(src: string): Promise<HTMLImageElement> {
   if (imageCache[src]) return imageCache[src];
 
   const url = assetUrls[src];
@@ -50,7 +50,7 @@ export async function downloadImageAsset(src: string) {
  * @param {string} src Relative audio asset path from the `assets` directory
  * @returns {Promise<AudioBuffer>} A promise which resolves to the downloaded audio asset
  */
-export async function downloadAudioAsset(src: string) {
+export async function downloadAudioAsset(src: string): Promise<AudioBuffer> {
   if (audioCache[src]) return audioCache[src];
 
   const audioCtx = getAudioContext();
@@ -68,7 +68,7 @@ export async function downloadAudioAsset(src: string) {
  * @param {string} src Relative image asset path from the `assets` directory
  * @returns {HTMLImageElement} The cached image asset
  */
-export function getImageAsset(src: string) {
+export function getImageAsset(src: string): HTMLImageElement {
   if (imageCache[src]) return imageCache[src];
 
   throw new Error(`no cached image asset: ${src}`);
@@ -79,7 +79,7 @@ export function getImageAsset(src: string) {
  * @param {string} src Relative audio asset path from the `assets` directory
  * @returns {AudioBuffer} The cached audio asset
  */
-export function getAudioAsset(src: string) {
+export function getAudioAsset(src: string): AudioBuffer {
   if (audioCache[src]) return audioCache[src];
 
   throw new Error(`no cached audio asset: ${src}`);

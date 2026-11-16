@@ -3,9 +3,9 @@ import { getAssetUrl } from "@/core/assets";
 import { cn } from "@/utils/helpers";
 import { JSX } from "@/utils/jsx-runtime";
 
-interface SVGProps extends Omit<JSX.IntrinsicElements["div"], "class"> {
-  path: string;
-  class?: string;
+interface SVGProps extends Partial<JSX.IntrinsicElements["div"]> {
+  /** Relative path from the `assets` directory */
+  src: string;
 }
 
 /**
@@ -15,18 +15,18 @@ interface SVGProps extends Omit<JSX.IntrinsicElements["div"], "class"> {
  *  <SVG path="icon1.svg" class="text-green-500" />
  * ```
  */
-export function SVG({ path, class: _class, ...props }: SVGProps) {
+export function SVG({ src, class: _class, ...props }: SVGProps) {
   const root = ref<HTMLDivElement>();
 
   onmount(() => {
-    const url = getAssetUrl(path);
+    const url = getAssetUrl(src);
 
     fetch(url).then(async (res) => {
-      if (!res.ok) throw new Error(`svg asset: ${path} not found`);
+      if (!res.ok) throw new Error(`svg asset: ${src} not found`);
 
       const markup = await res.text();
       if (!markup.startsWith("<svg"))
-        throw new Error(`svg asset: ${path} does not start with "<svg"`);
+        throw new Error(`svg asset: ${src} does not start with "<svg"`);
 
       root.value!.innerHTML = markup;
     });
@@ -39,7 +39,8 @@ export function SVG({ path, class: _class, ...props }: SVGProps) {
   return <div ref={root} class={cn("gamekit__svg", _class)} {...props} />;
 }
 
-interface ImgProps extends Omit<JSX.IntrinsicElements["img"], "src"> {
+interface ImgProps extends Partial<JSX.IntrinsicElements["img"]> {
+  /** Relative path from the `assets` directory */
   src: string;
 }
 
