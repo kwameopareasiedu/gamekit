@@ -1,14 +1,10 @@
 import { SystemEvent } from "@/core/system";
 import { find, html } from "property-information";
 import { defined } from "@/utils/helpers";
-import { Draft, produce, setAutoFreeze } from "immer";
-
-setAutoFreeze(false);
 
 /** Represents a point for widget hooks to bind to */
 interface Binding {
-  readonly ref: { readonly data: Any[]; index: number };
-  readonly state: { readonly data: Any[]; index: number };
+  readonly hook: { readonly data: Any[]; index: number };
   readonly mount: (() => void)[];
   readonly unmount: (() => void)[];
 }
@@ -109,7 +105,6 @@ export interface UserInterface {
   dirty?: boolean;
 }
 
-const storeRegistry: Record<string, unknown> = {};
 let currentUi: UserInterface | null = null;
 let currentBinding: Binding | null = null;
 let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
@@ -155,40 +150,14 @@ export function createUI(
 }
 
 /**
- * Creates a global state object for a user interface tree
- * @deprecated Replace with context-like API
+ * Triggers a re-render of the current scene user interface
+ * @param {() => void} [updater] Optional callback containing the state-mutating code
  */
-export function sharedState<State extends object>(
-  id: string,
-  init: () => State,
-): (<S extends (state: State) => Any = (state: State) => State>(selector?: S) => ReturnType<S>) & {
-  state: State;
-  update: (updater: (draft: Draft<State>) => void) => void;
-} {
-  if (storeRegistry[id]) return storeRegistry[id] as never;
-
-  const ctx = { state: init() };
-
-  const update = (updater: (draft: Draft<State>) => void) => {
-    const wrappedUpdater = (draft: Draft<State>) => {
-      // Prevents updated from returning a value, which violates Immer's rules
-      updater(draft);
-    };
-
-    ctx.state = produce(ctx.state, wrappedUpdater);
-    currentUi!.dirty = true;
-  };
-
-  const hook = Object.assign(
-    <S extends (state: State) => Any = (state: State) => State>(selector?: S): ReturnType<S> => {
-      if (!selector) return ctx.state as never;
-      return selector(ctx.state);
-    },
-    { state: ctx.state, update },
-  );
-
-  storeRegistry[id] = hook;
-  return hook;
+export function updateUI(updater?: () => void) {
+  if (currentUi) {
+    updater?.();
+    currentUi.dirty = true;
+  }
 }
 
 /**
@@ -200,40 +169,40 @@ export function ref<T = Any>(initial?: T) {
   if (!currentBinding) throw new Error("ref must be called within a function component");
 
   const bindingSnapshot = currentBinding;
-  const idx = bindingSnapshot.ref.index++;
+  const idx = bindingSnapshot.hook.index++;
 
-  if (!(idx in bindingSnapshot.ref.data)) {
-    bindingSnapshot.ref.data[idx] = initial;
+  if (!(idx in bindingSnapshot.hook.data)) {
+    bindingSnapshot.hook.data[idx] = initial;
   }
 
-  return { value: bindingSnapshot.ref.data[idx] } satisfies Ref<T> as Ref<T>;
+  return { value: bindingSnapshot.hook.data[idx] } satisfies Ref<T> as Ref<T>;
 }
 
 /**
  * Creates a local widget state object which persists between renders
  * @param [initial] Optional initial value
- * @return The tuple comprising the current state value and a setter function
+ * @return A tuple comprising the current state value and a setter function
  */
 export function state<T>(initial?: T extends void ? void : T) {
-  if (!currentBinding) throw new Error("scopedState must be called within a function component");
+  if (!currentBinding) throw new Error("state must be called within a function component");
 
   const bindingSnapshot = currentBinding;
-  const idx = bindingSnapshot.state.index++;
+  const idx = bindingSnapshot.hook.index++;
 
-  if (!(idx in bindingSnapshot.state.data)) {
-    bindingSnapshot.state.data[idx] = initial;
+  if (!(idx in bindingSnapshot.hook.data)) {
+    bindingSnapshot.hook.data[idx] = initial;
   }
 
   const setter = (valueOrSetter: ((val: T) => T) | T) => {
     if (typeof valueOrSetter === "function") {
       const setter = valueOrSetter as (val: T) => T;
-      bindingSnapshot!.state.data[idx] = setter(bindingSnapshot!.state.data[idx]);
-    } else bindingSnapshot!.state.data[idx] = valueOrSetter;
+      bindingSnapshot!.hook.data[idx] = setter(bindingSnapshot!.hook.data[idx]);
+    } else bindingSnapshot!.hook.data[idx] = valueOrSetter;
 
     currentUi!.dirty = true;
   };
 
-  return [bindingSnapshot.state.data[idx] as T, setter] as const;
+  return [bindingSnapshot.hook.data[idx] as T, setter] as const;
 }
 
 /**
@@ -462,12 +431,7 @@ function createInstance(host: Node, widget: Widget): Instance {
       return { ...widget, children, element };
     }
     case "function": {
-      const binding: Binding = {
-        ref: { data: [], index: 0 },
-        state: { data: [], index: 0 },
-        mount: [],
-        unmount: [],
-      };
+      const binding: Binding = { hook: { data: [], index: 0 }, mount: [], unmount: [] };
       const widgetChild = evaluateFunctionWidget(widget, binding);
       const children = reconcileInstances(host, [], [widgetChild]);
 
@@ -546,7 +510,7 @@ function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding): Widge
   const previousBinding = currentBinding;
 
   currentBinding = binding;
-  currentBinding.state.index = 0;
+  currentBinding.hook.index = 0;
   currentBinding.mount.splice(0);
   currentBinding.unmount.splice(0);
 
