@@ -163,7 +163,7 @@ export function updateUI(updater?: () => void) {
 /**
  * Creates a reference which maintains its values between re-renders
  * @param [initial] Optional initial value
- * @return The current ref value
+ * @returns The current ref value
  */
 export function ref<T = Any>(initial?: T) {
   if (!currentBinding) throw new Error("ref must be called within a function component");
@@ -181,7 +181,7 @@ export function ref<T = Any>(initial?: T) {
 /**
  * Creates a local widget state object which persists between renders
  * @param [initial] Optional initial value
- * @return A tuple comprising the current state value and a setter function
+ * @returns A tuple comprising the current state value and a setter function
  */
 export function state<T>(initial?: T extends void ? void : T) {
   if (!currentBinding) throw new Error("state must be called within a function component");

@@ -92,7 +92,7 @@ export function createTransition(
 /**
  * Returns the value of a transition
  * @param {Transition} transition The target transition
- * @return {number} The current transition value
+ * @returns {number} The current transition value
  */
 export function getTransitionValue(transition: Transition): number {
   return transition.curve ? transition.curve(transition.value) : transition.value;
@@ -101,7 +101,7 @@ export function getTransitionValue(transition: Transition): number {
 /**
  * Returns the state of a transition
  * @param {Transition} transition The target transition
- * @return {TransitionState} The current transition state
+ * @returns {TransitionState} The current transition state
  */
 export function getTransitionState(transition: Transition): TransitionState {
   return transition.state;
