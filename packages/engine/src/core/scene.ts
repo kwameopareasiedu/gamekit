@@ -216,18 +216,20 @@ export function scheduleTask(taskOrTimeoutMs: number | (() => void), task?: () =
  * @param {number} durationMs The duration of the transition in milliseconds
  * @param {TransitionCurve} curve A custom curve function to control the behavior of the transition
  * @param {TransitionMode} mode Determines how the transition behaves when it reaches its send
- * @param {Transition["ontransition"]} ontransition Callback for when the transition state changes
+ * @param {Transition["onstate"]} onstate Callback for when the transition state changes
+ * @param {Transition["onvalue"]} onvalue Callback for when the transition value changes
  * @returns {Transition} The newly created transition object which can be used with transition functions
  */
 export function beginTransition(
   durationMs: number,
   curve?: TransitionCurve,
   mode?: TransitionMode,
-  ontransition?: Transition["ontransition"],
+  onstate?: Transition["onstate"],
+  onvalue?: Transition["onvalue"],
 ): Transition {
   if (!currentScene) throw new Error("no current scene");
 
-  const transition = createTransition(durationMs, { curve, mode, ontransition });
+  const transition = createTransition(durationMs, { curve, mode, onstate, onvalue });
   currentScene.transitions.push(transition);
 
   return transition;

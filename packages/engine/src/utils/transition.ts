@@ -23,7 +23,9 @@ export interface Transition {
   /** @internal Custom curve to transform the transition's value */
   readonly curve: TransitionCurve;
   /** @internal Callback for state changes */
-  ontransition?: (state: TransitionState | "restarted" | "reversed") => void;
+  readonly onstate?: (state: TransitionState | "restarted" | "reversed") => void;
+  /** @internal Callback for value changes */
+  readonly onvalue?: (value: number) => void;
 }
 
 const C1 = 1.70158;
@@ -48,7 +50,9 @@ export function createTransition(
     /** Determines how the transition behaves when it reaches its send */
     mode?: TransitionMode;
     /** Callback for when the transition state changes */
-    ontransition?: Transition["ontransition"];
+    onstate?: Transition["onstate"];
+    /** Callback for when the transition value changes */
+    onvalue?: Transition["onvalue"];
   },
 ): Transition {
   const durationSeconds = durationMs / 1000;
@@ -60,7 +64,8 @@ export function createTransition(
     rate: rate,
     mode: opts?.mode ?? "none",
     curve: opts?.curve ?? LINEAR,
-    ontransition: opts?.ontransition,
+    onstate: opts?.onstate,
+    onvalue: opts?.onvalue,
   } satisfies Transition as Transition;
 }
 
@@ -88,7 +93,7 @@ export function getTransitionState(transition: Transition): TransitionState {
  */
 export function startTransition(transition: Transition) {
   transition.state = "started";
-  transition.ontransition?.("started");
+  transition.onstate?.("started");
 }
 
 /**
@@ -97,7 +102,7 @@ export function startTransition(transition: Transition) {
  */
 export function pauseTransition(transition: Transition) {
   transition.state = "paused";
-  transition.ontransition?.("paused");
+  transition.onstate?.("paused");
 }
 
 /**
@@ -106,7 +111,7 @@ export function pauseTransition(transition: Transition) {
  */
 export function stopTransition(transition: Transition) {
   transition.state = "stopped";
-  transition.ontransition?.("stopped");
+  transition.onstate?.("stopped");
 }
 
 /**
@@ -119,6 +124,8 @@ export function updateTransition(transition: Transition) {
   const incr = transition.rate * getTimeDelta();
   transition.value = clamp(transition.value + incr, 0, 1);
 
+  transition.onvalue?.(getTransitionValue(transition));
+
   if (
     (transition.value === 1 && transition.rate > 0) ||
     (transition.value === 0 && transition.rate < 0)
@@ -129,11 +136,11 @@ export function updateTransition(transition: Transition) {
         break;
       case "restart":
         transition.value = 0;
-        transition.ontransition?.("restarted");
+        transition.onstate?.("restarted");
         break;
       case "alternate":
         transition.rate *= -1;
-        transition.ontransition?.("reversed");
+        transition.onstate?.("reversed");
         break;
     }
   }
