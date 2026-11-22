@@ -22,9 +22,9 @@ export interface Transition {
   readonly mode: TransitionMode;
   /** @internal Custom curve to transform the transition's value */
   readonly curve: TransitionCurve;
-  /** @internal Callback for state changes */
+  /** Callback for state changes */
   readonly onstate?: (state: TransitionState | "restarted" | "reversed") => void;
-  /** @internal Callback for value changes */
+  /** Callback for value changes */
   readonly onvalue?: (value: number) => void;
 }
 
