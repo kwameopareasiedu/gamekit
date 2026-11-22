@@ -12,18 +12,26 @@ export type TransitionCurve = (value: number) => number;
 
 /** Transition animates a value from 0 to 1 over a duration following a curve function */
 export interface Transition {
-  /** @internal Internal value of a transition */
+  /** Internal value of a transition */
   value: number;
-  /** @internal Current transition state */
+  /** Current transition state */
   state: TransitionState;
-  /** @internal Rate of value change, computed from duration */
+  /** Rate of value change, computed from duration */
   rate: number;
-  /** @internal Current transition mode */
+  /** Current transition mode */
   readonly mode: TransitionMode;
-  /** @internal Custom curve to transform the transition's value */
+  /** Custom curve to transform the transition's value */
   readonly curve: TransitionCurve;
-  /** Callback for state changes */
-  readonly onstate?: (state: TransitionState | "restarted" | "reversed") => void;
+  /** Callback for state change to start */
+  readonly onstart?: () => void;
+  /** Callback for state change to pause */
+  readonly onpause?: () => void;
+  /** Callback for state change to stop */
+  readonly onstop?: () => void;
+  /** Callback for state change to restart */
+  readonly onrestart?: () => void;
+  /** Callback for state change to reverse */
+  readonly onreverse?: () => void;
   /** Callback for value changes */
   readonly onvalue?: (value: number) => void;
 }
@@ -49,8 +57,16 @@ export function createTransition(
     curve?: TransitionCurve;
     /** Determines how the transition behaves when it reaches its send */
     mode?: TransitionMode;
-    /** Callback for when the transition state changes */
-    onstate?: Transition["onstate"];
+    /** Callback for state change to start */
+    onstart?: () => void;
+    /** Callback for state change to pause */
+    onpause?: () => void;
+    /** Callback for state change to stop */
+    onstop?: () => void;
+    /** Callback for state change to restart */
+    onrestart?: () => void;
+    /** Callback for state change to reverse */
+    onreverse?: () => void;
     /** Callback for when the transition value changes */
     onvalue?: Transition["onvalue"];
   },
@@ -64,7 +80,11 @@ export function createTransition(
     rate: rate,
     mode: opts?.mode ?? "none",
     curve: opts?.curve ?? LINEAR,
-    onstate: opts?.onstate,
+    onstart: opts?.onstart,
+    onpause: opts?.onpause,
+    onstop: opts?.onstop,
+    onrestart: opts?.onrestart,
+    onreverse: opts?.onreverse,
     onvalue: opts?.onvalue,
   } satisfies Transition as Transition;
 }
@@ -93,7 +113,7 @@ export function getTransitionState(transition: Transition): TransitionState {
  */
 export function startTransition(transition: Transition) {
   transition.state = "started";
-  transition.onstate?.("started");
+  transition.onstart?.();
 }
 
 /**
@@ -102,7 +122,7 @@ export function startTransition(transition: Transition) {
  */
 export function pauseTransition(transition: Transition) {
   transition.state = "paused";
-  transition.onstate?.("paused");
+  transition.onpause?.();
 }
 
 /**
@@ -111,7 +131,7 @@ export function pauseTransition(transition: Transition) {
  */
 export function stopTransition(transition: Transition) {
   transition.state = "stopped";
-  transition.onstate?.("stopped");
+  transition.onstop?.();
 }
 
 /**
@@ -136,11 +156,11 @@ export function updateTransition(transition: Transition) {
         break;
       case "restart":
         transition.value = 0;
-        transition.onstate?.("restarted");
+        transition.onrestart?.();
         break;
       case "alternate":
         transition.rate *= -1;
-        transition.onstate?.("reversed");
+        transition.onreverse?.();
         break;
     }
   }

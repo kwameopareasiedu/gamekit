@@ -8,11 +8,11 @@ import { isPracticallyZero } from "@/utils/math";
  * phases and executes predictably.
  */
 export interface Timeout {
-  /** @internal Task function to execute after timeout elapses */
+  /** Task function to execute after timeout elapses */
   readonly task: () => void | Promise<void>;
-  /** @internal Remaining time before task is executed */
+  /** Remaining time before task is executed */
   timeoutSeconds: number;
-  /** @internal Indicates whether the timeout has completed */
+  /** Indicates whether the timeout has completed */
   completed: boolean;
 }
 

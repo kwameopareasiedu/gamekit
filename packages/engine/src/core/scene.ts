@@ -224,10 +224,18 @@ export function beginTransition(
     curve?: TransitionCurve;
     /** Determines how the transition behaves when it reaches its send */
     mode?: TransitionMode;
-    /** Callback for when the transition state changes */
-    onstate?: Transition["onstate"];
+    /** Callback for state change to start */
+    onstart?: () => void;
+    /** Callback for state change to pause */
+    onpause?: () => void;
+    /** Callback for state change to stop */
+    onstop?: () => void;
+    /** Callback for state change to restart */
+    onrestart?: () => void;
+    /** Callback for state change to reverse */
+    onreverse?: () => void;
     /** Callback for when the transition value changes */
-    onvalue?: Transition["onvalue"];
+    onvalue?: (val: number) => void;
   },
 ): Transition {
   if (!currentScene) throw new Error("no current scene");
