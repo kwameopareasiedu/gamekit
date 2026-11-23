@@ -5,7 +5,7 @@ import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getMaxTextureSize, updateRenderer } from "@/core/renderer";
 import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
-import { $audioPlayer, $spriteRenderer } from "@/prefabs/system";
+import { $animatedSpriteRenderer, $audioPlayer, $spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
 import { disposeUI, renderUI, setCurrentUI, UserInterface } from "@/core/ui";
 import {
@@ -72,6 +72,7 @@ export function createScene(args: {
 }): Scene {
   const systemMap: Record<string, System<Any>> = {
     [$spriteRenderer.__name]: $spriteRenderer,
+    [$animatedSpriteRenderer.__name]: $animatedSpriteRenderer,
     [$audioPlayer.__name]: $audioPlayer,
   };
 

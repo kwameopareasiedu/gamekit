@@ -7,7 +7,7 @@ import {
   randInt,
   vectorDistance,
   vectorDot,
-  degToRad,
+  cycle,
   vectorFromRotation,
   vectorMag,
   vectorNorm,
@@ -74,4 +74,27 @@ test("vector-utils", (t) => {
   t.deepEqual(worldPointToLocal([0, 0], [1, 0], [5, 5]), [-5, 5]);
   t.deepEqual(worldPointToLocal([0, 0], [0, -1], [5, 5]), [-5, -5]);
   t.deepEqual(worldPointToLocal([0, 0], [-1, 0], [5, 5]), [5, -5]);
+});
+
+test("math-utils", (t) => {
+  t.is(cycle(-1, 7, 10), 7);
+  t.is(cycle(0, 7, 10), 8);
+  t.is(cycle(1, 7, 10), 9);
+  t.is(cycle(2, 7, 10), 10);
+  t.is(cycle(3, 7, 10), 7);
+  t.is(cycle(4, 7, 10), 8);
+  t.is(cycle(5, 7, 10), 9);
+  t.is(cycle(6, 7, 10), 10);
+  t.is(cycle(7, 7, 10), 7);
+  t.is(cycle(8, 7, 10), 8);
+  t.is(cycle(9, 7, 10), 9);
+  t.is(cycle(10, 7, 10), 10);
+  t.is(cycle(11, 7, 10), 7);
+  t.is(cycle(12, 7, 10), 8);
+  t.is(cycle(13, 7, 10), 9);
+  t.is(cycle(14, 7, 10), 10);
+  t.is(cycle(15, 7, 10), 7);
+  t.is(cycle(16, 7, 10), 8);
+  t.is(cycle(17, 7, 10), 9);
+  t.is(cycle(18, 7, 10), 10);
 });

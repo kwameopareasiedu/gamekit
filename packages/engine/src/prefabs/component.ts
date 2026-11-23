@@ -1,5 +1,5 @@
 import { createComponentFactory } from "@/core/component";
-import { Sprite, Transform } from "@/utils/types";
+import { AnimatedSprite, Sprite, Transform } from "@/utils/types";
 import { AudioEffect } from "@/core/audio";
 import { Bounds } from "@/utils/math";
 
@@ -10,7 +10,6 @@ import { Bounds } from "@/utils/math";
 export const $metadata = createComponentFactory({
   name: "gamekit::$metadata",
   get: (data: { id: string; description?: string; tags?: string[]; categories?: string[] }) => data,
-  singleton: true,
 });
 
 /** Creates a transform component which contains position, rotation and scale data */
@@ -23,7 +22,6 @@ export const $transform = createComponentFactory({
       scale: data?.scale ?? [1, 1],
     } satisfies Transform;
   },
-  singleton: true,
   hmr: false,
 });
 
@@ -50,6 +48,36 @@ export const $sprite = createComponentFactory({
     } satisfies Sprite;
   },
   deps: [$transform],
+  singleton: false,
+});
+
+/** Creates an animated sprite component to render a sprite sheet on an entity */
+export const $animatedSprite = createComponentFactory({
+  name: "gamekit::$animated-sprite",
+  get: (data: {
+    src: string;
+    size: [number, number];
+    spriteSize: [number, number];
+    durationMs: number;
+    offset?: [number, number];
+    layer?: number;
+    opacity?: number;
+  }) => {
+    return {
+      src: data.src,
+      size: data.size,
+      spriteSize: data.spriteSize,
+      totalDuration: 0.001 * data.durationMs,
+      layer: Math.max(0, data.layer ?? 0),
+      opacity: data.opacity ?? 1,
+      offset: data.offset ?? [0, 0],
+      spriteBounds: [] as AnimatedSprite["spriteBounds"],
+      spriteIndex: 0,
+      spriteDuration: 0,
+    } satisfies AnimatedSprite;
+  },
+  deps: [$transform],
+  singleton: false,
 });
 
 /** Creates an audio source component play audio from and entity */

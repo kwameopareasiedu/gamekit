@@ -2,7 +2,7 @@ import { createSystem, InternalSystemEvent } from "@/core/system";
 import { bufferImage } from "@/core/renderer";
 import { getImageAsset } from "@/core/assets";
 import { Entity, getEntityComponent } from "@/core/entity";
-import { $audioSource, $sprite, $transform } from "@/prefabs/component";
+import { $animatedSprite, $audioSource, $sprite, $transform } from "@/prefabs/component";
 import {
   AudioEffect,
   configurePlayback,
@@ -12,7 +12,8 @@ import {
   startPlayback,
 } from "@/core/audio";
 import { getCamera } from "@/core/camera";
-import { clamp, Vector2, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
+import { clamp, cycle, Vector2, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
+import { getTimeDelta } from "@/utils/helpers";
 
 const MUFFLER_EFFECT_NAME = "gamekit::spatial-muffler-lowpass";
 const OPEN_CUTOFF = 20000;
@@ -24,7 +25,7 @@ export const $spriteRenderer = createSystem({
   render: ({ entities }) => {
     for (const entity of entities) {
       const { pos, rot, scale } = getEntityComponent(entity, $transform)!;
-      const sprites = getEntityComponent(entity, $sprite, { all: true })!;
+      const sprites = getEntityComponent(entity, $sprite)!;
 
       for (const sprite of sprites) {
         const { src, size, offset, layer, flip, crop, opacity } = sprite;
@@ -32,6 +33,81 @@ export const $spriteRenderer = createSystem({
         bufferImage(img, pos, rot, scale, size, offset, layer, flip, crop, opacity);
       }
     }
+  },
+});
+
+/** @internal A system responsible for rendering animated sprite components in entities */
+export const $animatedSpriteRenderer = createSystem({
+  name: "gamekit::animated-sprite-renderer",
+  deps: [$animatedSprite, $transform],
+  start({ entities }) {
+    for (const entity of entities) {
+      const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
+
+      for (const animatedSprite of animatedSprites) {
+        const { src, spriteSize, totalDuration, spriteBounds } = animatedSprite;
+        const img = getImageAsset(src);
+
+        for (let y = 0; y < img.height; y += spriteSize[1]) {
+          for (let x = 0; x < img.width; x += spriteSize[0]) {
+            spriteBounds.push([x, y, ...spriteSize]);
+          }
+        }
+
+        animatedSprite.spriteDuration = totalDuration / spriteBounds.length;
+      }
+    }
+  },
+  update: ({ entities }) => {
+    const dt = getTimeDelta();
+
+    for (const entity of entities) {
+      const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
+
+      for (const animatedSprite of animatedSprites) {
+        const { totalDuration, spriteDuration, spriteBounds, spriteIndex } = animatedSprite;
+
+        if (spriteDuration <= 0) {
+          animatedSprite.spriteIndex = cycle(spriteIndex + 1, 0, spriteBounds.length - 1);
+          animatedSprite.spriteDuration = totalDuration / spriteBounds.length;
+        }
+
+        animatedSprite.spriteDuration -= dt;
+      }
+    }
+  },
+  render: ({ entities }) => {
+    for (const entity of entities) {
+      const { pos, rot, scale } = getEntityComponent(entity, $transform)!;
+      const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
+
+      for (const animatedSprite of animatedSprites) {
+        const { src, size, offset, layer, opacity, spriteIndex, spriteBounds } = animatedSprite;
+        const bounds = spriteBounds[spriteIndex];
+        const img = getImageAsset(src);
+        bufferImage(img, pos, rot, scale, size, offset, layer, false, bounds, opacity);
+      }
+    }
+  },
+  react: {
+    [InternalSystemEvent.ADD_ENTITY]: ({ data }) => {
+      const entity = data as Entity;
+
+      const animatedSprites = getEntityComponent(entity, $animatedSprite);
+
+      for (const animatedSprite of animatedSprites) {
+        const { src, spriteSize, size, totalDuration, spriteBounds } = animatedSprite;
+        const img = getImageAsset(src);
+
+        for (let y = 0; y < img.height; y += spriteSize[1]) {
+          for (let x = 0; x < img.width; x += spriteSize[0]) {
+            spriteBounds.push([x, y, ...size]);
+          }
+        }
+
+        animatedSprite.spriteDuration = totalDuration / spriteBounds.length;
+      }
+    },
   },
 });
 
@@ -118,17 +194,23 @@ export const $audioPlayer = createSystem({
   react: {
     [InternalSystemEvent.ADD_ENTITY]: ({ data }) => {
       const entity = data as Entity;
-      const comp = getEntityComponent(entity, $audioSource);
+      const audioSource = getEntityComponent(entity, $audioSource);
 
-      if (comp) {
-        const { src, loop, channelId, effects, autoPlay, spatial, onend } = comp;
+      if (audioSource) {
+        const { src, loop, channelId, effects, autoPlay, spatial, onend } = audioSource;
         // If spatialization is enabled, add a low-pass muffler for sounds behind listener
         const resolvedEffects: AudioEffect[] | undefined = spatial
           ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: 20000 }]
           : effects;
 
-        comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects, onend });
-        if (autoPlay) startPlayback(comp.playback);
+        audioSource.playback = createPlayback(src, {
+          loop,
+          channelId,
+          effects: resolvedEffects,
+          onend,
+        });
+
+        if (autoPlay) startPlayback(audioSource.playback);
       }
     },
     [InternalSystemEvent.REMOVE_ENTITY]: ({ data }) => {

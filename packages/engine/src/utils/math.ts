@@ -38,6 +38,28 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * Cycles a value between a range of `min` and `max`
+ * @param {number} value The number to cycle
+ * @param {number} min The minimum range
+ * @param {number} max The maximum range
+ * @returns {number} The cycled value
+ */
+export function cycle(value: number, min: number, max: number): number {
+  if(max < min) throw new Error("max must be greater than or equal to min")
+  const dir = value < min ? 1 : value > max ? -1 : 0;
+
+  if (dir !== 0) {
+    const diff = max - min + 1;
+
+    while (value < min || value > max) {
+      value += dir * diff;
+    }
+  }
+
+  return value;
+}
+
+/**
  * Returns the cosine of the given radian subject to the engine's tolerance
  * @param {number} rad The value (in radian)
  * @returns {number} The cosine of the value

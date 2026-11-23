@@ -9,7 +9,7 @@ const audioCache: Record<string, AudioBuffer> = {};
  * Asset URLs import registrant (Called in _start.ts)
  * @param {Record<string, string>} $assetUrls Map of asset names to absolute paths
  */
-export async function __internal__registerAssetUrls($assetUrls: Record<string, string>) {
+export async function __registerAssetUrls($assetUrls: Record<string, string>) {
   for (const [key, value] of Object.entries($assetUrls)) {
     const newKey = key.split("../../src/assets/")[1];
     assetUrls[newKey] = value;

@@ -57,7 +57,7 @@ export function createSystem<S extends object>(
     /** Unique name of the system */
     readonly name: string;
     /** A list of components an entity must possess to be processed by this system */
-    readonly deps?: ComponentFactory<never, object>[];
+    readonly deps?: ComponentFactory<never, object, boolean>[];
     /** Number of milliseconds to wait between update calls */
     readonly updateIntervalMs?: number;
     /** A map of events to listen out for paired with their callback function */

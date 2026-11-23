@@ -137,8 +137,8 @@ async function createRuntime(rootDir: string) {
 
     "_start.ts": {
       content: `
-      import { __internal__hideLauncher } from "gamekit-engine/core/app";
-      import { __internal__registerAssetUrls } from "gamekit-engine/core/assets";
+      import { __hideLauncher } from "gamekit-engine/core/app";
+      import { __registerAssetUrls } from "gamekit-engine/core/assets";
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
@@ -154,7 +154,7 @@ async function createRuntime(rootDir: string) {
         );
       }
       
-      await __internal__registerAssetUrls(
+      await __registerAssetUrls(
         import.meta.glob("@/assets/**/*.*", {
           import: "default",
           query: "?url",
@@ -171,7 +171,7 @@ async function createRuntime(rootDir: string) {
       const launchButton = document.querySelector("#__launch-btn")!;
 
       launchButton.addEventListener("click", async () => {
-        __internal__hideLauncher();
+        __hideLauncher();
         await launch();
       });`,
     },

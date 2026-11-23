@@ -37,7 +37,7 @@ export async function init(args: {
     resolution = args.resolution ?? resolutions.hd;
 
     updateRenderer({ resolution });
-    __internal__hideLauncher();
+    __hideLauncher();
 
     hmrAvailable = true;
     return;
@@ -45,7 +45,7 @@ export async function init(args: {
 
   debug("creating application");
   resolution = args.resolution ?? resolutions.hd;
-  __internal__hideLauncher();
+  __hideLauncher();
 
   initInput();
   initAudio();
@@ -95,7 +95,7 @@ export function getResolution(): Resolution {
 }
 
 /** Hides the launcher overlay div (Called in _start.ts) */
-export function __internal__hideLauncher() {
+export function __hideLauncher() {
   const launchDiv = document.querySelector("#__launcher")!;
   (launchDiv as HTMLDivElement).hidden = true;
 }

@@ -1,4 +1,9 @@
-import { Component, ComponentFactory, computeComponentArchetype } from "@/core/component";
+import {
+  ARCHETYPE_SEPARATOR,
+  Component,
+  ComponentFactory,
+  computeComponentArchetype,
+} from "@/core/component";
 import { System } from "@/core/system";
 
 /** Entities are simply a group of components with an id that represent a game world object */
@@ -50,32 +55,30 @@ export function createEntity(name: string, components: Component<object>[]): Ent
 /**
  * Returns the first component instance matching the given factory function (and `id` if provided)
  * @param {Entity} entity The target entity
- * @param {ComponentFactory} componentFactory Component factory function whose type matches the desired instance
- * @param [opts] Additional find options
- * @returns A single matching component or a list of matching components depending on `opts?.all`
+ * @param {ComponentFactory} factory Component factory function matching the component to find
+ * @param {string} [componentId] ID of a specific component instance to return if multiple components
+ * of the matching type exist on the entity
+ * @returns A single matching component or a list of matching components
  */
 export function getEntityComponent<
-  C extends object,
-  O extends {
-    /** ID of a specific component instance to return */
-    id?: string;
-    /** If `true`, all matching components are returned */
-    all?: boolean;
-  },
+  F extends ComponentFactory<never, object, boolean>,
+  I extends string | undefined = undefined,
 >(
   entity: Entity,
-  componentFactory: ComponentFactory<never, C>,
-  opts?: O,
-): O["all"] extends true ? C[] : C | undefined {
-  if (opts?.all) {
-    return entity.components.filter((comp) => {
-      return comp.__name === componentFactory.__name && (opts?.id ? comp.__id === opts.id : true);
+  factory: F,
+  componentId?: I,
+): I extends string
+  ? ReturnType<F> | undefined
+  : F["__singleton"] extends true
+    ? ReturnType<F> | undefined
+    : ReturnType<F>[] {
+  if (factory.__singleton || componentId) {
+    return entity.components.find((comp) => {
+      return comp.__name === factory.__name && (componentId ? comp.__id === componentId : true);
     }) as never;
   }
 
-  return entity.components.find((comp) => {
-    return comp.__name === componentFactory.__name && (opts?.id ? comp.__id === opts.id : true);
-  }) as never;
+  return entity.components.filter((comp) => comp.__name === factory.__name) as never;
 }
 
 /**
@@ -85,9 +88,10 @@ export function getEntityComponent<
  * @returns {boolean} `true` if the entity's component archetype string contains the system's archetype string
  */
 export function entityMatchesSystem(entity: Entity, system: System<object>): boolean {
-  return (
-    !!system.componentArchetype && entity.componentArchetype.includes(system.componentArchetype)
-  );
+  const systemComponents = system.componentArchetype.split(ARCHETYPE_SEPARATOR);
+  const entityComponents = entity.componentArchetype.split(ARCHETYPE_SEPARATOR);
+
+  return systemComponents.every((compName) => entityComponents.includes(compName));
 }
 
 /**
