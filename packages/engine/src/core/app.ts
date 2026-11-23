@@ -23,7 +23,7 @@ let hmrAvailable = false;
 let lastFrameTimeMs = 0;
 
 /**
- * Initializes GameKit and starts the fixed-step game loop
+ * Initializes the GameKit framework
  * @param args Init arguments
  */
 export async function init(args: {

@@ -32,7 +32,7 @@ export function getAssetUrl(src: string): string {
  * @param {string} src Relative image asset path from the `assets` directory
  * @returns {Promise<HTMLImageElement>} A promise which resolves to the downloaded image asset
  */
-export async function downloadImageAsset(src: string): Promise<HTMLImageElement> {
+export async function fetchImageAsset(src: string): Promise<HTMLImageElement> {
   if (imageCache[src]) return imageCache[src];
 
   const url = assetUrls[src];
@@ -50,7 +50,7 @@ export async function downloadImageAsset(src: string): Promise<HTMLImageElement>
  * @param {string} src Relative audio asset path from the `assets` directory
  * @returns {Promise<AudioBuffer>} A promise which resolves to the downloaded audio asset
  */
-export async function downloadAudioAsset(src: string): Promise<AudioBuffer> {
+export async function fetchAudioAsset(src: string): Promise<AudioBuffer> {
   if (audioCache[src]) return audioCache[src];
 
   const audioCtx = getAudioContext();
@@ -75,7 +75,7 @@ export function getImageAsset(src: string): HTMLImageElement {
 }
 
 /**
- * Synchronously returns a cached audio asset
+ * Returns a cached audio asset
  * @param {string} src Relative audio asset path from the `assets` directory
  * @returns {AudioBuffer} The cached audio asset
  */

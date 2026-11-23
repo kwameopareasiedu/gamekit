@@ -3,7 +3,7 @@ import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/c
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getMaxTextureSize, updateRenderer } from "@/core/renderer";
-import { downloadAudioAsset, downloadImageAsset } from "@/core/assets";
+import { fetchAudioAsset, fetchImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
 import { $animatedSpriteRenderer, $audioPlayer, $spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
@@ -263,9 +263,7 @@ export async function startScene(scene: Scene) {
   if (scene.assets) {
     const maxTextureSize = getMaxTextureSize();
     const imageAssetsInfo = scene.assets.filter((info) => info.type === "image");
-    const imageAssets = await Promise.all(
-      imageAssetsInfo.map((info) => downloadImageAsset(info.src)),
-    );
+    const imageAssets = await Promise.all(imageAssetsInfo.map((info) => fetchImageAsset(info.src)));
 
     scene.imageAtlas = await createAtlas(imageAssets, {
       width: maxTextureSize,
@@ -278,7 +276,7 @@ export async function startScene(scene: Scene) {
     updateRenderer({ atlas: scene.imageAtlas });
 
     const audioAssetsInfo = scene.assets.filter((info) => info.type === "audio");
-    await Promise.all(audioAssetsInfo.map((info) => downloadAudioAsset(info.src)));
+    await Promise.all(audioAssetsInfo.map((info) => fetchAudioAsset(info.src)));
   }
 
   for (const systemId in scene.systems) {
