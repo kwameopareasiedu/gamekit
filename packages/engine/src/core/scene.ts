@@ -1,4 +1,4 @@
-import { InternalSystemEvent, System, SystemEvent } from "@/core/system";
+import { DefaultSystemEvent, System, SystemEvent } from "@/core/system";
 import { Entity, entityMatchesSystem, updateEntityComponentArchetype } from "@/core/entity";
 import { debug, getTimeDelta } from "@/utils/helpers";
 import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
@@ -34,7 +34,7 @@ export interface Scene {
   /** Map of unique systems operating in the scene */
   readonly systems: Record<string, System<object>>;
   /** The scene's user interface object */
-  readonly ui?: UserInterface;
+  readonly ui?: UserInterface<Any>;
   /** List of assets fetched over the network at scene start */
   readonly assets?: AssetInfo[];
   /** List of timeouts generated during a frame */
@@ -68,7 +68,7 @@ export function createScene(args: {
   /** List of assets to be loaded at scene start */
   assets?: AssetInfo[];
   /** The scene's user interface object */
-  ui?: UserInterface;
+  ui?: UserInterface<Any>;
 }): Scene {
   const systemMap: Record<string, System<Any>> = {
     [$spriteRenderer.__name]: $spriteRenderer,
@@ -132,7 +132,7 @@ export function addEntity(entity: Entity) {
       }
     }
 
-    emitEvent(InternalSystemEvent.ADD_ENTITY, entity);
+    emitEvent(DefaultSystemEvent.ADD_ENTITY, entity);
     debug(`added "${entity.__name}" to "${currentScene!.name}" scene`);
   });
 }
@@ -158,7 +158,7 @@ export function removeEntity(entity: Entity) {
       }
     }
 
-    emitEvent(InternalSystemEvent.REMOVE_ENTITY, entity);
+    emitEvent(DefaultSystemEvent.REMOVE_ENTITY, entity);
     debug(`removed "${entity.__name}" from "${currentScene!.name}" scene`);
   });
 }
@@ -291,8 +291,9 @@ export async function startScene(scene: Scene) {
   }
 
   if (scene.ui) {
+    // Initialize the UI state
+    scene.ui.state = scene.ui.createState?.() ?? {};
     setCurrentUI(scene.ui);
-    renderUI(uiRoot, scene.ui);
   }
 
   debug(`started "${scene.name}" scene`);
@@ -524,8 +525,8 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        (scene.ui as Writable<UserInterface>).get = newScene.ui.get;
-        (scene.ui as Writable<UserInterface>).react = newScene.ui.react;
+        (scene.ui as Writable<UserInterface<Any>>).get = newScene.ui.get;
+        (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
         renderUI(uiRoot, scene.ui, { hmr: true });
       }
     }
@@ -603,5 +604,5 @@ function dispatchSceneEvents(scene: Scene) {
     }
   }
 
-  if (scene.ui?.react) scene.ui.react({ events: sceneEvents });
+  if (scene.ui?.react) scene.ui.react({ events: sceneEvents, state: scene.ui.state });
 }

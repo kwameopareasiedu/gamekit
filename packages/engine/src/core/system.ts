@@ -9,41 +9,41 @@ export interface SystemEvent<D> {
   readonly data: D;
 }
 
-/** @internal Internal system event names enum */
-export enum InternalSystemEvent {
+/** Built-in system event names enum */
+export enum DefaultSystemEvent {
   ADD_ENTITY = "gamekit::add-entity",
   REMOVE_ENTITY = "gamekit::remove-entity",
 }
 
 /** Systems implement behavior on entities which have required components */
 export interface System<S extends object> {
-  /** The name of the system */
+  /** @internal The name of the system */
   readonly __name: string;
-  /** Wait time between update calls in seconds */
+  /** @internal Wait time between update calls in seconds */
   readonly updateInterval: number;
-  /** The system's component archetype */
+  /** @internal The system's component archetype */
   readonly componentArchetype: string;
-  /** Called to create the initial state for this system */
+  /** @internal Called to create the initial state for this system */
   readonly createState?: () => S;
-  /** Called **once** to initialize the system */
+  /** @internal Called **once** to initialize the system */
   readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
-  /** Called every frame to update the system */
+  /** @internal Called every frame to update the system */
   readonly update?: (args: { state: S; entities: Array<Entity> }) => void;
-  /** Called every frame to react to events generated in the update phase */
+  /** @internal Called every frame to react to events generated in the update phase */
   readonly react?: (args: {
     state: S;
     entities: Array<Entity>;
     events: Record<string, SystemEvent<Any>[]>;
   }) => void;
-  /** Called every frame to render the system */
+  /** @internal Called every frame to render the system */
   readonly render?: (args: { state: S; entities: Array<Entity> }) => void;
-  /** Called after every frame to run cleanup before the next frame */
+  /** @internal Called after every frame to run cleanup before the next frame */
   readonly flush?: (args: { state: S; entities: Array<Entity> }) => void;
-  /** Called **once** to run cleanup when the scene is being disposed */
+  /** @internal Called **once** to run cleanup when the scene is being disposed */
   readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
-  /** Countdown to next update tick */
+  /** @internal Countdown to next update tick */
   updateCountdown: number;
-  /** Current state object */
+  /** @internal Current state object */
   state: S;
 }
 
@@ -52,18 +52,28 @@ export interface System<S extends object> {
  * @param args System creation arguments
  * @returns {System} The newly created system
  */
-export function createSystem<S extends object>(
-  args: Pick<System<S>, "createState" | "start" | "update" | "render" | "flush" | "dispose"> & {
-    /** Unique name of the system */
-    readonly name: string;
-    /** A list of components an entity must possess to be processed by this system */
-    readonly deps?: ComponentFactory<never, object, boolean>[];
-    /** Number of milliseconds to wait between update calls */
-    readonly updateIntervalMs?: number;
-    /** A map of events to listen out for paired with their callback function */
-    readonly react?: Record<string, (args: { data: Any; entities: Entity[]; state: S }) => void>;
-  },
-): System<S> {
+export function createSystem<S extends object>(args: {
+  /** Unique name of the system */
+  readonly name: string;
+  /** A list of components an entity must possess to be processed by this system */
+  readonly deps?: ComponentFactory<never, object, boolean>[];
+  /** Number of milliseconds to wait between update calls */
+  readonly updateIntervalMs?: number;
+  /** Called to create the initial state for this system */
+  readonly createState?: () => S;
+  /** Called **once** to initialize the system */
+  readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  /** Called every frame to update the system */
+  readonly update?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** A map of events to listen out for paired with their callback function */
+  readonly react?: Record<string, (args: { data: Any; entities: Entity[]; state: S }) => void>;
+  /** Called every frame to render the system */
+  readonly render?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** Called after every frame to run cleanup before the next frame */
+  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** Called **once** to run cleanup when the scene is being disposed */
+  readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+}): System<S> {
   const reactFn = args.react
     ? ({ events, entities, state }: Parameters<NonNullable<System<S>["react"]>>[0]) => {
         for (const evtName in args.react) {

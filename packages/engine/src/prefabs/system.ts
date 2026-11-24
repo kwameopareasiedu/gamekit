@@ -1,4 +1,4 @@
-import { createSystem, InternalSystemEvent } from "@/core/system";
+import { createSystem, DefaultSystemEvent } from "@/core/system";
 import { bufferImage } from "@/core/renderer";
 import { getImageAsset } from "@/core/assets";
 import { Entity, getEntityComponent } from "@/core/entity";
@@ -90,7 +90,7 @@ export const $animatedSpriteRenderer = createSystem({
     }
   },
   react: {
-    [InternalSystemEvent.ADD_ENTITY]: ({ data }) => {
+    [DefaultSystemEvent.ADD_ENTITY]: ({ data }) => {
       const entity = data as Entity;
 
       const animatedSprites = getEntityComponent(entity, $animatedSprite);
@@ -192,7 +192,7 @@ export const $audioPlayer = createSystem({
     }
   },
   react: {
-    [InternalSystemEvent.ADD_ENTITY]: ({ data }) => {
+    [DefaultSystemEvent.ADD_ENTITY]: ({ data }) => {
       const entity = data as Entity;
       const audioSource = getEntityComponent(entity, $audioSource);
 
@@ -213,7 +213,7 @@ export const $audioPlayer = createSystem({
         if (autoPlay) startPlayback(audioSource.playback);
       }
     },
-    [InternalSystemEvent.REMOVE_ENTITY]: ({ data }) => {
+    [DefaultSystemEvent.REMOVE_ENTITY]: ({ data }) => {
       const entity = data as Entity;
       const comp = getEntityComponent(entity, $audioSource);
 
