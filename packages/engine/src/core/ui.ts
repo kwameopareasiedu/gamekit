@@ -4,9 +4,9 @@ import { defined } from "@/utils/helpers";
 
 /** Represents a point for widget hooks to bind to */
 interface Binding {
-  readonly hook: { readonly data: Any[]; index: number };
-  readonly mount: (() => void)[];
-  readonly unmount: (() => void)[];
+  readonly hooks: { readonly data: Any[]; index: number };
+  readonly mounts: (() => void)[];
+  readonly unmounts: (() => void)[];
 }
 
 /** Represents common fields for all widget descriptors */
@@ -174,78 +174,6 @@ export function updateUI(updater?: () => void) {
 }
 
 /**
- * Creates a reference which maintains its values between re-renders
- * @param [initial] Optional initial value
- * @returns The current ref value
- */
-export function ref<T = Any>(initial?: T) {
-  if (!currentBinding) throw new Error("ref must be called within a function component");
-
-  const bindingSnapshot = currentBinding;
-  const idx = bindingSnapshot.hook.index++;
-
-  if (!(idx in bindingSnapshot.hook.data)) {
-    bindingSnapshot.hook.data[idx] = initial;
-  }
-
-  return { value: bindingSnapshot.hook.data[idx] } satisfies Ref<T> as Ref<T>;
-}
-
-/**
- * Creates a local widget state object which persists between renders
- * @param [initial] Optional initial value
- * @returns A tuple comprising the current state value and a setter function
- */
-export function state<T>(initial?: T extends void ? void : T) {
-  if (!currentBinding) throw new Error("state must be called within a function component");
-
-  const bindingSnapshot = currentBinding;
-  const idx = bindingSnapshot.hook.index++;
-
-  if (!(idx in bindingSnapshot.hook.data)) {
-    bindingSnapshot.hook.data[idx] = initial;
-  }
-
-  const setter = (valueOrSetter: ((val: T) => T) | T) => {
-    if (typeof valueOrSetter === "function") {
-      const setter = valueOrSetter as (val: T) => T;
-      bindingSnapshot!.hook.data[idx] = setter(bindingSnapshot!.hook.data[idx]);
-    } else bindingSnapshot!.hook.data[idx] = valueOrSetter;
-
-    currentUi!.dirty = true;
-  };
-
-  return [bindingSnapshot.hook.data[idx] as T, setter] as const;
-}
-
-/**
- * Registers a callback function to be executed when a UI function component is mounted
- * @param callback Callback function to register
- */
-export function onmount(callback: () => void) {
-  if (!currentBinding) throw new Error("onmount must be called within a function component");
-  currentBinding.mount.push(callback);
-}
-
-/**
- * Registers a callback function to be executed when a UI function component is unmounted
- * @param callback Callback function to register
- */
-export function onunmount(callback: () => void) {
-  if (!currentBinding) throw new Error("onunmount must be called within a function component");
-  currentBinding.unmount.push(callback);
-}
-
-/**
- * @internal Sets the current UI object
- * @param {UserInterface} ui Non-null user interface object
- */
-export function setCurrentUI(ui: UserInterface<Any>) {
-  if (!ui) throw new Error("null UI");
-  currentUi = ui;
-}
-
-/**
  * @internal Renders a user interface to the provided root DOM element
  * @param {HTMLElement} root The root UI mount element
  * @param {UserInterface} ui The user interface object to render
@@ -279,7 +207,85 @@ export function disposeUI(root: HTMLElement, ui: UserInterface<Any>) {
     notifyInstanceUnmount(ui.instance);
   }
 
+  ui.instance = undefined;
+
   root.replaceChildren();
+}
+
+/**
+ * Creates a reference which maintains its values between re-renders
+ * @param [initial] Optional initial value
+ * @returns The current ref value
+ */
+export function ref<T = Any>(initial?: T) {
+  if (!currentBinding) throw new Error("ref must be called within a function component");
+
+  const bindingSnapshot = currentBinding;
+  const idx = bindingSnapshot.hooks.index++;
+
+  if (!(idx in bindingSnapshot.hooks.data)) {
+    bindingSnapshot.hooks.data[idx] = initial;
+  }
+
+  return { value: bindingSnapshot.hooks.data[idx] } satisfies Ref<T> as Ref<T>;
+}
+
+/**
+ * Creates a local widget state object which persists between renders
+ * @param [initial] Optional initial value
+ * @returns A tuple comprising the current state value and a setter function
+ */
+export function state<T>(initial?: T extends void ? void : T) {
+  if (!currentBinding) throw new Error("state must be called within a function component");
+
+  const bindingSnapshot = currentBinding;
+  const idx = bindingSnapshot.hooks.index++;
+
+  if (!(idx in bindingSnapshot.hooks.data)) {
+    bindingSnapshot.hooks.data[idx] = {
+      value: initial,
+      setter: (valueOrSetter: ((val: T) => T) | T) => {
+        if (typeof valueOrSetter === "function") {
+          const setter = valueOrSetter as (val: T) => T;
+          bindingSnapshot!.hooks.data[idx].value = setter(bindingSnapshot!.hooks.data[idx]);
+        } else bindingSnapshot!.hooks.data[idx].value = valueOrSetter;
+
+        currentUi!.dirty = true;
+      },
+    };
+  }
+
+  return [
+    bindingSnapshot.hooks.data[idx].value as T,
+    bindingSnapshot.hooks.data[idx].value as (valueOrSetter: ((val: T) => T) | T) => void,
+  ] as const;
+}
+
+/**
+ * Registers a callback function to be executed when a UI function component is mounted
+ * @param callback Callback function to register
+ */
+export function onmount(callback: () => void) {
+  if (!currentBinding) throw new Error("onmount must be called within a function component");
+  currentBinding.mounts.push(callback);
+}
+
+/**
+ * Registers a callback function to be executed when a UI function component is unmounted
+ * @param callback Callback function to register
+ */
+export function onunmount(callback: () => void) {
+  if (!currentBinding) throw new Error("onunmount must be called within a function component");
+  currentBinding.unmounts.push(callback);
+}
+
+/**
+ * @internal Sets the current UI object
+ * @param {UserInterface} ui Non-null user interface object
+ */
+export function setCurrentUI(ui: UserInterface<Any>) {
+  if (!ui) throw new Error("null UI");
+  currentUi = ui;
 }
 
 /**
@@ -444,7 +450,7 @@ function createInstance(host: Node, widget: Widget): Instance {
       return { ...widget, children, element };
     }
     case "function": {
-      const binding: Binding = { hook: { data: [], index: 0 }, mount: [], unmount: [] };
+      const binding: Binding = { hooks: { data: [], index: 0 }, mounts: [], unmounts: [] };
       const widgetChild = evaluateFunctionWidget(widget, binding);
       const children = reconcileInstances(host, [], [widgetChild]);
 
@@ -523,9 +529,9 @@ function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding): Widge
   const previousBinding = currentBinding;
 
   currentBinding = binding;
-  currentBinding.hook.index = 0;
-  currentBinding.mount.splice(0);
-  currentBinding.unmount.splice(0);
+  currentBinding.hooks.index = 0;
+  currentBinding.mounts.splice(0);
+  currentBinding.unmounts.splice(0);
 
   const rendered = toWidget(widget.get({ ...widget.props, children: widget.children }));
 
@@ -548,7 +554,7 @@ function notifyInstanceMount(instance: Instance) {
     }
     case "function": {
       if (!instance.mounted) {
-        instance.binding?.mount.forEach((cb) => cb());
+        instance.binding?.mounts.forEach((cb) => cb());
         instance.mounted = true;
       }
 
@@ -575,7 +581,7 @@ function notifyInstanceUnmount(instance: Instance) {
       break;
     }
     case "function": {
-      instance.binding?.unmount.forEach((cb) => cb());
+      instance.binding?.unmounts.forEach((cb) => cb());
       instance.children.forEach(notifyInstanceUnmount);
       break;
     }

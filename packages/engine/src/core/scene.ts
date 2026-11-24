@@ -283,6 +283,8 @@ export async function startScene(scene: Scene) {
     const system = scene.systems[systemId];
     // Initialize the system state before starting
     system.state = system.createState?.() ?? {};
+    // Reset the system update countdown
+    system.updateCountdown = system.updateInterval;
 
     if (system.start) {
       const entities = getSystemSceneEntities(scene, system);
@@ -293,6 +295,9 @@ export async function startScene(scene: Scene) {
   if (scene.ui) {
     // Initialize the UI state
     scene.ui.state = scene.ui.createState?.() ?? {};
+    // Reset the UI internal instance
+    scene.ui.instance = undefined;
+
     setCurrentUI(scene.ui);
   }
 
