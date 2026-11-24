@@ -247,7 +247,7 @@ export function state<T>(initial?: T extends void ? void : T) {
       setter: (valueOrSetter: ((val: T) => T) | T) => {
         if (typeof valueOrSetter === "function") {
           const setter = valueOrSetter as (val: T) => T;
-          bindingSnapshot!.hooks.data[idx].value = setter(bindingSnapshot!.hooks.data[idx]);
+          bindingSnapshot!.hooks.data[idx].value = setter(bindingSnapshot!.hooks.data[idx].value);
         } else bindingSnapshot!.hooks.data[idx].value = valueOrSetter;
 
         currentUi!.dirty = true;
