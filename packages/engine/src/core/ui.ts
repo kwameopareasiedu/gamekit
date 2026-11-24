@@ -257,7 +257,7 @@ export function state<T>(initial?: T extends void ? void : T) {
 
   return [
     bindingSnapshot.hooks.data[idx].value as T,
-    bindingSnapshot.hooks.data[idx].value as (valueOrSetter: ((val: T) => T) | T) => void,
+    bindingSnapshot.hooks.data[idx].setter as (valueOrSetter: ((val: T) => T) | T) => void,
   ] as const;
 }
 

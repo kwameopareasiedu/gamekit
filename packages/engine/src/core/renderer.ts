@@ -205,6 +205,14 @@ let clearColor: RGBA = [0, 0, 0, 1];
 let atlas: ImageAtlas | null = null;
 
 /**
+ * Returns the viewport bounds
+ * @return {Bounds} The viewport bounds
+ */
+export function getViewport(): Bounds {
+  return viewport;
+}
+
+/**
  * Sets the clear color of the renderer
  * @param {string} color Hex color value (E.g: #ffd9a2 or #f3e499dd)
  */
