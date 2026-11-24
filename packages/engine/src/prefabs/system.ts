@@ -9,7 +9,6 @@ import {
   createPlayback,
   disposePlayback,
   getListenerOrientation,
-  startPlayback,
 } from "@/core/audio";
 import { getCamera } from "@/core/camera";
 import { clamp, cycle, Vector2, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
@@ -123,15 +122,21 @@ export const $audioPlayer = createSystem({
   start({ entities }) {
     for (const entity of entities) {
       const comp = getEntityComponent(entity, $audioSource)!;
-      const { src, loop, channelId, effects, autoPlay, spatial, onend } = comp;
+      const { src, loop, channelId, effects, autoplay, volume, speed, spatial, onend } = comp;
       // If spatialization is enabled, add a low-pass muffler for sounds behind listener position
       const resolvedEffects: AudioEffect[] | undefined = spatial
         ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: OPEN_CUTOFF }]
         : effects;
 
-      comp.playback = createPlayback(src, { loop, channelId, effects: resolvedEffects, onend });
-
-      if (autoPlay) startPlayback(comp.playback);
+      comp.playback = createPlayback(src, {
+        loop,
+        autoplay,
+        channelId,
+        volume,
+        speed,
+        effects: resolvedEffects,
+        onend,
+      });
     }
   },
   update({ entities, state }) {
@@ -197,7 +202,8 @@ export const $audioPlayer = createSystem({
       const audioSource = getEntityComponent(entity, $audioSource);
 
       if (audioSource) {
-        const { src, loop, channelId, effects, autoPlay, spatial, onend } = audioSource;
+        const { src, loop, channelId, effects, autoplay, volume, speed, spatial, onend } =
+          audioSource;
         // If spatialization is enabled, add a low-pass muffler for sounds behind listener
         const resolvedEffects: AudioEffect[] | undefined = spatial
           ? [...(effects ?? []), { id: MUFFLER_EFFECT_NAME, type: "lowpass", cutoff: 20000 }]
@@ -206,11 +212,12 @@ export const $audioPlayer = createSystem({
         audioSource.playback = createPlayback(src, {
           loop,
           channelId,
+          autoplay,
+          volume,
+          speed,
           effects: resolvedEffects,
           onend,
         });
-
-        if (autoPlay) startPlayback(audioSource.playback);
       }
     },
     [DefaultSystemEvent.REMOVE_ENTITY]: ({ data }) => {

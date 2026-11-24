@@ -78,6 +78,8 @@ interface Playback {
   state: "idle" | "playing" | "paused" | "stopped" | "ended";
   /** Normalized volume of the playback */
   volume: number;
+  /** Speed of the playback */
+  speed: number;
   /** Pan value of the playback */
   pan: number;
   /** Indicates if the playback is looping */
@@ -128,6 +130,12 @@ export function createPlayback(
     id?: number;
     /** Indicates if the playback is looping */
     loop?: boolean;
+    /** Speed of the playback */
+    speed?: number;
+    /** Normalized volume of the playback */
+    volume?: number;
+    /** If `true` the playback starts immediately after creation */
+    autoplay?: boolean;
     /** ID of channel to attach to playback */
     channelId?: string;
     /** List of audio effects to apply to playback */
@@ -150,6 +158,7 @@ export function createPlayback(
 
   sourceNode.buffer = buffer;
   sourceNode.loop = opts?.loop ?? false;
+  sourceNode.playbackRate.value = opts?.speed ?? 1;
   sourceNode.onended = () => {
     const playback = playbacks[id];
 
@@ -187,12 +196,81 @@ export function createPlayback(
     },
     state: "idle",
     loop: sourceNode.loop,
+    speed: opts?.speed ?? 1,
     muted: false,
     pan: 0,
-    volume: 1,
+    volume: opts?.volume ?? 1,
   };
 
+  if (opts?.autoplay) {
+    startPlayback(id);
+  }
+
   return id;
+}
+
+/**
+ * Update properties of a playback instance
+ * @param {number} id The target playback id
+ * @param opts Playback properties to update
+ */
+export function configurePlayback(
+  id: number,
+  opts: {
+    /** Normalized volume of the playback */
+    volume?: number;
+    /** Speed of the playback */
+    speed?: number;
+    /** Pan value of the playback */
+    pan?: number;
+    /** Indicates if the playback is muted */
+    mute?: boolean;
+    /** An effect object to update */
+    effect?: AudioEffect;
+  },
+) {
+  const playback = playbacks[id];
+  if (!playback) throw new Error(`invalid playback id: ${id}`);
+
+  if (defined(opts.volume)) {
+    playback.volume = opts.volume;
+    playback.nodes.out.gain.value = playback.muted ? 0 : opts.volume;
+  }
+
+  if (defined(opts.speed)) {
+    playback.speed = opts.speed;
+    playback.nodes.in.playbackRate.value = playback.state === "paused" ? 0 : opts.speed;
+  }
+
+  if (defined(opts.pan)) {
+    playback.pan = opts.pan;
+    playback.nodes.pan.pan.value = opts.pan;
+  }
+
+  if (defined(opts.mute)) {
+    playback.muted = opts.mute;
+    playback.nodes.out.gain.value = opts.mute ? 0 : playback.volume;
+  }
+
+  if (defined(opts.effect)) {
+    const effectNode = playback.effectNodes[opts.effect.id];
+
+    if (!effectNode) {
+      warn(`effect: ${opts.effect.id} (${opts.effect.type}) not found on playback: ${id}`);
+    } else updateEffect(effectNode, opts.effect);
+  }
+}
+
+/**
+ * Gets the state of a playback
+ * @param {number} id The target playback id
+ * @returns {Playback["state"]} The current state of the playback
+ */
+export function getPlaybackState(id: number): Playback["state"] {
+  const playback = playbacks[id];
+  if (!playback) throw new Error(`invalid playback id: ${id}`);
+
+  return playback.state;
 }
 
 /**
@@ -230,7 +308,7 @@ export function resumePlayback(id: number) {
   if (!playback) throw new Error(`invalid playback id: ${id}`);
   if (playback.state !== "paused") return warn(`playback state not "paused"`);
 
-  playback.nodes.in.playbackRate.value = 1;
+  playback.nodes.in.playbackRate.value = playback.speed;
   playback.state = "playing";
 }
 
@@ -246,6 +324,16 @@ export function stopPlayback(id: number) {
   playback.state = "stopped";
   playback.nodes.in.stop();
   playback.nodes.out.disconnect();
+
+  createPlayback(playback.src, {
+    id: id,
+    loop: playback.loop,
+    volume: playback.volume,
+    speed: playback.speed,
+    channelId: playback.channelId,
+    effects: playback.effects,
+    onend: playback.onend,
+  });
 }
 
 /**
@@ -255,16 +343,7 @@ export function stopPlayback(id: number) {
 export function restartPlayback(id: number) {
   const playback = playbacks[id];
   if (!playback) throw new Error(`invalid playback id: ${id}`);
-
   if (playback.state === "playing") stopPlayback(id);
-
-  createPlayback(playback.src, {
-    id: id,
-    loop: playback.loop,
-    channelId: playback.channelId,
-    effects: playback.effects,
-    onend: playback.onend,
-  });
 
   startPlayback(id);
 }
@@ -279,63 +358,6 @@ export function disposePlayback(id: number) {
 
   if (playback.state === "playing") stopPlayback(id);
   playbacks[id] = null;
-}
-
-/**
- * Update properties of a playback instance
- * @param {number} id The target playback id
- * @param opts Playback properties to update
- */
-export function configurePlayback(
-  id: number,
-  opts: {
-    /** Normalized volume of the playback */
-    volume?: number;
-    /** Pan value of the playback */
-    pan?: number;
-    /** Indicates if the playback is muted */
-    mute?: boolean;
-    /** An effect object to update */
-    effect?: AudioEffect;
-  },
-) {
-  const playback = playbacks[id];
-  if (!playback) throw new Error(`invalid playback id: ${id}`);
-
-  if (defined(opts.volume)) {
-    playback.volume = opts.volume;
-    playback.nodes.out.gain.value = playback.muted ? 0 : opts.volume;
-  }
-
-  if (defined(opts.pan)) {
-    playback.pan = opts.pan;
-    playback.nodes.pan.pan.value = opts.pan;
-  }
-
-  if (defined(opts.mute)) {
-    playback.muted = opts.mute;
-    playback.nodes.out.gain.value = opts.mute ? 0 : playback.volume;
-  }
-
-  if (defined(opts.effect)) {
-    const effectNode = playback.effectNodes[opts.effect.id];
-
-    if (!effectNode) {
-      warn(`effect: ${opts.effect.id} (${opts.effect.type}) not found on playback: ${id}`);
-    } else updateEffect(effectNode, opts.effect);
-  }
-}
-
-/**
- * Gets the state of a playback
- * @param {number} id The target playback id
- * @returns {Playback["state"]} The current state of the playback
- */
-export function getPlaybackState(id: number): Playback["state"] {
-  const playback = playbacks[id];
-  if (!playback) throw new Error(`invalid playback id: ${id}`);
-
-  return playback.state;
 }
 
 /**

@@ -3,10 +3,7 @@ import { Flip } from "@/utils/types";
 import { AudioEffect } from "@/core/audio";
 import { Bounds } from "@/utils/math";
 
-/**
- * Creates a metadata component consisting of a required `id` string and optional `description`,
- * `tags` and `categories`.
- */
+/** Creates a metadata component containing data used to identify an entity */
 export const $metadata = createComponentFactory({
   name: "gamekit::$metadata",
   get: (data: {
@@ -21,7 +18,7 @@ export const $metadata = createComponentFactory({
   }) => data,
 });
 
-/** Creates a transform component which contains position, rotation and scale data */
+/** Creates a transform component containing position, rotation and scale data */
 export const $transform = createComponentFactory({
   name: "gamekit::$transform",
   get: (data?: {
@@ -41,7 +38,7 @@ export const $transform = createComponentFactory({
   hmr: false,
 });
 
-/** Creates a sprite component to render images on an entity */
+/** Creates a sprite component containing data used to render a sprite image */
 export const $sprite = createComponentFactory({
   name: "gamekit::$sprite",
   get: (data: {
@@ -74,7 +71,7 @@ export const $sprite = createComponentFactory({
   singleton: false,
 });
 
-/** Creates an animated sprite component to render a sprite sheet on an entity */
+/** Creates an animated sprite component containing data used to render a spritesheet animation */
 export const $animatedSprite = createComponentFactory({
   name: "gamekit::$animated-sprite",
   get: (data: {
@@ -110,7 +107,7 @@ export const $animatedSprite = createComponentFactory({
   singleton: false,
 });
 
-/** Creates an audio source component play audio from and entity */
+/** Creates an audio source component containing data used to control audio playback */
 export const $audioSource = createComponentFactory({
   name: "gamekit::$audio-source",
   get: (data: {
@@ -119,7 +116,11 @@ export const $audioSource = createComponentFactory({
     /** Indicates if the playback is looping */
     loop?: boolean;
     /** Indicates if the playback should start automatically */
-    autoPlay?: boolean;
+    autoplay?: boolean;
+    /** Speed of the playback */
+    speed?: number;
+    /** Normalized volume of the playback */
+    volume?: number;
     /** ID of channel to attach to playback */
     channelId?: string;
     /** List of audio effects to apply to playback */
@@ -146,8 +147,10 @@ export const $audioSource = createComponentFactory({
     return {
       src: data.src,
       loop: data.loop ?? false,
-      autoPlay: data.autoPlay ?? false,
+      autoplay: data.autoplay ?? false,
       channelId: data.channelId,
+      volume: data.volume ?? 1,
+      speed: data.speed ?? 1,
       effects: data.effects,
       spatial: data.spatial,
       onend: data.onend,
