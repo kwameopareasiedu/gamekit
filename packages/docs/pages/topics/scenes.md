@@ -94,7 +94,7 @@ const sprite = $sprite({ src: "path-to-image-file" })
 const audioSource = $audioSource({ src: "path-to-audio-file" })
 ```
 
-> These paths are **relative** to the `src/assets` project directory.
+> Asset paths are always **relative** to the `src/assets` project directory.
 
 These asset paths must be declared with the scene. During initialization, the scene downloads and
 caches all asset files. I prefer this approach over loading assets on-demand.
@@ -166,4 +166,4 @@ Below is a table of all `beginTransition` options:
 
 ## Next Steps
 
-In the next guide, we'll explore [components](components.md) in more detail.
+In the next guide, we'll explore GameKit's [input](input.md) system.

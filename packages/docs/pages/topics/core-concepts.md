@@ -53,10 +53,8 @@ A scene is a stage where entities and systems interact with each other to accomp
 your game. This can be a menu or a game level.
 
 Scenes own their runtime state independently. Entities and systems belonging to one scene do not
-carry over to another.
-
-This keeps each scene self-contained and allows GameKit to initialize and dispose its resources as a
-single unit.
+carry over to another. This keeps each scene self-contained and allows GameKit to initialize and
+dispose its resources as a single unit.
 
 [//]: # ()
 [//]: # (For example, a player entity containing `transform`, `sprite`, and `health` components may be)

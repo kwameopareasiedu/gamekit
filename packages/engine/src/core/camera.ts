@@ -8,7 +8,7 @@ export interface Camera {
   rot: number;
   /** The camera zoom level */
   zoom: number;
-  /** Indicates that parameters have changed */
+  /** @internal Indicates that parameters have changed */
   dirty: boolean;
 }
 

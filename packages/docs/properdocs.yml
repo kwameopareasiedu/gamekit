@@ -27,10 +27,11 @@ nav:
     - Entities: topics/entities.md
     - Systems: topics/systems.md
     - Scenes: topics/scenes.md
+    - Input: topics/input.md
+    - Camera: topics/camera.md
     - Graphics:
       - Rendering: guide/graphics/rendering.md
       - Sprites: guide/graphics/sprites.md
-      - Camera: guide/graphics/camera.md
       - Shaders: guide/graphics/shaders.md
     - Audio: guide/audio.md
     - HMR: guide/hmr.md

@@ -35,5 +35,5 @@ type Sprite = {
 
 ## Next Steps
 
-In the next guide, we'll explore the [camera](./camera.md) and how you can use it to view more of
+In the next guide, we'll explore the [camera](../../topics/camera.md) and how you can use it to view more of
 the game world.
