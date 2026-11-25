@@ -55,7 +55,7 @@ export function createTransition(
   opts?: {
     /** A custom curve function to control the behavior of the transition */
     curve?: TransitionCurve;
-    /** Determines how the transition behaves when it reaches its send */
+    /** Determines how the transition behaves when it reaches its end */
     mode?: TransitionMode;
     /** Callback for state change to start */
     onstart?: () => void;

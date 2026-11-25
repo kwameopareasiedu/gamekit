@@ -19,16 +19,14 @@ extra_javascript:
   - assets/js/page-config.js
 nav:
   - Home: index.md
-  - Guide:
-    - Installation: guide/installation.md
-    - Project Structure: guide/project-structure.md
-    - Core Concepts:
-      - Architecture: guide/core-concepts/architecture.md
-      - Scenes: guide/core-concepts/scenes.md
-      - Components: guide/core-concepts/components.md
-      - Entities: guide/core-concepts/entities.md
-      - Systems: guide/core-concepts/systems.md
-      - System Events: guide/core-concepts/system-events.md
+  - Topics:
+    - Installation: topics/installation.md
+    - Getting Started: topics/getting-started.md
+    - Core Concepts: topics/core-concepts.md
+    - Components: topics/components.md
+    - Entities: topics/entities.md
+    - Systems: topics/systems.md
+    - Scenes: topics/scenes.md
     - Graphics:
       - Rendering: guide/graphics/rendering.md
       - Sprites: guide/graphics/sprites.md

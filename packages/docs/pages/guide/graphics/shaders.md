@@ -65,8 +65,8 @@ activateShader(null); // <- Deactivates the active shader
 ```
 
 <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
-<img src="/assets/screen-shader-default.png" alt="No screen shader" style="width: 50%">
-<img src="/assets/screen-shader-vignette.png" alt="Vignette screen shader" style="width: 50%">
+<img src="/assets/images/screen-shader-default.png" alt="No screen shader" style="width: 50%">
+<img src="/assets/images/screen-shader-vignette.png" alt="Vignette screen shader" style="width: 50%">
 </div>
 
 ## Shader Structure

@@ -1,52 +1,62 @@
-# Project Structure
-
-In this guide, we'll examine a GameKit project directory and outline the function of every
-file/folder.
-
-## Create a Project
+# Getting Started
 
 Run the following command to create a new GameKit project at the provided path:
 
-```bash
-gamekit init <project-folder> # Create a new folder and create the project files in it
-# or 
-gamekit init . # Create the project files in the current directory (directory must be empty)
+```bash fct_label="In a specific directory"
+gamekit init <path-to-project-directory>
+```
+
+```bash fct_label="In the current currectory"
+gamekit init .
 ```
 
 You'll be prompted for the project name, description, version, author and package manager.
 
-![](../assets/gamekit-init-dialog.png)
+![](../assets/images/gamekit-init-dialog.png)
 
-Next, you need to install the project dependencies. The exact command will depend on the package
-manager you chose in the prompt above:
+## Install Dependencies
+
+Next, install the project dependencies. The command varies based on your package manager:
 
 ```bash fct_label="Yarn"
 yarn install
-# or
-yarn
 ```
 
 ```bash fct_label="NPM"
 npm install
 ```
 
+## Run The Dev Server
+
+Start the dev server using the following command. The dev server watches your source files and
+restarts when changes are detected to provide a rapid development experience.
+
+```bash fct_label="Yarn"
+yarn dev
+```
+
+```bash fct_label="NPM"
+npm run dev
+```
+
+![](../assets/images/gamekit-dev-cmd-log.png)
+
 ## Project Content
 
 A typical GameKit project has the directory structure shown in the image below. The table below
 describes the function of each file/folder.
 
-![](../assets/gamekit-project-structure.png)
+![](../assets/images/gamekit-project-structure.png)
 
 | Path                | Description                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------|
-| `gamekit/`          | Auto-generated folder GameKit uses as a workspace. It's completely managed by the engine                              |
+| `gamekit/`          | Auto-generated directory GameKit uses as a workspace                                                                  |
 | `src/`              | Contains all source code and assets for your game                                                                     |
 | `src/assets/`       | Contains all asset files needed for your game                                                                         |
 | `src/public/`       | Contains files to include in the final public directory as-is                                                         |
-| `src/index.html`    | This is the index HTML file which points to your game. You can use it to add custom metadata to the `<head>` tag      |
-| `src/main.tsx`      | This is the entry point into your game. Here is where you initialize GameKit and set things in motion                 |
-| `src/main.css`      | This is the main CSS file of your game. You can use it to customize UI elements.                                      |
-| `.env`              | Contains environment variables your game might need at runtime                                                        |
+| `src/main.tsx`      | The entry point into your game                                                                                        |
+| `src/main.css`      | The main CSS file of your game. You can use it to customize UI elements.                                              |
+| `.env`              | Holds environment variables your game might need at runtime                                                           |
 | `.gitignore`        | [Git](https://git-scm.com/){:target=_blank} ignore file, indicating files that should be ignored from version control |
 | `.prettier`         | Configuration file for the [Prettier](http://prettier.io/){:target=_blank} code formatter                             |
 | `eslint.config.js`  | Configuration file for the [ESlint](https://eslint.org/){:target=_blank} code linter                                  |
@@ -56,6 +66,5 @@ describes the function of each file/folder.
 
 ## Next Steps
 
-In the next guide, we'll go over core GameKit concepts you need to understand to use the engine,
-beginning with the engine [architecture](core-concepts/architecture.md).
+In the next guide, we'll look at [core concepts](core-concepts.md) to understand about the engine.
 
