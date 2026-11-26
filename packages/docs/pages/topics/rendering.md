@@ -95,3 +95,7 @@ setShaderUniform("vec2vparam", "vec2v", new Float32Array([1, 2, 3, 4]));
 ```
 
 > Activate your desired shader before configuring a uniform value.
+
+## Next Steps
+
+In the next guide, we'll explore [user interfaces](user-interface.md) in more detail.

@@ -30,7 +30,6 @@ nav:
     - Input: topics/input.md
     - Camera: topics/camera.md
     - Rendering: topics/rendering.md
-    - Graphics:
-      - Sprites: guide/graphics/sprites.md
+    - UI: topics/user-interface.md
     - Audio: guide/audio.md
     - HMR: guide/hmr.md
