@@ -74,7 +74,7 @@ So an entity which includes the `$sprite` must also include the `$transform` com
 ```typescript
 import { createEntity } from "gamekit-engine/core/entity";
 
-const entity1 = createEntity("player", [$sprite({ src: "" })]); // ❌ Error ($sprite requires $transform)
+const entity1 = createEntity("player", [$sprite({ src: "" })]); // ❌ Error! $sprite requires $transform
 const entity2 = createEntity("player", [$sprite({ src: "" }), $transform()]); // ✅ Works
 ```
 
@@ -110,8 +110,114 @@ entity can have multiple instance of it.
 ```typescript
 import { createEntity } from "gamekit-engine/core/entity";
 
-const entity1 = createEntity("player", [$transform(), $transform()]); // ❌ Error ($transform is a singleton, cannot have multiple instances)
+const entity1 = createEntity("player", [$transform(), $transform()]); // ❌ Error! $transform is a singleton, cannot have multiple instances
 const entity2 = createEntity("player", [$transform(), $sprite({ src: "img1.png" }), $sprite({ src: "img2.png" })]); // ✅ Works
+```
+
+## Builtin Components
+
+GameKit ships a number of built-in components which we'll explore here.
+
+### `$metadata`
+
+Creates a metadata component for an entity.
+
+```typescript
+import { $metadata } from "gamekit-engine/prefabs/component";
+
+const metadata = $metadata({
+  id: string,             // Id string (Required)
+  description? : string,  // Description string (Optional)
+  tags? : string[],       // Tag list (Optional)
+  categories? : string[], // Category list (Optional)
+});
+```
+
+### `$transform`
+
+Creates a transform component for an entity. This contains position, rotation and scale data.
+
+```typescript
+import { $transform } from "gamekit-engine/prefabs/component";
+
+const transform = $transform({
+  pos?: [number, number],   // Position (Optional)
+  rot?: number,             // Rotation (radian, clockwise) (Optional)
+  scale?: [number, number], // Scale (Optional)
+})
+```
+
+### `$sprite`
+
+Creates a sprite component for an entity. This contains data used to render an image.
+
+```typescript
+import { $sprite } from "gamekit-engine/prefabs/component";
+
+const sprite = $sprite({
+  src: string                               // Relative path to image file from the `src/assets` directory (Required)
+  size?: [number, number],                  // Dimensions of rendered sprite (Optional)
+  offset?: [number, number],                // Offset of image from center (Optional)
+  layer?: number,                           // Index of layer on which to draw image (Optional)
+  flip?: false | "x" | "y" | true,          // How to flip the image (Optional)
+  crop?: [number, number, number, number],  // Crop bounds (x, y, w, h) (Optional)
+  opacity?: number,                         // Opacity of the image (Optional)
+});
+```
+
+### `$animatedSprite`
+
+Creates an animated sprite component for an entity. This contains data used to render a spritesheet
+animation.
+
+```typescript
+import { $animatedSprite } from "gamekit-engine/prefabs/component";
+
+const animatedSprite = $animatedSprite({
+  src: string                   // Relative path to image file from the `src/assets` directory (Required)
+  size: [number, number],       // Dimensions of rendered spritesheet (Required)
+  spriteSize: [number, number], // Dimensions of each sprite in the sheet (Required)
+  durationMs: number,           // Duration in milliseconds of the entire animation (Required)
+  offset?: [number, number],    // Offset of animation from center (Optional)
+  layer?: number,               // Index of layer on which to draw image (Optional)
+  opacity?: number,             // Opacity of the animation (Optional)
+});
+```
+
+### `$audioSource`
+
+Creates an audio source component for an entity. This contains data used to play audio for an
+entity.
+
+```typescript
+import { $audioSource } from "gamekit-engine/prefabs/component";
+
+/** Represents parameters for supported audio effects */
+type AudioEffect =
+  | { id: string; type: "delay"; delayTime: number }
+  | { id: string; type: "gain"; gain: number }
+  | { id: string; type: "lowpass"; cutoff: number }
+  | { id: string; type: "highpass"; cutoff: number }
+  | { id: string; type: "bandpass"; minCutoff: number; maxCutoff: number }
+  | { id: string; type: "reverb"; damping: number; mixRatio: number };
+
+type Spatialization = {
+  minDistance: number;            // Minimum distance from the audio listener at which the playback is at max volume
+  maxDistance: number;            // Maximum distance from the audio listener at which the playback is effectively muted
+  falloff: "lin" | "log" | "exp"; // Curve function to use for falloff computation */
+}
+
+const audioSource = $audioSource({
+  src: string,              // Relative path to audio file from the `src/assets` directory (Required)
+  loop? : boolean,           // Indicates if playback should restart when it ends (Optional)
+  autoplay? : boolean,       // Indicates if the playback should start automatically (Optional)
+  volume? : number,          // Normalized volume (Optional)
+  speed? : number,           // Normalized playback speed (Optional)
+  channelId? : string,       // Id of channel to attach to the playback (Optional)
+  effects? : AudioEffect[],  // List of audio effects to apply to the playback (Optional)
+  spatial? : Spatialization, // Spatialization settings of the playback (Optional)
+  onend? : () => void,       // Callback for when the playback ends (Optional)
+});
 ```
 
 [//]: # (## Component HMR)

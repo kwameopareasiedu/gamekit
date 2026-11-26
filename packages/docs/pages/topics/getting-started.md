@@ -66,5 +66,5 @@ describes the function of each item.
 
 ## Next Steps
 
-In the next guide, we'll look at [core concepts](core-concepts.md) to understand about the engine.
+In the next guide, we'll explore [core concepts](core-concepts.md) about the engine.
 

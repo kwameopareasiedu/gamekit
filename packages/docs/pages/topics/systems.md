@@ -159,6 +159,16 @@ export const playerMovement = createSystem({
 
 [//]: # (@formatter:on)
 
+## Builtin Systems
+
+GameKit ships with a number of built-in systems, which are included in your scene automatically.
+
+|System|Description|
+|---|---|
+| `$spriteRenderer`  |Processes `$sprite` components in entities and renders images   |
+| `$animatedSpriteRenderer`  |Processes `$animatedSprite` components in entities and renders spritesheet animations   |
+| `$audioPlayer`  |Processes `$audioSource` components in entities and plays audio   |
+
 ## Next Steps
 
 In the next guide, we'll explore [scenes](scenes.md) in more detail.
