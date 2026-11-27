@@ -110,15 +110,17 @@ export const KEY_GREATER_THAN = ">";
 export const KEY_SLASH = "/";
 export const KEY_QUESTION_MARK = "?";
 
-//export const BUTTON_NONE = MouseEvent.NOBUTTON;
 export const BUTTON_LMB = 0;
 export const BUTTON_RMB = 2;
 export const BUTTON_MMB = 1;
 
 /** Represent the state of a key or button */
 interface InputState {
+  /** Indicates if the corresponding input has just been activated */
   down: boolean;
+  /** Indicates if the corresponding input is held in its activated state */
   hold: boolean;
+  /** Indicates if the corresponding input has just been deactivated */
   up: boolean;
 }
 
@@ -126,37 +128,61 @@ const keyStates: Record<string, InputState> = {};
 const buttonStates: Record<number, InputState> = {};
 let frozen = false;
 
-/** Returns `true` if a keyboard key has just been pressed, else `false` */
-export function keyDown(key: string) {
+/**
+ * Checks if a keyboard key has just been pressed
+ * @param {string} key Target key code
+ * @returns {boolean} `true` if a keyboard key has just been pressed, else `false`
+ */
+export function keyDown(key: string): boolean {
   return keyStates[key]?.down;
 }
 
-/** Returns `true` if a keyboard key is being held down, else `false` */
-export function keyHeld(key: string) {
+/**
+ * Checks if a keyboard key is being held down
+ * @param {string} key Target key code
+ * @returns {boolean} `true` if a keyboard key is being held down, else `false`
+ */
+export function keyHeld(key: string): boolean {
   return keyStates[key]?.hold;
 }
 
-/** Returns `true` if a keyboard key has just been released, else `false` */
-export function keyReleased(key: string) {
+/**
+ * Checks if a keyboard key has just been released
+ * @param {string} key Target key code
+ * @returns {boolean} `true` if a keyboard key has just been released, else `false`
+ */
+export function keyReleased(key: string): boolean {
   return keyStates[key]?.up;
 }
 
-/** Returns `true` if a mouse button has just been pressed, else `false` */
-export function buttonDown(button: number) {
+/**
+ * Checks if a mouse button has just been pressed
+ * @param {string} button Target button index
+ * @returns {boolean} `true` if a mouse button has just been pressed, else `false`
+ */
+export function buttonDown(button: number): boolean {
   return buttonStates[button]?.down;
 }
 
-/** Returns `true` if a mouse button is being held down, else `false` */
-export function buttonHeld(button: number) {
+/**
+ * Checks if a mouse button is being held down
+ * @param {string} button Target button index
+ * @returns {boolean} `true` if a mouse button is being held down, else `false`
+ */
+export function buttonHeld(button: number): boolean {
   return buttonStates[button]?.hold;
 }
 
-/** Returns `true` if a mouse button has just been released, else `false` */
-export function buttonReleased(button: number) {
+/**
+ * Checks if a mouse button has just been released
+ * @param {string} button Target button index
+ * @returns {boolean} `true` if a mouse button has just been released, else `false`
+ */
+export function buttonReleased(button: number): boolean {
   return buttonStates[button]?.up;
 }
 
-/** @internal Prevents window input events from affecting the current input state*/
+/** @internal Prevents window input events from affecting the current input state */
 export function freezeInputState() {
   frozen = true;
 }
@@ -197,10 +223,13 @@ export function disposeInput() {
   window.removeEventListener("pointerdown", handlePointerEvent, true);
   window.removeEventListener("pointerup", handlePointerEvent, true);
 
-  debug("disposes input module");
+  debug("disposed input module");
 }
 
-/** @internal Window listener to handle keydown/keyup events */
+/**
+ * @internal Window listener to handle keydown/keyup events
+ * @param {KeyboardEvent} e The keyboard event
+ */
 function handleKeyEvent(e: KeyboardEvent) {
   if (frozen) return;
 
@@ -220,7 +249,10 @@ function handleKeyEvent(e: KeyboardEvent) {
   }
 }
 
-/** @internal Window listener to handle pointerdown/pointerup events */
+/**
+ * @internal Window listener to handle pointerdown/pointerup events
+ * @param {MouseEvent} e The mouse event
+ */
 function handlePointerEvent(e: MouseEvent) {
   if (frozen) return;
 
@@ -240,7 +272,11 @@ function handlePointerEvent(e: MouseEvent) {
   }
 }
 
-/** @internal Updates an input state depending on whether its corresponding key/button is being pressed */
+/**
+ * @internal Updates an input state depending on whether its corresponding key/button is being pressed
+ * @param {InputState} state The target input state
+ * @param {boolean} inputPressed Indicates whether the corresponding key/button is pressed
+ */
 function updateInputState(state: InputState, inputPressed: boolean) {
   state.down = !state.hold && inputPressed;
   state.up = state.hold && !inputPressed;

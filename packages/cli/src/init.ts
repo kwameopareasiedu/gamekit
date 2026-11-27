@@ -1,8 +1,8 @@
 import fs from "fs-extra";
 import { relative } from "node:path";
 import { execSync } from "node:child_process";
-import { PackageManagerName } from "shared/package-manager";
-import { packageManagers, writeFileTree } from "@/utils";
+import { PackageManagerName, packageManagers } from "shared/package-manager";
+import { writeFileTree } from "@/utils";
 import { FileTree } from "@/types";
 
 /** Initializes a new GameKit project */
@@ -117,6 +117,8 @@ function generateNewProjectFileTree(args: {
           "strict": true,
           "noEmit": true,
           "skipLibCheck": true,
+          "jsx": "react-jsx",
+          "jsxImportSource": "gamekit-engine/utils",
           "rootDir": ".",
           "paths": {
             "@/*": ["./src/*"]
@@ -166,10 +168,8 @@ function generateNewProjectFileTree(args: {
       import {defineConfig} from "gamekit-engine/utils/helpers";
       
       export default defineConfig({
-        packageManager: {
-          name: "${args.packageManagerName}",
-          version: "${args.packageManagerVersion}",
-        },
+        projectName: "${args.projectName}",
+        packageManager: "${args.packageManagerName}",
       });`,
     },
 
@@ -216,43 +216,7 @@ function generateNewProjectFileTree(args: {
       extension: "html",
     },
 
-    "src/index.html": {
-      content: `
-      <!doctype html>
-      <html lang="en">
-        <head>
-          <meta charset="UTF-8" />
-          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="_start.css" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>${args.projectName}</title>
-        </head>
-
-        <body>
-          <canvas id="__canvas" class="fixed top-0 left-0 w-screen h-screen z-10"></canvas>
-          <div id="__ui" class="fixed top-0 left-0 w-screen h-screen z-20"></div>
-          <div id="__loader" class="fixed top-0 left-0 w-screen h-screen z-30 flex flex-col items-center justify-center gap-2 bg-black">
-            <div class="size-16">
-              <img src="/favicon.svg" class="size-full object-contain" alt="Gamekit">
-            </div>
-    
-            <div class="size-8">
-              <img src="/loader.svg" class="size-full object-contain" alt="Loader">
-            </div>
-          </div>
-
-          <div id="__launcher" class="fixed top-0 left-0 w-screen h-screen z-50 grid place-items-center bg-black">
-            <button id="__launch-btn" class="px-4 py-2 rounded-lg border-2 border-gray-700 bg-white font-bold uppercase tracking-wider">
-              Launch Game
-            </button>
-          </div>
-
-          <script type="module" src="_start.ts"></script>
-        </body>
-      </html>`,
-    },
-
-    "src/main.ts": {
+    "src/main.tsx": {
       content: `
       import { init } from "gamekit-engine/core/app";
       import { createScene } from "gamekit-engine/core/scene";

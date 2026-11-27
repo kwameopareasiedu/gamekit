@@ -1,6 +1,4 @@
-import { boundsContains, boundsIntersect } from "@/utils/math";
-
-import { Bounds } from "@/types/shared";
+import { Bounds, boundsContains, boundsIntersect } from "@/utils/math";
 
 /** Represents an item area to be placed in the atlas */
 type Item = { id: string; w: number; h: number };
@@ -11,12 +9,22 @@ type AtlasOpts = { width: number; height: number; padding?: number };
 
 /** Represents layers of images and information about individual images in each layer */
 export interface ImageAtlas {
+  /** Map of packed rect information */
   readonly info: Record<string, Rect>;
+  /** List of image layers of this atlas */
   readonly images: HTMLImageElement[];
 }
 
-/** Creates a texture atlas from the provided images and also returns metadata */
-export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
+/**
+ * Creates a texture atlas from the provided images and also returns metadata
+ * @param {HTMLImageElement[]} images The images to pack into the atlas
+ * @param {AtlasOpts} opts Additional packing options
+ * @returns {Promise<ImageAtlas>} A promise which resolves to the newly create atlas object
+ */
+export async function createAtlas(
+  images: HTMLImageElement[],
+  opts: AtlasOpts,
+): Promise<ImageAtlas> {
   if (images.length === 0) throw new Error("atlas requires at least one image");
 
   const imageRects = packItems(
@@ -42,7 +50,6 @@ export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
     textures.push(texture);
 
     ctx!.clearRect(0, 0, canvas.width, canvas.height);
-    //    document.body.appendChild(texture);
   }
 
   for (const [rectId, rect] of imageRectEntries) {
@@ -63,8 +70,13 @@ export async function createAtlas(images: HTMLImageElement[], opts: AtlasOpts) {
   return { info: imageRects, images: textures } satisfies ImageAtlas as ImageAtlas;
 }
 
-/** @internal Packs a number of items into one or more rect layers */
-export function packItems(items: Item[], opts: AtlasOpts) {
+/**
+ * @internal Packs a number of items into one or more rect layers
+ * @param {Item[]} items The list of rect-like items to pack
+ * @param {AtlasOpts} opts Additional packing options
+ * @returns {Record<string, Rect>} A map of placements of the items
+ */
+export function packItems(items: Item[], opts: AtlasOpts): Record<string, Rect> {
   const padding = opts.padding ?? 0;
   const layers: Rect[][] = [[{ x: 0, y: 0, w: opts.width, h: opts.height, l: 0 }]];
   const placements: Record<string, Rect> = {};
@@ -92,8 +104,14 @@ export function packItems(items: Item[], opts: AtlasOpts) {
   return placements;
 }
 
-/** @internal Finds a region in the provided layers which can fit the provided item, or null */
-function findItemRect(layers: Rect[][], item: Item, opts: AtlasOpts) {
+/**
+ * @internal Finds a region in the provided layers which can fit the provided item, or null
+ * @param {Rect[][]} layers The rect layers to search in
+ * @param {Item} item Rect-like item to find a placement for
+ * @param {AtlasOpts} opts Additional packing options
+ * @returns {Rect | null} A suitable rect in the layers to fit the item, or null if item cannot fit
+ */
+function findItemRect(layers: Rect[][], item: Item, opts: AtlasOpts): Rect | null {
   const padding = opts.padding ?? 0;
   const itemWidth = item.w + 2 * padding;
   const itemHeight = item.h + 2 * padding;
@@ -133,7 +151,11 @@ function findItemRect(layers: Rect[][], item: Item, opts: AtlasOpts) {
   return itemRect;
 }
 
-/** @internal Subdivides the layer's maximal rects to make room for the given `rect` */
+/**
+ * @internal Subdivides the layer's maximal rects to make room for the given `rect`
+ * @param {Rect[]} layer The layer to subdivide
+ * @param {Rect} rect The rect to fit within the layer
+ */
 function placeRectInLayer(layer: Rect[], rect: Rect) {
   for (let ldx = layer.length - 1; ldx >= 0; ldx--) {
     const free = layer[ldx];

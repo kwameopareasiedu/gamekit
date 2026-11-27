@@ -2,6 +2,7 @@ import { FileTree, ProjectInfo, ProjectUpdate } from "@/types";
 import { assertGameKitRootDir, getProjectPaths, writeFileTree } from "@/utils";
 import fs from "fs-extra";
 import { relative } from "node:path";
+import { GameKitConfig } from "shared/gamekit-config";
 
 /**
  * Compares a current {@link ProjectInfo} to previous one, and modifies the project to match the
@@ -18,7 +19,6 @@ export async function update(
 
   if (!prevProjectInfo) updates.push({ type: "create-runtime" });
   if (projectInfo.env !== prevProjectInfo?.env) updates.push({ type: "update-env" });
-  if (projectInfo.html !== prevProjectInfo?.html) updates.push({ type: "update-html" });
   if (JSON.stringify(projectInfo.config) !== JSON.stringify(prevProjectInfo?.config))
     updates.push({ type: "update-config" });
   if (projectInfo.publicDirMTimeMs !== prevProjectInfo?.publicDirMTimeMs)
@@ -30,13 +30,10 @@ export async function update(
         await createRuntime(rootDir);
         break;
       case "update-config":
-        updateConfig(rootDir);
+        await updateConfig(rootDir, projectInfo.config);
         break;
       case "update-env":
         await updateEnv(rootDir);
-        break;
-      case "update-html":
-        updateHtml(rootDir);
         break;
       case "update-public-dir":
         updatePublicDir(rootDir);
@@ -86,6 +83,8 @@ async function createRuntime(rootDir: string) {
           "noUnusedParameters": true,
           "erasableSyntaxOnly": true,
           "noFallthroughCasesInSwitch": true,
+          "jsx": "react-jsx",
+          "jsxImportSource": "gamekit-engine/utils",
           "rootDir": "../../",
           "paths": {
             "@/*": ["../../src/*"]
@@ -125,41 +124,28 @@ async function createRuntime(rootDir: string) {
           },
         },
         server: {
+          host: "0.0.0.0",
           fs: {
             allow: [__dirname, srcRoot],
           },
+        },
+        oxc: {
+          jsx: { development: false },
         }
       });`,
     },
 
-    "index.html": {
-      content: `
-      <!doctype html>
-      <html lang="en">
-        <head>
-          <meta charset="UTF-8" />
-          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="_start.css" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>GameKit Project</title>
-        </head>
-
-        <body>
-          <script type="module" src="_start.ts"></script>
-        </body>
-      </html>`,
-    },
-
     "_start.ts": {
       content: `
-      import { __internal__registerAssetUrls } from "gamekit-engine/core/assets";
+      import { __hideLauncher } from "gamekit-engine/core/app";
+      import { __registerAssetUrls } from "gamekit-engine/core/assets";
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type ModuleNamespace = Record<string, any> & { [Symbol.toStringTag]: "Module" };
 
       if (import.meta.hot) {
         import.meta.hot.accept(
-          "../../src/main.ts",
+          "../../src/main",
           (mod: ModuleNamespace | undefined) => {
             if (mod && "default" in mod) {
               mod.default();
@@ -168,7 +154,7 @@ async function createRuntime(rootDir: string) {
         );
       }
       
-      await __internal__registerAssetUrls(
+      await __registerAssetUrls(
         import.meta.glob("@/assets/**/*.*", {
           import: "default",
           query: "?url",
@@ -179,15 +165,13 @@ async function createRuntime(rootDir: string) {
       const { default: launch } = await import("@/main"); 
 
       if (typeof launch !== "function") {
-        throw "main.ts: no default function export";
+        throw "main.tsx: no default function export";
       }
       
       const launchButton = document.querySelector("#__launch-btn")!;
 
       launchButton.addEventListener("click", async () => {
-        const launchDiv = document.querySelector("#__launcher")!;
-        (launchDiv as HTMLDivElement).hidden = true;
-
+        __hideLauncher();
         await launch();
       });`,
     },
@@ -196,6 +180,8 @@ async function createRuntime(rootDir: string) {
       content: `
       @import "tailwindcss";
       @import "../../src/main.css";
+      
+      @source "../../src";
       
       html {
         background-color: black;
@@ -209,8 +195,79 @@ async function createRuntime(rootDir: string) {
   await writeFileTree(runtimeDir, fileTree);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function updateConfig(_: string) {}
+async function updateConfig(rootDir: string, config: GameKitConfig) {
+  let viteDevOptions = "";
+
+  if (config.development?.host) viteDevOptions += ` --host ${config.development?.host}`;
+  if (config.development?.port) viteDevOptions += ` --port ${config.development?.port}`;
+  if (config.development?.base) viteDevOptions += ` --base ${config.development?.base}`;
+
+  let viteBuildOptions = "";
+
+  if (config.build?.base) viteBuildOptions += ` --base ${config.build?.base}`;
+
+  const fileTree: FileTree = {
+    "package.json": {
+      content: `
+      {
+        "name": "runtime",
+        "private": true,
+        "version": "0.0.0",
+        "type": "module",
+        "scripts": {
+          "dev": "../../node_modules/.bin/vite ${viteDevOptions}",
+          "build": "../../node_modules/.bin/tsc && ../../node_modules/.bin/vite build ${viteBuildOptions}",
+          "preview": "../../node_modules/.bin/vite preview"
+        },
+        "devDependencies": {
+          "typescript": "~6.0.2",
+          "vite": "^8.2.0"
+        }
+      }`,
+    },
+
+    "index.html": {
+      content: `
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+          <link rel="stylesheet" href="_start.css" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>${config.projectName}</title>
+          ${config.html?.head?.join("\n") ?? ""}
+        </head>
+
+        <body>
+          <canvas id="__canvas" class="fixed top-0 left-0 w-screen h-screen z-10"></canvas>
+          <div id="__ui" class="fixed top-0 left-0 w-screen h-screen z-20 translate-0 overflow-hidden"></div>
+          <div id="__loader" class="fixed top-0 left-0 w-screen h-screen z-30 flex flex-col items-center justify-center gap-2 bg-black">
+            <div class="size-16">
+              <img src="/favicon.svg" class="size-full object-contain" alt="${config.projectName} icon">
+            </div>
+    
+            <div class="size-8">
+              <img src="/loader.svg" class="size-full object-contain" alt="Loader">
+            </div>
+          </div>
+
+          <div id="__launcher" class="fixed top-0 left-0 w-screen h-screen z-50 grid place-items-center bg-black">
+            <button id="__launch-btn" class="px-4 py-2 rounded-lg border-2 border-gray-700 bg-white font-bold uppercase tracking-wider">
+              Launch Game
+            </button>
+          </div>
+
+          <script type="module" src="_start.ts"></script>
+          ${config.html?.script?.join("\n") ?? ""}
+        </body>
+      </html>`,
+    },
+  };
+
+  const { runtimeDir } = getProjectPaths(rootDir);
+  await writeFileTree(runtimeDir, fileTree);
+}
 
 async function updateEnv(rootDir: string) {
   const { envFile, runtimeEnvFile, workspaceEnvTypesFile } = getProjectPaths(rootDir);
@@ -242,11 +299,6 @@ async function updateEnv(rootDir: string) {
       }`,
     },
   });
-}
-
-function updateHtml(rootDir: string) {
-  const { htmlFile, runtimeHtmlFile } = getProjectPaths(rootDir);
-  fs.copyFileSync(htmlFile, runtimeHtmlFile);
 }
 
 function updatePublicDir(rootDir: string) {

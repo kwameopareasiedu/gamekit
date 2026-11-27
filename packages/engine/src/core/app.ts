@@ -9,25 +9,35 @@ import {
 } from "@/core/scene";
 import { debug, error, setTimeDelta } from "@/utils/helpers";
 import { disposeInput, freezeInputState, initInput, resetInputState } from "@/core/input";
-import { disposeRenderer, initRenderer, setResolution, updateView } from "@/core/renderer";
+import { disposeRenderer, initRenderer, updateRenderer } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
-import { cameraUpdated, resetCameraUpdated } from "@/core/camera";
+import { getCamera } from "@/core/camera";
 import { disposeAudio, initAudio } from "@/core/audio";
 
+const camera = getCamera();
 let appIsRunning = false;
 let resolution: Resolution = resolutions.hd;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
-let lastFrameTime = 0;
+let lastFrameTimeMs = 0;
 
-/** Initializes GameKit and starts the fixed-step game loop */
-export async function init(args: { initialScene: Scene; resolution?: Resolution }) {
+/**
+ * Initializes the GameKit framework
+ * @param args Init arguments
+ */
+export async function init(args: {
+  /** First scene to load after the app is initialized */
+  initialScene: Scene;
+  /** Viewport resolution which determines the scaling aspect ratio */
+  resolution?: Resolution;
+}) {
   if (appIsRunning) {
     debug("updating application");
     resolution = args.resolution ?? resolutions.hd;
 
-    setResolution(resolution);
+    updateRenderer({ resolution });
+    __hideLauncher();
 
     hmrAvailable = true;
     return;
@@ -35,6 +45,7 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   debug("creating application");
   resolution = args.resolution ?? resolutions.hd;
+  __hideLauncher();
 
   initInput();
   initAudio();
@@ -49,58 +60,71 @@ export async function init(args: { initialScene: Scene; resolution?: Resolution 
 
   if (currentScene) {
     toggleLoader(true);
-    await startScene(currentScene);
     setCurrentScene(currentScene);
+    await startScene(currentScene);
     toggleLoader(false);
   }
 
-  await processFrame();
+  lastFrameTimeMs = performance.now();
+
+  requestAnimationFrame(processFrame);
 
   debug("started application");
 }
 
-/** Stages a scene to be loaded in after the current frame */
+/**
+ * Stages a scene to be loaded in after the current frame
+ * @param scene Non-null scene to load
+ */
 export function loadScene(scene: Scene) {
   if (!scene) throw new Error("cannot load a null scene");
   stagedScene = scene;
 }
 
-/** Notifies the application to quit */
+/** Quits the current application after the current frame */
 export function quit() {
   appIsRunning = false;
 }
 
-/** Returns the current resolution */
-export function getResolution() {
+/**
+ * Returns the current resolution
+ * @returns {Resolution} The current resolution
+ */
+export function getResolution(): Resolution {
   return resolution;
 }
 
+/** Hides the launcher overlay div (Called in _start.ts) */
+export function __hideLauncher() {
+  const launchDiv = document.querySelector("#__launcher")!;
+  (launchDiv as HTMLDivElement).hidden = true;
+}
+
 /** @internal Processes a frame in the game loop */
-async function processFrame() {
+async function processFrame(currentFrameTimeMs: number) {
   try {
     if (appIsRunning) {
-      const currentFrameTime = performance.now();
-      const timeDelta = 0.001 * (currentFrameTime - lastFrameTime);
-      lastFrameTime = currentFrameTime;
+      const timeDelta = 0.001 * (currentFrameTimeMs - lastFrameTimeMs);
+      lastFrameTimeMs = currentFrameTimeMs;
 
       setTimeDelta(timeDelta);
 
       freezeInputState();
 
       if (currentScene) {
-        await updateScene(currentScene);
+        updateScene(currentScene);
       }
 
       resetInputState();
 
       if (currentScene) {
-        if (cameraUpdated()) {
-          updateView();
-          resetCameraUpdated();
+        if (camera.dirty) {
+          updateRenderer({ camera });
+          camera.dirty = false;
         }
 
-        await renderScene(currentScene);
-        await flushScene(currentScene, hmrAvailable);
+        renderScene(currentScene);
+        flushScene(currentScene, hmrAvailable);
       }
 
       if (stagedScene) {
@@ -112,8 +136,8 @@ async function processFrame() {
 
         currentScene = stagedScene;
 
-        await startScene(currentScene);
         setCurrentScene(currentScene);
+        await startScene(currentScene);
 
         stagedScene = null;
 

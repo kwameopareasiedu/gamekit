@@ -3,22 +3,8 @@ import { extname, resolve } from "node:path";
 import fs from "fs-extra";
 import chalk from "chalk";
 import { FileTree } from "@/types";
-import { PackageManager, PackageManagerName } from "shared/package-manager";
 
-export const packageManagers: Record<PackageManagerName, PackageManager> = {
-  [PackageManagerName.YARN]: {
-    name: PackageManagerName.YARN,
-    commands: { run: "yarn", version: "yarn -v" },
-    postInitSteps: ["yarn install", "yarn dev"],
-  },
-  [PackageManagerName.NPM]: {
-    name: PackageManagerName.NPM,
-    commands: { run: "npm run", version: "npm -v" },
-    postInitSteps: ["npm install", "npm run dev"],
-  },
-};
-
-/** Ensures that the given `dir` is a GameKit project or throws an error */
+/** Ensures that the given `dir` is a GameKit project else throws an error */
 export function assertGameKitRootDir(dir: string) {
   const { configFile } = getProjectPaths(dir);
 
@@ -33,7 +19,6 @@ export function getProjectPaths(rootDir: string) {
     envFile: resolve(rootDir, ".env"),
     configFile: resolve(rootDir, "gamekit.config.ts"),
     srcDir: resolve(rootDir, "src"),
-    htmlFile: resolve(rootDir, "src/index.html"),
     publicDir: resolve(rootDir, "src/public"),
     workspaceDir: resolve(rootDir, "gamekit"),
     workspaceEnvTypesFile: resolve(rootDir, "gamekit/env.d.ts"),
@@ -62,7 +47,7 @@ export function getPrettierConfig(args: { filePath: string }): Options {
 }
 
 /**
- * Writes the given `FileTree` object to the file system, formatting each file according to its
+ * Writes the given file tree object to the file system, formatting each file according to its
  * extension and overwriting existing files.
  */
 export async function writeFileTree(rootDir: string, tree: FileTree) {

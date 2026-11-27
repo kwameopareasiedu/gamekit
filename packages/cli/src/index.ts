@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
-import { error, getGameKitAsciiArt, info, packageManagers, parseErrorMessage } from "@/utils";
 import { basename, isAbsolute, relative, resolve } from "node:path";
+import { PackageManagerName, packageManagers } from "shared/package-manager";
+import { error, getGameKitAsciiArt, info, parseErrorMessage } from "@/utils";
+import { input, select } from "@inquirer/prompts";
 import { Command } from "commander";
 import fs from "fs-extra";
-import { input, select } from "@inquirer/prompts";
-import { PackageManagerName } from "shared/package-manager";
 import { init } from "@/init";
 import { compile } from "@/compile";
 import { run } from "@/run";
@@ -16,7 +16,7 @@ const packageInfo = JSON.parse(
 
 const cli = new Command("gamekit");
 cli.description(packageInfo.description);
-cli.version(packageInfo.version, "-v");
+cli.version(packageInfo.version, "-v, --version");
 cli.addHelpText("beforeAll", getGameKitAsciiArt());
 
 cli

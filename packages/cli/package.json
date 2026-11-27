@@ -1,7 +1,7 @@
 {
   "name": "gamekit-cli",
   "version": "0.2.0",
-  "description": "CLI for the gamekit game engine",
+  "description": "CLI for the GameKit engine",
   "author": "Kwame Opare Asiedu",
   "license": "MIT",
   "bin": {

@@ -1,74 +1,108 @@
 import { Entity } from "@/core/entity";
 import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 
-import { HmrAware } from "@/types/shared";
-
-export type BaseSystemState = Record<string, Any>;
-
 /** Represents a system event instance */
 export interface SystemEvent<D> {
+  /** Unique event type name */
   readonly type: string;
+  /** Optional event data */
   readonly data: D;
 }
 
-/** @internal Built in system event names enum */
-export enum NativeSystemEvent {
+/** Built-in system event names enum */
+export enum DefaultSystemEvent {
   ADD_ENTITY = "gamekit::add-entity",
   REMOVE_ENTITY = "gamekit::remove-entity",
 }
 
-/** Systems are processors for component data. Systems are essentially behavior functions */
-export interface System<S extends BaseSystemState> extends HmrAware {
-  /** Wait time between update calls in seconds */
+/** Systems implement behavior on entities which have required components */
+export interface System<S extends object> {
+  /** @internal The name of the system */
+  readonly __name: string;
+  /** @internal Wait time between update calls in seconds */
   readonly updateInterval: number;
-  /** A unique key of the sorted system's component ids */
+  /** @internal The system's component archetype */
   readonly componentArchetype: string;
-  /** Component ids to filter entities passed to the lifecycle functions */
-  readonly componentIds?: string[];
-  /** Creates the initial state for this system inside it's registered scene */
-  readonly createState?: () => S | Promise<S>;
-  /** Called **once** to initialize the system */
+  /** @internal Called to create the initial state for this system */
+  readonly createState?: () => S;
+  /** @internal Called **once** to initialize the system */
   readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
-  /** Called every frame to update the system */
-  readonly update?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
-  /** Called every frame to react to events generated in the update phase */
+  /** @internal Called every frame to update the system */
+  readonly update?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** @internal Called every frame to react to events generated in the update phase */
   readonly react?: (args: {
     state: S;
     entities: Array<Entity>;
     events: Record<string, SystemEvent<Any>[]>;
-  }) => void | Promise<void>;
-  /** Called every frame to render the system */
-  readonly render?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
-  /** Called after every frame to run cleanup before the next frame */
-  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
-  /** Called **once** to run cleanup when the scene is being disposed */
+  }) => void;
+  /** @internal Called every frame to render the system */
+  readonly render?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** @internal Called after every frame to run cleanup before the next frame */
+  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** @internal Called **once** to run cleanup when the scene is being disposed */
   readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  /** @internal Countdown to next update tick */
+  updateCountdown: number;
+  /** @internal Current state object */
+  state: S;
 }
 
-/** Creates and returns a system */
-export function createSystem<S extends BaseSystemState>(
-  args: Omit<
-    System<S>,
-    keyof HmrAware | "updateInterval" | "componentIds" | "componentArchetype"
-  > & {
-    /** Unique system id in scene */
-    readonly id: System<S>["__id"];
-    /** A unique key of the sorted system's component ids */
-    readonly componentFactories?: ComponentFactory<never, object>[];
-    /** Wait time between update calls in milliseconds (E.g. A value of 50 means update every 50ms) */
-    readonly updateIntervalMs?: number;
-  },
-) {
+/**
+ * Creates a system
+ * @param args System creation arguments
+ * @returns {System} The newly created system
+ */
+export function createSystem<S extends object>(args: {
+  /** Unique name of the system */
+  readonly name: string;
+  /** A list of components an entity must possess to be processed by this system */
+  readonly deps?: ComponentFactory<never, object, boolean>[];
+  /** Number of milliseconds to wait between update calls */
+  readonly updateIntervalMs?: number;
+  /** Called to create the initial state for this system */
+  readonly createState?: () => S;
+  /** Called **once** to initialize the system */
+  readonly start?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+  /** Called every frame to update the system */
+  readonly update?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** A map of events to listen out for paired with their callback function */
+  readonly react?: Record<string, (args: { data: Any; entities: Entity[]; state: S }) => void>;
+  /** Called every frame to render the system */
+  readonly render?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** Called after every frame to run cleanup before the next frame */
+  readonly flush?: (args: { state: S; entities: Array<Entity> }) => void;
+  /** Called **once** to run cleanup when the scene is being disposed */
+  readonly dispose?: (args: { state: S; entities: Array<Entity> }) => void | Promise<void>;
+}): System<S> {
+  const reactFn = args.react
+    ? ({ events, entities, state }: Parameters<NonNullable<System<S>["react"]>>[0]) => {
+        for (const evtName in args.react) {
+          const matchingEvents = evtName in events ? events[evtName] : null;
+
+          if (matchingEvents) {
+            const evtReactFn = args.react[evtName];
+
+            for (const ev of matchingEvents) {
+              evtReactFn({ data: ev.data, state, entities });
+            }
+          }
+        }
+      }
+    : undefined;
+
+  const updateInterval = 0.001 * Math.max(0, args.updateIntervalMs || 0);
+
+  //noinspection UnnecessaryLocalVariableJS
   const system: System<S> = {
-    __id: args.id,
-    __version: Date.now(),
-    updateInterval: 0.001 * Math.max(0, args.updateIntervalMs || 0),
-    componentIds: args.componentFactories?.map((factory) => factory.__id),
-    componentArchetype: computeComponentArchetype(args.componentFactories),
+    __name: args.name,
+    updateInterval: updateInterval,
+    componentArchetype: computeComponentArchetype(args.deps),
+    updateCountdown: updateInterval,
     createState: args.createState,
+    state: {} as S,
     start: args.start,
     update: args.update,
-    react: args.react,
+    react: reactFn,
     render: args.render,
     flush: args.flush,
     dispose: args.dispose,

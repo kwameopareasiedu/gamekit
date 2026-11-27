@@ -6,8 +6,7 @@
     },
     "dev": {
       "persistent": true,
-      "cache": false,
-      "dependsOn": ["gamekit-engine#build"]
+      "cache": false
     }
   }
 }

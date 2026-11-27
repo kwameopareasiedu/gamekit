@@ -1,15 +1,15 @@
 import { debug } from "@/utils/helpers";
 import { ensureAudioContext as getAudioContext } from "@/core/audio";
 
-/** @internal The URL map of the consumer project's `assets` directory */
 const assetUrls: Record<string, string> = {};
-/** @internal Internal image download cache */
 const imageCache: Record<string, HTMLImageElement> = {};
-/** @internal Internal audio download cache */
 const audioCache: Record<string, AudioBuffer> = {};
 
-/** Asset URLs import registrant (Called in _start.ts) */
-export async function __internal__registerAssetUrls($assetUrls: Record<string, string>) {
+/**
+ * Asset URLs import registrant (Called in _start.ts)
+ * @param {Record<string, string>} $assetUrls Map of asset names to absolute paths
+ */
+export async function __registerAssetUrls($assetUrls: Record<string, string>) {
   for (const [key, value] of Object.entries($assetUrls)) {
     const newKey = key.split("../../src/assets/")[1];
     assetUrls[newKey] = value;
@@ -18,8 +18,21 @@ export async function __internal__registerAssetUrls($assetUrls: Record<string, s
   debug("registered asset urls", assetUrls);
 }
 
-/** Asynchronously downloads an image asset, caches it and returns it */
-export async function downloadImageAsset(src: string) {
+/**
+ * Converts an asset source path to its full URL
+ * @param {string} src Relative asset path from the `assets` directory
+ * @returns {string} The fully qualified URL to the asset
+ */
+export function getAssetUrl(src: string): string {
+  return assetUrls[src];
+}
+
+/**
+ * @internal Asynchronously downloads an image asset, caches it and returns it
+ * @param {string} src Relative image asset path from the `assets` directory
+ * @returns {Promise<HTMLImageElement>} A promise which resolves to the downloaded image asset
+ */
+export async function fetchImageAsset(src: string): Promise<HTMLImageElement> {
   if (imageCache[src]) return imageCache[src];
 
   const url = assetUrls[src];
@@ -32,8 +45,12 @@ export async function downloadImageAsset(src: string) {
   return image;
 }
 
-/** Asynchronously downloads an audio asset, caches it and returns it */
-export async function downloadAudioAsset(src: string) {
+/**
+ * @internal Asynchronously downloads an audio asset, caches it and returns it
+ * @param {string} src Relative audio asset path from the `assets` directory
+ * @returns {Promise<AudioBuffer>} A promise which resolves to the downloaded audio asset
+ */
+export async function fetchAudioAsset(src: string): Promise<AudioBuffer> {
   if (audioCache[src]) return audioCache[src];
 
   const audioCtx = getAudioContext();
@@ -46,15 +63,23 @@ export async function downloadAudioAsset(src: string) {
   return audioBuffer;
 }
 
-/** Synchronously returns a cached image asset */
-export function getImageAsset(src: string) {
+/**
+ * Returns a cached image asset
+ * @param {string} src Relative image asset path from the `assets` directory
+ * @returns {HTMLImageElement} The cached image asset
+ */
+export function getImageAsset(src: string): HTMLImageElement {
   if (imageCache[src]) return imageCache[src];
 
   throw new Error(`no cached image asset: ${src}`);
 }
 
-/** Synchronously returns a cached audio asset */
-export function getAudioAsset(src: string) {
+/**
+ * Returns a cached audio asset
+ * @param {string} src Relative audio asset path from the `assets` directory
+ * @returns {AudioBuffer} The cached audio asset
+ */
+export function getAudioAsset(src: string): AudioBuffer {
   if (audioCache[src]) return audioCache[src];
 
   throw new Error(`no cached audio asset: ${src}`);

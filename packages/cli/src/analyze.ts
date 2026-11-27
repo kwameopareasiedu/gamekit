@@ -12,18 +12,15 @@ import { ProjectInfo } from "@/types";
 export async function analyze(rootDir: string) {
   assertGameKitRootDir(rootDir);
 
-  const { packageJsonFile, envFile, configFile, htmlFile, publicDir, getWorkspaceConfigFile } =
+  const { packageJsonFile, envFile, configFile, publicDir, getWorkspaceConfigFile } =
     getProjectPaths(rootDir);
 
   const workspaceConfigFile = getWorkspaceConfigFile();
 
   if (!fs.existsSync(resolve(envFile))) throw `.env: file is missing`;
   if (!fs.existsSync(resolve(configFile))) throw `gamekit.config.ts: file is missing`;
-  if (!fs.existsSync(resolve(htmlFile))) throw `src/index.html: file is missing`;
 
   const envContent = fs.readFileSync(envFile, { encoding: "utf-8" });
-  const htmlContent = fs.readFileSync(htmlFile, { encoding: "utf-8" });
-
   const packageJson = fs.readJSONSync(packageJsonFile);
   const externalDeps = [
     ...Object.keys(packageJson.dependencies),
@@ -60,7 +57,6 @@ export async function analyze(rootDir: string) {
 
   const projectInfo: ProjectInfo = {
     env: envContent,
-    html: htmlContent,
     publicDirMTimeMs,
     config,
   };
