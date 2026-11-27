@@ -9,6 +9,7 @@ import fs from "fs-extra";
 import { init } from "@/init";
 import { compile } from "@/compile";
 import { run } from "@/run";
+import build from "@/build";
 
 const packageInfo = JSON.parse(
   fs.readFileSync(resolve(__dirname, "../package.json"), { encoding: "utf-8" }),
@@ -86,6 +87,18 @@ cli
   .action(async () => {
     try {
       await run(process.cwd());
+    } catch (err) {
+      error(parseErrorMessage(err));
+      process.exit(-1);
+    }
+  });
+
+cli
+  .command("build")
+  .description("Builds a GameKit project for deployment")
+  .action(async () => {
+    try {
+      await build(process.cwd());
     } catch (err) {
       error(parseErrorMessage(err));
       process.exit(-1);
