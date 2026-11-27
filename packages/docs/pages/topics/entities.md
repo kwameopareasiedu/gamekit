@@ -26,7 +26,7 @@ Create an entity using the `createEntity` function as shown below:.
 
 ```typescript
 import { createEntity } from "gamekit-engine/core/entity";
-import { $transform, $sprite } from "gamekit-engine/prefabs/component";
+import { $transform, $sprite } from "gamekit-engine/core/prefabs";
 
 export const player = createEntity("player", [
   $transform(),

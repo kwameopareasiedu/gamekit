@@ -88,7 +88,7 @@ Certain components require asset files to operate. The `$sprite` component requi
 image file, while the `$audioSource` component required a path to an audio file.
 
 ```typescript
-import { $sprite, $audioSource } from "gamekit-engine/prefabs/component";
+import { $sprite, $audioSource } from "gamekit-engine/core/prefabs";
 
 const sprite = $sprite({ src: "path-to-image-file" })
 const audioSource = $audioSource({ src: "path-to-audio-file" })

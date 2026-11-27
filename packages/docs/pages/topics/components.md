@@ -123,7 +123,7 @@ GameKit ships a number of built-in components which we'll explore here.
 Creates a metadata component for an entity.
 
 ```typescript
-import { $metadata } from "gamekit-engine/prefabs/component";
+import { $metadata } from "gamekit-engine/core/prefabs";
 
 const metadata = $metadata({
   id: string,           // Id string (Required)
@@ -138,7 +138,7 @@ const metadata = $metadata({
 Creates a transform component for an entity. This contains position, rotation and scale data.
 
 ```typescript
-import { $transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/core/prefabs";
 
 const transform = $transform({
   pos: [number, number],    // Position (Optional)
@@ -152,7 +152,7 @@ const transform = $transform({
 Creates a sprite component for an entity. This contains data used to render an image.
 
 ```typescript
-import { $sprite } from "gamekit-engine/prefabs/component";
+import { $sprite } from "gamekit-engine/core/prefabs";
 
 const sprite = $sprite({
   src: string                             // Relative path to image file from the `src/assets` directory (Required)
@@ -171,7 +171,7 @@ Creates an animated sprite component for an entity. This contains data used to r
 animation.
 
 ```typescript
-import { $animatedSprite } from "gamekit-engine/prefabs/component";
+import { $animatedSprite } from "gamekit-engine/core/prefabs";
 
 const animatedSprite = $animatedSprite({
   src: string                   // Relative path to image file from the `src/assets` directory (Required)
@@ -190,7 +190,7 @@ Creates an audio source component for an entity. This contains data used to play
 entity.
 
 ```typescript
-import { $audioSource } from "gamekit-engine/prefabs/component";
+import { $audioSource } from "gamekit-engine/core/prefabs";
 
 type AudioEffect =
   | { id: string; type: "delay"; delayTime: number }
