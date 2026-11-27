@@ -1,4 +1,4 @@
-# GameKit Engine TODO
+# Notes
 
 - [ ] Add jsdoc comments to all function arguments
 - [ ] Implement "Launch" button to be pressed by user before game is launched. This user action is
