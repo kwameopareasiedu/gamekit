@@ -1,8 +1,4 @@
-import { createSystem, DefaultSystemEvent } from "@/core/system";
-import { bufferImage } from "@/core/renderer";
-import { getImageAsset } from "@/core/assets";
-import { Entity, getEntityComponent } from "@/core/entity";
-import { $animatedSprite, $audioSource, $sprite, $transform } from "@/prefabs/component";
+import { createComponentFactory } from "@/core/component";
 import {
   AudioEffect,
   configurePlayback,
@@ -10,12 +6,184 @@ import {
   disposePlayback,
   getListenerOrientation,
 } from "@/core/audio";
+import { Flip } from "@/utils/types";
+import {
+  Bounds,
+  clamp,
+  cycle,
+  Vector2,
+  vectorDistance,
+  vectorDot,
+  worldPointToLocal,
+} from "@/utils/math";
+import { createSystem, DefaultSystemEvent } from "@/core/system";
+import { Entity, getEntityComponent } from "@/core/entity";
 import { getCamera } from "@/core/camera";
-import { clamp, cycle, Vector2, vectorDistance, vectorDot, worldPointToLocal } from "@/utils/math";
-import { getTimeDelta } from "@/utils/helpers";
+import { getAssetUrl, getImageAsset } from "@/core/assets";
+import { cn, getTimeDelta } from "@/utils/helpers";
+import { bufferImage } from "@/core/renderer";
+import { JSX } from "@/utils/jsx-runtime";
+import { onmount, onunmount, ref } from "@/core/ui";
 
 const MUFFLER_EFFECT_NAME = "gamekit::spatial-muffler-lowpass";
 const OPEN_CUTOFF = 20000;
+
+/** Creates a metadata component containing data used to identify an entity */
+export const $metadata = createComponentFactory({
+  name: "gamekit::$metadata",
+  get: (data: {
+    /** Unique entity id */
+    id: string;
+    /** Optional entity description */
+    description?: string;
+    /** Optional entity tags */
+    tags?: string[];
+    /** Optional entity categories */
+    categories?: string[];
+  }) => data,
+});
+
+/** Creates a transform component containing position, rotation and scale data */
+export const $transform = createComponentFactory({
+  name: "gamekit::$transform",
+  get: (data?: {
+    /** Position array [x, y] */
+    pos?: [number, number];
+    /** Rotation in radian */
+    rot?: number;
+    /** Scale array [sx, sy] */
+    scale?: [number, number];
+  }) => {
+    return {
+      pos: data?.pos ?? [0, 0],
+      rot: data?.rot ?? 0,
+      scale: data?.scale ?? [1, 1],
+    };
+  },
+  hmr: false,
+});
+
+/** Creates a sprite component containing data used to render a sprite image */
+export const $sprite = createComponentFactory({
+  name: "gamekit::$sprite",
+  get: (data: {
+    /** Relative path from the `assets` directory */
+    src: string;
+    /** Dimensions of the rendered sprite [w, h] */
+    size?: [number, number];
+    /** Offset of the sprite from the center [x, y] */
+    offset?: [number, number];
+    /** Index of layer on which to draw. Higher layers are drawn on top of lower ones */
+    layer?: number;
+    /** Indicates how the sprite is flipped */
+    flip?: Flip;
+    /** The [x, y, w, h] cropping bounds */
+    crop?: Bounds;
+    /** The opacity of the sprite */
+    opacity?: number;
+  }) => {
+    return {
+      src: data.src,
+      size: data.size ?? [24, 24],
+      offset: data.offset ?? [0, 0],
+      layer: Math.max(0, data.layer ?? 0),
+      flip: data.flip ?? false,
+      crop: data.crop ?? [0, 0, 0, 0],
+      opacity: data.opacity ?? 1,
+    };
+  },
+  deps: [$transform],
+  singleton: false,
+});
+
+/** Creates an animated sprite component containing data used to render a spritesheet animation */
+export const $animatedSprite = createComponentFactory({
+  name: "gamekit::$animated-sprite",
+  get: (data: {
+    /** Relative path from the `assets` directory */
+    src: string;
+    /** Dimensions of the rendered sprite [w, h] */
+    size: [number, number];
+    /** Dimensions of each sprite in the sprite sheet [w, h] */
+    spriteSize: [number, number];
+    /** Duration of the entire animation in milliseconds */
+    durationMs: number;
+    /** Offset of the sprite from the center [x, y] */
+    offset?: [number, number];
+    /** Index of layer on which to draw. Higher layers are drawn on top of lower ones */
+    layer?: number;
+    /** The opacity of the sprite */
+    opacity?: number;
+  }) => {
+    return {
+      src: data.src,
+      size: data.size,
+      spriteSize: data.spriteSize,
+      totalDuration: 0.001 * data.durationMs,
+      layer: Math.max(0, data.layer ?? 0),
+      opacity: data.opacity ?? 1,
+      offset: data.offset ?? [0, 0],
+      spriteBounds: [] as Bounds[],
+      spriteIndex: 0,
+      spriteDuration: 0,
+    };
+  },
+  deps: [$transform],
+  singleton: false,
+});
+
+/** Creates an audio source component containing data used to control audio playback */
+export const $audioSource = createComponentFactory({
+  name: "gamekit::$audio-source",
+  get: (data: {
+    /** Relative path from the `assets` directory */
+    src: string;
+    /** Indicates if the playback is looping */
+    loop?: boolean;
+    /** Indicates if the playback should start automatically */
+    autoplay?: boolean;
+    /** Speed of the playback */
+    speed?: number;
+    /** Normalized volume of the playback */
+    volume?: number;
+    /** ID of channel to attach to playback */
+    channelId?: string;
+    /** List of audio effects to apply to playback */
+    effects?: AudioEffect[];
+    /** Spatial options of the playback. Setting this enables spatialization of the playback */
+    spatial?: {
+      /** Minimum distance from the audio listener at which the playback is at max volume */
+      minDistance: number;
+      /** Maximum distance from the audio listener at which the playback is effectively muted */
+      maxDistance: number;
+      /** Curve function to use for falloff computation */
+      falloff: "lin" | "log" | "exp";
+    };
+    onend?: () => void;
+  }) => {
+    if (data.spatial) {
+      if (data.spatial.minDistance < 0) {
+        throw new Error("audioSource spatial minDistance cannot be less than 0");
+      } else if (data.spatial.maxDistance < data.spatial.minDistance) {
+        throw new Error("audioSource spatial maxDistance cannot be less than maxDistance");
+      }
+    }
+
+    return {
+      src: data.src,
+      loop: data.loop ?? false,
+      autoplay: data.autoplay ?? false,
+      channelId: data.channelId,
+      volume: data.volume ?? 1,
+      speed: data.speed ?? 1,
+      effects: data.effects,
+      spatial: data.spatial,
+      onend: data.onend,
+      playback: -1,
+    };
+  },
+  deps: [$transform],
+});
 
 /** @internal A system responsible for rendering sprite components in entities */
 export const $spriteRenderer = createSystem({
@@ -236,3 +404,55 @@ export const $audioPlayer = createSystem({
     }
   },
 });
+
+interface SVGProps extends Partial<JSX.IntrinsicElements["div"]> {
+  /** Relative path from the `assets` directory */
+  src: string;
+}
+
+/**
+ * A component which renders SVG asset files (E.g: `/src/assets/icon1.svg`)
+ *
+ * ```jsx
+ *  <SVG path="icon1.svg" class="text-green-500" />
+ * ```
+ */
+export function SVG({ src, class: _class, ...props }: SVGProps) {
+  const root = ref<HTMLDivElement>();
+
+  onmount(() => {
+    const url = getAssetUrl(src);
+
+    fetch(url).then(async (res) => {
+      if (!res.ok) throw new Error(`svg asset: ${src} not found`);
+
+      const markup = await res.text();
+      if (!markup.startsWith("<svg"))
+        throw new Error(`svg asset: ${src} does not start with "<svg"`);
+
+      root.value!.innerHTML = markup;
+    });
+  });
+
+  onunmount(() => {
+    root.value!.innerHTML = "";
+  });
+
+  return <div ref={root} class={cn("gamekit__svg", _class)} {...props} />;
+}
+
+interface ImgProps extends Partial<JSX.IntrinsicElements["img"]> {
+  /** Relative path from the `assets` directory */
+  src: string;
+}
+
+/**
+ * A component which renders images from the assets (E.g: `/src/assets/icon1.img`)
+ *
+ * ```jsx
+ *  <Img src="icon1.img" />
+ * ```
+ */
+export function Img({ src, alt, ...props }: ImgProps) {
+  return <img src={getAssetUrl(src)} alt={alt} {...props} />;
+}

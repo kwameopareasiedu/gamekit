@@ -5,7 +5,6 @@ import { createTimeout, Timeout, updateTimeout } from "@/utils/timeout";
 import { flushRenderer, getMaxTextureSize, updateRenderer } from "@/core/renderer";
 import { fetchAudioAsset, fetchImageAsset } from "@/core/assets";
 import { createAtlas, ImageAtlas } from "@/utils/atlas";
-import { $animatedSpriteRenderer, $audioPlayer, $spriteRenderer } from "@/prefabs/system";
 import { merge as deepMerge } from "lodash";
 import { disposeUI, renderUI, setCurrentUI, UserInterface } from "@/core/ui";
 import {
@@ -16,6 +15,7 @@ import {
   updateTransition,
 } from "@/utils/transition";
 import { Component } from "@/core/component";
+import { $animatedSpriteRenderer, $audioPlayer, $spriteRenderer } from "@/core/prefabs";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
