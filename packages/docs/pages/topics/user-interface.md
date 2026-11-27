@@ -226,3 +226,7 @@ export function GameUI() {
 
 > Callbacks to `onmount` and `onunmount` are called exactly once. If the component is mounted again,
 > the callbacks will be called once again.
+
+## Next Steps
+
+In the next guide, we'll explore GameKit's [audio](audio.md) system.

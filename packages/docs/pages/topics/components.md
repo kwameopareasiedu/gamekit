@@ -126,10 +126,10 @@ Creates a metadata component for an entity.
 import { $metadata } from "gamekit-engine/prefabs/component";
 
 const metadata = $metadata({
-  id: string,             // Id string (Required)
-  description? : string,  // Description string (Optional)
-  tags? : string[],       // Tag list (Optional)
-  categories? : string[], // Category list (Optional)
+  id: string,           // Id string (Required)
+  description: string,  // Description string (Optional)
+  tags: string[],       // Tag list (Optional)
+  categories: string[], // Category list (Optional)
 });
 ```
 
@@ -141,9 +141,9 @@ Creates a transform component for an entity. This contains position, rotation an
 import { $transform } from "gamekit-engine/prefabs/component";
 
 const transform = $transform({
-  pos?: [number, number],   // Position (Optional)
-  rot?: number,             // Rotation (radian, clockwise) (Optional)
-  scale?: [number, number], // Scale (Optional)
+  pos: [number, number],    // Position (Optional)
+  rot: number,              // Rotation (radian, clockwise) (Optional)
+  scale: [number, number],  // Scale (Optional)
 })
 ```
 
@@ -155,13 +155,13 @@ Creates a sprite component for an entity. This contains data used to render an i
 import { $sprite } from "gamekit-engine/prefabs/component";
 
 const sprite = $sprite({
-  src: string                               // Relative path to image file from the `src/assets` directory (Required)
-  size?: [number, number],                  // Dimensions of rendered sprite (Optional)
-  offset?: [number, number],                // Offset of image from center (Optional)
-  layer?: number,                           // Index of layer on which to draw image (Optional)
-  flip?: false | "x" | "y" | true,          // How to flip the image (Optional)
-  crop?: [number, number, number, number],  // Crop bounds (x, y, w, h) (Optional)
-  opacity?: number,                         // Opacity of the image (Optional)
+  src: string                             // Relative path to image file from the `src/assets` directory (Required)
+  size: [number, number],                 // Dimensions of rendered sprite (Optional)
+  offset: [number, number],               // Offset of image from center (Optional)
+  layer: number,                          // Index of layer on which to draw image (Optional)
+  flip: false | "x" | "y" | true,         // How to flip the image (Optional)
+  crop: [number, number, number, number], // Crop bounds (x, y, w, h) (Optional)
+  opacity: number,                        // Opacity of the image (Optional)
 });
 ```
 
@@ -178,9 +178,9 @@ const animatedSprite = $animatedSprite({
   size: [number, number],       // Dimensions of rendered spritesheet (Required)
   spriteSize: [number, number], // Dimensions of each sprite in the sheet (Required)
   durationMs: number,           // Duration in milliseconds of the entire animation (Required)
-  offset?: [number, number],    // Offset of animation from center (Optional)
-  layer?: number,               // Index of layer on which to draw image (Optional)
-  opacity?: number,             // Opacity of the animation (Optional)
+  offset: [number, number],     // Offset of animation from center (Optional)
+  layer: number,                // Index of layer on which to draw image (Optional)
+  opacity: number,              // Opacity of the animation (Optional)
 });
 ```
 
@@ -192,7 +192,6 @@ entity.
 ```typescript
 import { $audioSource } from "gamekit-engine/prefabs/component";
 
-/** Represents parameters for supported audio effects */
 type AudioEffect =
   | { id: string; type: "delay"; delayTime: number }
   | { id: string; type: "gain"; gain: number }
@@ -209,14 +208,14 @@ type Spatialization = {
 
 const audioSource = $audioSource({
   src: string,              // Relative path to audio file from the `src/assets` directory (Required)
-  loop? : boolean,           // Indicates if playback should restart when it ends (Optional)
-  autoplay? : boolean,       // Indicates if the playback should start automatically (Optional)
-  volume? : number,          // Normalized volume (Optional)
-  speed? : number,           // Normalized playback speed (Optional)
-  channelId? : string,       // Id of channel to attach to the playback (Optional)
-  effects? : AudioEffect[],  // List of audio effects to apply to the playback (Optional)
-  spatial? : Spatialization, // Spatialization settings of the playback (Optional)
-  onend? : () => void,       // Callback for when the playback ends (Optional)
+  loop : boolean,           // Indicates if playback should restart when it ends (Optional)
+  autoplay : boolean,       // Indicates if the playback should start automatically (Optional)
+  volume : number,          // Normalized volume (Optional)
+  speed : number,           // Normalized playback speed (Optional)
+  channelId : string,       // Id of channel to attach to the playback (Optional)
+  effects : AudioEffect[],  // List of audio effects to apply to the playback (Optional)
+  spatial : Spatialization, // Spatialization settings of the playback (Optional)
+  onend : () => void,       // Callback for when the playback ends (Optional)
 });
 ```
 

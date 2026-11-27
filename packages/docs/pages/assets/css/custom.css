@@ -47,7 +47,7 @@ h2 {
 h3 {
   font-size: 24px;
   font-weight: 600;
-  color: darkolivegreen;
+  color: #797979;
 
   &:not(:first-child) {
     margin-top: 12px;
@@ -60,7 +60,7 @@ h4 {
 }
 
 h4, h5, h6 {
-  color: #003800;
+  color: #777777;
 }
 
 code {

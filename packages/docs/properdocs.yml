@@ -31,5 +31,5 @@ nav:
     - Camera: topics/camera.md
     - Rendering: topics/rendering.md
     - UI: topics/user-interface.md
-    - Audio: guide/audio.md
-    - HMR: guide/hmr.md
+    - Audio: topics/audio.md
+#    - HMR: guide/hmr.md
