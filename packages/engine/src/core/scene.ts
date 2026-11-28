@@ -530,9 +530,11 @@ export function flushScene(scene: Scene, hmrAvailable: boolean) {
 
       // Reconcile UI
       if (scene.ui && newScene.ui) {
-        (scene.ui as Writable<UserInterface<Any>>).get = newScene.ui.get;
-        (scene.ui as Writable<UserInterface<Any>>).react = newScene.ui.react;
-        renderUI(uiRoot, scene.ui, { hmr: true });
+        const uiStateSnapshot = scene.ui.state;
+        (scene as Writable<Scene>).ui = newScene.ui;
+        scene.ui.state = uiStateSnapshot;
+
+        setCurrentUI(scene.ui);
       }
     }
 

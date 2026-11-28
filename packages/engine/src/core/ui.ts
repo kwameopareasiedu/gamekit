@@ -116,7 +116,6 @@ let currentUi: UserInterface<Any> | null = null;
 let currentBinding: Binding | null = null;
 let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
   "http://www.w3.org/1999/xhtml";
-let hmr = false;
 
 /**
  * Creates a scene user interface
@@ -177,17 +176,8 @@ export function updateUI(updater?: () => void) {
  * @internal Renders a user interface to the provided root DOM element
  * @param {HTMLElement} root The root UI mount element
  * @param {UserInterface} ui The user interface object to render
- * @param [opts] Additional render options
  */
-export function renderUI(
-  root: HTMLElement,
-  ui: UserInterface<Any>,
-  opts?: {
-    /** Indicates if render is caused by an HMR event */
-    hmr?: boolean;
-  },
-) {
-  hmr = opts?.hmr ?? false;
+export function renderUI(root: HTMLElement, ui: UserInterface<Any>) {
   ui.dirty = false;
 
   const target = toWidget(ui.get());
@@ -323,7 +313,6 @@ function instanceMatchesWidget(instance: Instance, widget: Widget): boolean {
     case "html":
       return (instance as HTMLInstance).tag === widget.tag;
     case "function":
-      if (hmr) return true;
       return (instance as FunctionInstance).get === widget.get;
     case "fragment":
       return true;

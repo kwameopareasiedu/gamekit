@@ -195,9 +195,7 @@ export function GameUI() {
 }
 ```
 
-> You are not required to use the `createState` function on the UI object to create shared state.
-> A plain object anywhere in your game will suffice. You just need to call `updateUI` whenever you
-> modify your shared state to trigger a re-render.
+> Remember to call `updateUI` whenever you modify your shared state to trigger a re-render.
 
 ## Mount & Unmount Callbacks
 
