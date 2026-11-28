@@ -176,8 +176,9 @@ import { $animatedSprite } from "gamekit-engine/core/prefabs";
 const animatedSprite = $animatedSprite({
   src: string                   // Relative path to image file from the `src/assets` directory (Required)
   size: [number, number],       // Dimensions of rendered spritesheet (Required)
-  spriteSize: [number, number], // Dimensions of each sprite in the sheet (Required)
+  cell: [number, number],       // Dimensions of each sprite in the sheet (Required)
   durationMs: number,           // Duration in milliseconds of the entire animation (Required)
+  loop: boolean,                // Indicates if the animation should loop continuously (Optional)
   offset: [number, number],     // Offset of animation from center (Optional)
   layer: number,                // Index of layer on which to draw image (Optional)
   opacity: number,              // Opacity of the animation (Optional)

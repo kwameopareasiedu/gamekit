@@ -105,9 +105,11 @@ export const $animatedSprite = createComponentFactory({
     /** Dimensions of the rendered sprite [w, h] */
     size: [number, number];
     /** Dimensions of each sprite in the sprite sheet [w, h] */
-    spriteSize: [number, number];
+    cell: [number, number];
     /** Duration of the entire animation in milliseconds */
     durationMs: number;
+    /** Indicates if the animation should loop continuously */
+    loop?: boolean;
     /** Offset of the sprite from the center [x, y] */
     offset?: [number, number];
     /** Index of layer on which to draw. Higher layers are drawn on top of lower ones */
@@ -118,12 +120,13 @@ export const $animatedSprite = createComponentFactory({
     return {
       src: data.src,
       size: data.size,
-      spriteSize: data.spriteSize,
+      cell: data.cell,
       totalDuration: 0.001 * data.durationMs,
       layer: Math.max(0, data.layer ?? 0),
       opacity: data.opacity ?? 1,
       offset: data.offset ?? [0, 0],
       spriteBounds: [] as Bounds[],
+      loop: data.loop ?? false,
       spriteIndex: 0,
       spriteDuration: 0,
     };
@@ -212,12 +215,12 @@ export const $animatedSpriteRenderer = createSystem({
       const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
 
       for (const animatedSprite of animatedSprites) {
-        const { src, spriteSize, totalDuration, spriteBounds } = animatedSprite;
+        const { src, cell, totalDuration, spriteBounds } = animatedSprite;
         const img = getImageAsset(src);
 
-        for (let y = 0; y < img.height; y += spriteSize[1]) {
-          for (let x = 0; x < img.width; x += spriteSize[0]) {
-            spriteBounds.push([x, y, ...spriteSize]);
+        for (let y = 0; y < img.height; y += cell[1]) {
+          for (let x = 0; x < img.width; x += cell[0]) {
+            spriteBounds.push([x, y, ...cell]);
           }
         }
 
@@ -232,7 +235,8 @@ export const $animatedSpriteRenderer = createSystem({
       const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
 
       for (const animatedSprite of animatedSprites) {
-        const { totalDuration, spriteDuration, spriteBounds, spriteIndex } = animatedSprite;
+        const { totalDuration, spriteDuration, spriteBounds, spriteIndex, loop } = animatedSprite;
+        if (spriteIndex === spriteBounds.length - 1 && !loop) continue;
 
         if (spriteDuration <= 0) {
           animatedSprite.spriteIndex = cycle(spriteIndex + 1, 0, spriteBounds.length - 1);
@@ -249,10 +253,15 @@ export const $animatedSpriteRenderer = createSystem({
       const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
 
       for (const animatedSprite of animatedSprites) {
-        const { src, size, offset, layer, opacity, spriteIndex, spriteBounds } = animatedSprite;
+        const { src, size, cell, offset, layer, opacity, spriteIndex, spriteBounds } =
+          animatedSprite;
+        const newScale = [scale[0] * (size[0] / cell[0]), scale[1] * (size[1] / cell[1])] as [
+          number,
+          number,
+        ];
         const bounds = spriteBounds[spriteIndex];
         const img = getImageAsset(src);
-        bufferImage(img, pos, rot, scale, size, offset, layer, false, bounds, opacity);
+        bufferImage(img, pos, rot, newScale, size, offset, layer, false, bounds, opacity);
       }
     }
   },
@@ -263,12 +272,12 @@ export const $animatedSpriteRenderer = createSystem({
       const animatedSprites = getEntityComponent(entity, $animatedSprite);
 
       for (const animatedSprite of animatedSprites) {
-        const { src, spriteSize, size, totalDuration, spriteBounds } = animatedSprite;
+        const { src, cell, totalDuration, spriteBounds } = animatedSprite;
         const img = getImageAsset(src);
 
-        for (let y = 0; y < img.height; y += spriteSize[1]) {
-          for (let x = 0; x < img.width; x += spriteSize[0]) {
-            spriteBounds.push([x, y, ...size]);
+        for (let y = 0; y < img.height; y += cell[1]) {
+          for (let x = 0; x < img.width; x += cell[0]) {
+            spriteBounds.push([x, y, ...cell]);
           }
         }
 
