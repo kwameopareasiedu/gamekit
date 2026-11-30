@@ -490,6 +490,12 @@ export async function disposeAudio() {
     if (playback) disposePlayback(playback.id);
   }
 
+  playbacks.length = 0;
+
+  for (const key in channels) {
+    delete channels[key];
+  }
+
   await ctx.close();
 
   debug("disposed audio module");

@@ -106,14 +106,15 @@ export interface UserInterface<S extends object> {
   readonly dispose?: () => void | Promise<void>;
   /** @internal Current widget instance */
   instance?: Instance;
+  /** @internal Current binding object for function widgets */
+  binding?: Binding;
   /** @internal Indicates the UI needs to re-rendered */
   dirty?: boolean;
   /** Current state object */
   state: S;
 }
 
-let currentUi: UserInterface<Any> | null = null;
-let currentBinding: Binding | null = null;
+let currentUI: UserInterface<Any> | null = null;
 let elementNamespace: "http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg" =
   "http://www.w3.org/1999/xhtml";
 
@@ -166,9 +167,9 @@ export function createUI<S extends object>(args: {
  * @param {() => void} [updater] Optional callback containing the state-mutating code
  */
 export function updateUI(updater?: () => void) {
-  if (currentUi) {
+  if (currentUI) {
     updater?.();
-    currentUi.dirty = true;
+    currentUI.dirty = true;
   }
 }
 
@@ -208,9 +209,9 @@ export function disposeUI(root: HTMLElement, ui: UserInterface<Any>) {
  * @returns The current ref value
  */
 export function ref<T = Any>(initial?: T) {
-  if (!currentBinding) throw new Error("ref must be called within a function component");
+  if (!currentUI?.binding) throw new Error("ref must be called within a function component");
 
-  const bindingSnapshot = currentBinding;
+  const bindingSnapshot = currentUI.binding;
   const idx = bindingSnapshot.hooks.index++;
 
   if (!(idx in bindingSnapshot.hooks.data)) {
@@ -226,9 +227,9 @@ export function ref<T = Any>(initial?: T) {
  * @returns A tuple comprising the current state value and a setter function
  */
 export function state<T>(initial?: T extends void ? void : T) {
-  if (!currentBinding) throw new Error("state must be called within a function component");
+  if (!currentUI?.binding) throw new Error("state must be called within a function component");
 
-  const bindingSnapshot = currentBinding;
+  const bindingSnapshot = currentUI.binding;
   const idx = bindingSnapshot.hooks.index++;
 
   if (!(idx in bindingSnapshot.hooks.data)) {
@@ -240,7 +241,7 @@ export function state<T>(initial?: T extends void ? void : T) {
           bindingSnapshot!.hooks.data[idx].value = setter(bindingSnapshot!.hooks.data[idx].value);
         } else bindingSnapshot!.hooks.data[idx].value = valueOrSetter;
 
-        currentUi!.dirty = true;
+        currentUI!.dirty = true;
       },
     };
   }
@@ -256,8 +257,8 @@ export function state<T>(initial?: T extends void ? void : T) {
  * @param callback Callback function to register
  */
 export function onmount(callback: () => void) {
-  if (!currentBinding) throw new Error("onmount must be called within a function component");
-  currentBinding.mounts.push(callback);
+  if (!currentUI?.binding) throw new Error("onmount must be called within a function component");
+  currentUI.binding.mounts.push(callback);
 }
 
 /**
@@ -265,8 +266,8 @@ export function onmount(callback: () => void) {
  * @param callback Callback function to register
  */
 export function onunmount(callback: () => void) {
-  if (!currentBinding) throw new Error("onunmount must be called within a function component");
-  currentBinding.unmounts.push(callback);
+  if (!currentUI?.binding) throw new Error("onunmount must be called within a function component");
+  currentUI.binding.unmounts.push(callback);
 }
 
 /**
@@ -275,7 +276,7 @@ export function onunmount(callback: () => void) {
  */
 export function setCurrentUI(ui: UserInterface<Any>) {
   if (!ui) throw new Error("null UI");
-  currentUi = ui;
+  currentUI = ui;
 }
 
 /**
@@ -308,12 +309,10 @@ function instanceMatchesWidget(instance: Instance, widget: Widget): boolean {
   if (instance.type !== widget.type || instance.key !== widget.key) return false;
 
   switch (widget.type) {
-    case "text":
-      return true;
     case "html":
       return (instance as HTMLInstance).tag === widget.tag;
+    case "text":
     case "function":
-      return (instance as FunctionInstance).get === widget.get;
     case "fragment":
       return true;
   }
@@ -515,16 +514,17 @@ function updateInstance(host: Node, instance: Instance, widget: Widget): Instanc
  * @returns {Widget} The widget rendered by the function widge
  */
 function evaluateFunctionWidget(widget: FunctionWidget, binding: Binding): Widget {
-  const previousBinding = currentBinding;
+  if (!currentUI) throw new Error("no current UI");
+  const previousBinding = currentUI.binding;
 
-  currentBinding = binding;
-  currentBinding.hooks.index = 0;
-  currentBinding.mounts.splice(0);
-  currentBinding.unmounts.splice(0);
+  currentUI.binding = binding;
+  currentUI.binding.hooks.index = 0;
+  currentUI.binding.mounts.splice(0);
+  currentUI.binding.unmounts.splice(0);
 
   const rendered = toWidget(widget.get({ ...widget.props, children: widget.children }));
 
-  currentBinding = previousBinding;
+  currentUI.binding = previousBinding;
 
   return rendered;
 }

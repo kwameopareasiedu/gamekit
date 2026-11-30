@@ -15,7 +15,7 @@ export interface Entity {
   /** @internal A unique key of the sorted system's component ids */
   componentArchetype: string;
   /** @internal Scene-assigned ID which is set if the statically part of scene */
-  __sceneId?: string;
+  __staticId?: string;
 }
 
 /**
