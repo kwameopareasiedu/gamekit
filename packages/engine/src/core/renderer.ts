@@ -180,8 +180,8 @@ const drawables: Drawable[][] = [];
 const objectInstanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
 const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
-const textureBuffers: WebGLTexture[] = [];
-const shaderPrograms: Record<string, WebGLProgram> = {};
+const textures: WebGLTexture[] = [];
+const shaders: Record<string, WebGLProgram> = {};
 
 let gl: WebGL2RenderingContext | null = null;
 let objectVao: WebGLVertexArrayObject | null = null;
@@ -192,6 +192,7 @@ let objectShaderProgram: WebGLProgram | null = null;
 let objectProjectionMatUniformLoc: WebGLUniformLocation | null = null;
 let objectViewMatUniformLoc: WebGLUniformLocation | null = null;
 let objectTextureUniformLoc: WebGLUniformLocation | null = null;
+let screenBufferTextureIndex: number = -1;
 let screenBuffer: WebGLFramebuffer | null = null;
 let screenTexture: WebGLTexture | null = null;
 let screenVao: WebGLBuffer | null = null;
@@ -229,8 +230,8 @@ export function loadShader(id: string, src: string) {
   const gl = ensureGlContext();
   const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
 
-  if (shaderPrograms[id]) delete shaderPrograms[id];
-  shaderPrograms[id] = shaderProgram;
+  if (shaders[id]) delete shaders[id];
+  shaders[id] = shaderProgram;
   debug(`loaded "${id}" shader`);
 }
 
@@ -246,10 +247,10 @@ export function setActiveShader(id: string | null) {
     gl.useProgram(screenShaderProgram);
     screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
     debug("using default screen shader");
-  } else if (!shaderPrograms[id]) {
+  } else if (!shaders[id]) {
     warn(`shader: "${id}" not found`);
   } else {
-    screenShaderProgram = shaderPrograms[id];
+    screenShaderProgram = shaders[id];
     gl.useProgram(screenShaderProgram);
     screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
     debug(`using "${id}" screen shader`);
@@ -404,14 +405,13 @@ export function flushRenderer() {
     if (!layer) continue;
 
     let drawableCount = 0;
-    let lastAtlasTextureIndex = -1;
+    let lastAtlasTextureIndex = atlas.info[layer[0].image.src].l;
 
     for (const drawable of layer) {
       const rect = atlas.info[drawable.image.src];
       const atlasTextureIndex = rect.l;
-      if (lastAtlasTextureIndex === -1) lastAtlasTextureIndex = atlasTextureIndex;
 
-      // Flush if there's a change in atlas or max sprite per batch is reached
+      // Flush if there's a change in atlas layer or max sprite per batch is reached
       const shouldFlush =
         atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === MAX_SPRITE_PER_BATCH;
 
@@ -468,15 +468,17 @@ export function disposeRenderer() {
 
   const gl = ensureGlContext();
 
-  for (let i = 0; i < textureBuffers.length; i++) {
-    const textureBuffer = textureBuffers[i];
+  for (let i = 0; i < textures.length; i++) {
+    const textureBuffer = textures[i];
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.deleteTexture(textureBuffer);
   }
 
-  for (const shaderId in shaderPrograms) {
-    gl.deleteProgram(shaderPrograms[shaderId]);
+  textures.length = 0;
+
+  for (const shaderId in shaders) {
+    gl.deleteProgram(shaders[shaderId]);
   }
 
   gl.deleteProgram(baseObjectShaderProgram);
@@ -535,10 +537,14 @@ export function getMaxTextureSize(): number {
  * @param {Viewport} viewport The letterbox viewport bounds
  */
 function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: Viewport): void {
+  debug("initializing webgl backend");
+
   if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
   if (!gl) throw new Error("webgl2 not supported");
 
-  debug("initializing webgl");
+  screenBufferTextureIndex = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - 1;
+  if (screenBufferTextureIndex === -1) throw new Error("invalid screen buffer texture index");
+
   updateWebgl({ viewport, resolution });
 
   gl.enable(gl.SCISSOR_TEST);
@@ -625,6 +631,7 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   );
 
   const res = resolution;
+  gl.activeTexture(gl.TEXTURE0 + screenBufferTextureIndex);
   gl.bindTexture(gl.TEXTURE_2D, screenTexture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -678,7 +685,7 @@ function updateWebgl(args: {
     const hh = 0.5 * res[1];
     mat4.ortho(-hw, hw, -hh, hh, -1, 1, projectionMatrix);
 
-    gl.bindTexture(gl.TEXTURE_2D, screenTexture);
+    gl.activeTexture(gl.TEXTURE0 + screenBufferTextureIndex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res[0], res[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 
     resolutionViewport = [0, 0, ...res];
@@ -692,29 +699,29 @@ function updateWebgl(args: {
 
   if (args.atlas) {
     // Unbind and delete the current texture buffers
-    for (let i = 0; i < textureBuffers.length; i++) {
-      const textureBuffer = textureBuffers[i];
+    for (let i = 0; i < textures.length; i++) {
+      const textureBuffer = textures[i];
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.deleteTexture(textureBuffer);
     }
 
-    textureBuffers.length = 0;
+    textures.length = 0;
 
     if (args.atlas.images.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS))
-      throw new Error("atlas textures exceed max GPU texture units");
+      throw new Error("atlas textures exceed max webgl texture units");
 
     for (let i = 0; i < args.atlas.images.length; i++) {
-      const texture = args.atlas.images[i];
-      const textureBuffer = gl.createTexture();
+      const image = args.atlas.images[i];
+      const texture = gl.createTexture();
 
       gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, textureBuffer);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
 
-      textureBuffers.push(textureBuffer);
+      textures.push(texture);
     }
 
     atlas = args.atlas;
@@ -766,16 +773,13 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
 }
 
 /**
- * @internal Draws the screen framebuffer pixels to the canvas. NB: The screen framebuffer must
- * be bound before calling this function
+ * @internal Draws the screen framebuffer pixels to the canvas.
+ * @internal NB: The screen framebuffer must be bound before calling this function
  * @param {WebGL2RenderingContext} gl The webgl rendering context
  */
 function drawToCanvas(gl: WebGL2RenderingContext) {
-  gl.activeTexture(gl.TEXTURE0 + atlas!.images.length);
-  gl.bindTexture(gl.TEXTURE_2D, screenTexture);
-
   gl.useProgram(screenShaderProgram);
-  gl.uniform1i(screenTextureUniformLoc, atlas!.images.length);
+  gl.uniform1i(screenTextureUniformLoc, screenBufferTextureIndex);
 
   gl.bindVertexArray(screenVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);

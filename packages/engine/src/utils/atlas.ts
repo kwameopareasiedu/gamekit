@@ -31,7 +31,7 @@ export async function createAtlas(
     images.map((img) => ({ id: img.src, w: img.width, h: img.height })),
     opts,
   );
-  const imageRectEntries = Object.entries(imageRects).sort(([, r1], [, r2]) => r2.l - r1.l);
+  const imageRectEntries = Object.entries(imageRects).sort(([, r1], [, r2]) => r1.l - r2.l);
 
   const textures: HTMLImageElement[] = [];
   const canvas = document.createElement("canvas");
