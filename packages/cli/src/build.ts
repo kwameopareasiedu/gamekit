@@ -2,8 +2,8 @@ import { assertGameKitRootDir, getProjectPaths, info } from "@/utils";
 import { compile } from "@/compile";
 import { packageManagers } from "shared/package-manager";
 import { spawn } from "node:child_process";
-import { relative, join, dirname } from "node:path";
-import { readdirSync, lstatSync } from "fs-extra";
+import { dirname, join, relative } from "node:path";
+import { lstatSync, readdirSync, rmSync } from "fs-extra";
 import AdmZip from "adm-zip";
 
 /** Builds a GameKit project for deployment */
@@ -13,13 +13,15 @@ export default async function build(rootDir: string) {
   const [projectInfo] = await compile(rootDir);
   const { runtimeDir } = getProjectPaths(rootDir);
   const packageManager = packageManagers[projectInfo.config.packageManager];
+  const distDir = `${runtimeDir}/dist/web`;
+
+  rmSync(distDir, { recursive: true, force: true });
 
   await new Promise((resolve, reject) => {
     spawn(packageManager.commands.run, ["build"], { cwd: runtimeDir, stdio: "inherit" })
       .on("error", (err) => reject(err))
       .on("exit", async (exitCode) => {
         if (exitCode === 0) {
-          const distDir = `${runtimeDir}/dist/web`;
           const entries = readdirSync(distDir, { recursive: true, encoding: "utf-8" })
             .map((entry) => join(distDir, entry))
             .filter((entry) => lstatSync(entry).isFile());
