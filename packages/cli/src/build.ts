@@ -2,7 +2,9 @@ import { assertGameKitRootDir, getProjectPaths, info } from "@/utils";
 import { compile } from "@/compile";
 import { packageManagers } from "shared/package-manager";
 import { spawn } from "node:child_process";
-import { relative } from "node:path";
+import { relative, join, dirname } from "node:path";
+import { readdirSync, lstatSync } from "fs-extra";
+import AdmZip from "adm-zip";
 
 /** Builds a GameKit project for deployment */
 export default async function build(rootDir: string) {
@@ -15,9 +17,23 @@ export default async function build(rootDir: string) {
   await new Promise((resolve, reject) => {
     spawn(packageManager.commands.run, ["build"], { cwd: runtimeDir, stdio: "inherit" })
       .on("error", (err) => reject(err))
-      .on("exit", (exitCode) => {
+      .on("exit", async (exitCode) => {
         if (exitCode === 0) {
           const distDir = `${runtimeDir}/dist/web`;
+          const entries = readdirSync(distDir, { recursive: true, encoding: "utf-8" })
+            .map((entry) => join(distDir, entry))
+            .filter((entry) => lstatSync(entry).isFile());
+
+          const archive = new AdmZip();
+          const archiveName = `${projectInfo.config.projectName.toLowerCase().replace(/\s/, "-")}-${projectInfo.version}-web.zip`;
+          const archivePath = join(distDir, archiveName);
+
+          for (const entry of entries) {
+            archive.addLocalFile(entry, relative(distDir, dirname(entry)));
+          }
+
+          await archive.writeZipPromise(archivePath);
+
           info(`built ${projectInfo.config.projectName}: ${relative(rootDir, distDir)}`);
           resolve(null);
         } else {

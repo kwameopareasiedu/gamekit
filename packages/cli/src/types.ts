@@ -7,6 +7,7 @@ export interface ProjectInfo {
   env: string;
   config: GameKitConfig;
   publicDirMTimeMs: number;
+  version: string
 }
 
 export type ProjectUpdate =

@@ -26,6 +26,7 @@ export async function analyze(rootDir: string) {
     ...Object.keys(packageJson.dependencies),
     ...Object.keys(packageJson.devDependencies),
   ];
+  const version = packageJson.version ?? "0.0.0";
 
   const config = await rollup({
     input: configFile,
@@ -59,6 +60,7 @@ export async function analyze(rootDir: string) {
     env: envContent,
     publicDirMTimeMs,
     config,
+    version,
   };
 
   return projectInfo;

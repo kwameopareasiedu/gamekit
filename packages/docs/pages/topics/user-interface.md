@@ -171,8 +171,8 @@ export function GameUI() {
 
 ### Updating Shared UI State
 
-To update a shared state, simply use the `updateUI` function from anywhere. Ideally, you want to
-update the UI anytime, you modify a shared state field.
+To update a shared state, simply use the `updateUI` function from anywhere in your code. Ideally,
+you want to update the UI anytime you modify a shared state field.
 
 ```tsx
 import { updateUI } from "gamekit-engine/core/ui";
