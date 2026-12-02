@@ -311,8 +311,9 @@ function instanceMatchesWidget(instance: Instance, widget: Widget): boolean {
   switch (widget.type) {
     case "html":
       return (instance as HTMLInstance).tag === widget.tag;
-    case "text":
     case "function":
+      return (instance as FunctionInstance).get.name === widget.get.name;
+    case "text":
     case "fragment":
       return true;
   }
