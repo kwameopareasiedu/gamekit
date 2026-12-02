@@ -164,10 +164,9 @@ export function createPlayback(
 
     if (playback) {
       playback.state = playback.state === "playing" ? "ended" : "stopped";
-      debug(`playback: ${id} ended`);
+      if (playback.state === "ended") playback?.onend?.();
+      debug(`playback: ${id} ${playback.state}`);
     }
-
-    opts?.onend?.();
   };
 
   if (opts?.effects && opts.effects.length > 0) {

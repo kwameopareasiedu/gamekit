@@ -253,6 +253,30 @@ export function state<T>(initial?: T extends void ? void : T) {
 }
 
 /**
+ * Registers a callback function which is executed when its dependencies change
+ * @param [callback] Callback function
+ * @param [deps] List of dependencies
+ */
+export function effect(callback: () => void | (() => void), deps: unknown[]) {
+  if (!currentUI?.binding) throw new Error("effect must be called within a function component");
+
+  const bindingSnapshot = currentUI.binding;
+  const idx = bindingSnapshot.hooks.index++;
+
+  const prevDeps: unknown[] | undefined = bindingSnapshot.hooks.data[idx]?.deps;
+
+  if (!(idx in bindingSnapshot.hooks.data)) {
+    bindingSnapshot.hooks.data[idx] = { deps, dispose: null };
+  }
+
+  if (!prevDeps || deps.some((dep, dpx) => dep !== prevDeps[dpx])) {
+    bindingSnapshot.hooks.data[idx].dispose?.();
+    bindingSnapshot.hooks.data[idx].dispose = callback();
+    bindingSnapshot.hooks.data[idx].deps = deps;
+  }
+}
+
+/**
  * Registers a callback function to be executed when a UI function component is mounted
  * @param callback Callback function to register
  */
@@ -383,22 +407,8 @@ function reconcileInstances(host: Node, instances: Instance[], widgets: Widget[]
         if (resolved) resolvedInstances.push(resolved);
       }
     } else {
-      if (indexedInstance) {
-        if (defined(indexedInstance.key)) {
-          // Indexed instance is also keyed. Splice in undefined at this index and move it to the
-          // end to make it available for future matching while preserve instance buffer ordering.
-          instancesBuffer.push(...instancesBuffer.splice(i, 1, undefined as never));
-
-          const resolved = reconcileInstance(host, undefined, widget);
-          if (resolved) resolvedInstances.push(resolved);
-        } else {
-          const resolved = reconcileInstance(host, indexedInstance, widget);
-          if (resolved) resolvedInstances.push(resolved);
-        }
-      } else {
-        const resolved = reconcileInstance(host, undefined, widget);
-        if (resolved) resolvedInstances.push(resolved);
-      }
+      const resolved = reconcileInstance(host, indexedInstance, widget);
+      if (resolved) resolvedInstances.push(resolved);
     }
   }
 
@@ -571,6 +581,8 @@ function notifyInstanceUnmount(instance: Instance) {
       break;
     }
     case "function": {
+      // Invoke cleanups of effect hooks a final time when unmounting
+      instance.binding?.hooks.data.forEach((d) => d?.dispose?.());
       instance.binding?.unmounts.forEach((cb) => cb());
       instance.children.forEach(notifyInstanceUnmount);
       break;

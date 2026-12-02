@@ -225,6 +225,31 @@ export function GameUI() {
 > Callbacks to `onmount` and `onunmount` are called exactly once. If the component is mounted again,
 > the callbacks will be called once again.
 
+## Side Effects
+
+If a function component needs to perform a side effect when one or more parameters change, use the
+`effect` hook function as shown below:
+
+```tsx
+import { effect, state } from "gamekit-engine/core/ui";
+
+export function GameUI() {
+  const [count, setcount] = state(0);
+
+  effect(() => {
+    // Executes when the value of count changes
+    console.log(`Count it ${count}`);
+  }, [count]);
+
+  return (
+    <div class="">
+      <p>Counter is {count}</p>
+      <button onclick={() => setcount(count + 1)}>Add</button>
+    </div>
+  );
+}
+```
+
 ## Next Steps
 
 In the next guide, we'll explore GameKit's [audio](audio.md) system.
