@@ -1,7 +1,7 @@
 site_name: GameKit Docs
 site_dir: dist
 docs_dir: pages
-site_url: https://docs.gamekit.opare.dev
+site_url: https://gamekit.opare.dev
 use_directory_urls: true
 theme:
   name: mkdocs
