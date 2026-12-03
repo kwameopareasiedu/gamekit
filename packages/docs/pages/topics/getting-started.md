@@ -50,9 +50,9 @@ describes the function of each item.
 
 | Path                | Description                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------|
-| `gamekit/`          | Auto-generated directory used by the engine as a workspace                                                                  |
+| `gamekit/`          | Auto-generated directory used by the engine as a workspace                                                            |
 | `src/`              | Contains all source code and assets for your game                                                                     |
-| `src/assets/`       | Contains all asset files used in your game                                                                         |
+| `src/assets/`       | Contains all asset files used in your game                                                                            |
 | `src/public/`       | Contains files to include in the final public directory as-is                                                         |
 | `src/main.tsx`      | The entry point into your game                                                                                        |
 | `src/main.css`      | The main CSS file of your game. You can use it to customize UI elements.                                              |
@@ -66,5 +66,5 @@ describes the function of each item.
 
 ## Next Steps
 
-In the next guide, we'll explore [core concepts](core-concepts.md) about the engine.
+In the next guide, we'll explore the available project [configuration options](configuration.md).
 

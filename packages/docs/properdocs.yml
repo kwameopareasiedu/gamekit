@@ -22,6 +22,7 @@ nav:
   - Topics:
     - Installation: topics/installation.md
     - Getting Started: topics/getting-started.md
+    - Configuration: topics/configuration.md
     - Core Concepts: topics/core-concepts.md
     - Components: topics/components.md
     - Entities: topics/entities.md
@@ -32,4 +33,5 @@ nav:
     - Rendering: topics/rendering.md
     - UI: topics/user-interface.md
     - Audio: topics/audio.md
+    - CLI: topics/command-line-interface.md
 #    - HMR: guide/hmr.md
