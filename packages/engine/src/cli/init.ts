@@ -170,6 +170,7 @@ function generateNewProjectFileTree(args: {
       export default defineConfig({
         projectName: "${args.projectName}",
         packageManager: "${args.packageManagerName}",
+        build: { base: "" },
       });`,
     },
 

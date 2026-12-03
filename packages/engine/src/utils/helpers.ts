@@ -32,7 +32,7 @@ export function defineConfig(config: GameKitConfig): GameKitConfig {
  * @param {...unknown[]} data Message items to log
  */
 export function debug(...data: unknown[]) {
-  console.log("debug:", ...data);
+  if (import.meta.env.DEV) console.log("debug:", ...data);
 }
 
 /**
