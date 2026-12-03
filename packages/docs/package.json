@@ -9,6 +9,6 @@
     "dev": "properdocs serve",
     "build": "properdocs build",
     "test": "echo \"no tests for docs\"",
-    "publish": "firebase deploy --only hosting"
+    "release": "firebase deploy --only hosting"
   }
 }

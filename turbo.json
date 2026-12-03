@@ -11,8 +11,8 @@
     "build": {
       "dependsOn": ["^build"]
     },
-    "publish": {
-      "dependsOn": ["test", "^publish"]
+    "release": {
+      "dependsOn": ["test", "^release"]
     }
   }
 }

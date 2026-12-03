@@ -1,6 +1,6 @@
 {
   "name": "gamekit-engine",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "description": "A compact webgl-powered game engine for creating simple games fast",
   "author": "Kwame Opare Asiedu",
@@ -25,7 +25,7 @@
     "dev": "rollup -c rollup.config.dev.mjs -w --no-watch.clearScreen",
     "test": "ava --serial --timeout 30s",
     "build": "rollup -c rollup.config.prod.mjs",
-    "publish": "npm publish --registry=https://registry.npmjs.org/ --access public --tag latest"
+    "release": "npm publish --registry=https://registry.npmjs.org/ --access public --tag latest"
   },
   "dependencies": {
     "@inquirer/prompts": "^8.5.2",
