@@ -18,4 +18,4 @@ simple games fast.
 
 ## Get Started
 
-Visit the [documentation](https://gamekit.opare.dev) to get started.
+[Visit the docs to get started](https://gamekit.opare.dev).
