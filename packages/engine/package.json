@@ -23,8 +23,9 @@
   },
   "scripts": {
     "dev": "rollup -c rollup.config.dev.mjs -w --no-watch.clearScreen",
+    "test": "ava --serial --timeout 30s",
     "build": "rollup -c rollup.config.prod.mjs",
-    "test": "ava --serial --timeout 30s"
+    "publish": "npm publish --registry=https://registry.npmjs.org/ --access public --tag latest"
   },
   "dependencies": {
     "@inquirer/prompts": "^8.5.2",

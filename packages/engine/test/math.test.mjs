@@ -14,7 +14,7 @@ import {
   vectorSqrDistance,
   worldPointToLocal,
   vectorSqrMag,
-} from "../dist/utils/math.js";
+} from "../lib/utils/math.js";
 import test from "ava";
 
 test("bounds-utils", (t) => {

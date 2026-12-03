@@ -1,30 +1,21 @@
-# GameKit
+<div style="width:100%;height:360px;overflow:hidden">
+  <img src="https://docs.gamekit.opare.dev/assets/gamekit-logo.png" style="width:100%;height:100%;object-fit:contain;object-position:center">
+</div>
 
-GameKit is a lightweight web-based 2D game engine built with TypeScript and WebGL for creating
+GameKit is a lightweight, WebGL, 2D game engine for the web written in TypeScript for creating
 simple games fast.
-
-It uses an **Entity-Component-System (ECS)** architecture, keeping game data in components, entities
-as collections of that data and behavior within systems.
 
 ## Features
 
-* ECS architecture
-* System lifecycle and event communication
+* Entity-Component-System (ECS) architecture
 * WebGL 2D rendering (with GPU instancing)
 * Automatic texture atlas generation
 * Logical resolution and letterboxing
 * 2D camera with positioning and zoom
-* Screen-space shaders and post-processing
+* Screen shaders and post-processing
 * Asset discovery and loading
-* Hot Module Replacement
+* Hot Module Replacement (HMR)
 
-## Samples
+## Get Started
 
-**Shadow Garden** is the current milestone sample: a small top-down survival game built to exercise
-GameKit's ECS, runtime entities, camera, sprite rendering, texture atlases, framebuffers, shaders,
-and HMR together in a playable project.
-
-## Status
-
-GameKit is under active development. Its current focus is establishing a small, coherent foundation
-for building 2D games on the web without introducing unnecessary abstractions.
+Visit the [documentation](https://gamekit.opare.dev) to get started.
