@@ -4,6 +4,7 @@ site_description: A lightweight, WebGL, 2D game engine for the web written in Ty
 site_author: Kwame Opare Asiedu
 repo_url: https://github.com/kwameopareasiedu/gamekit
 site_dir: dist
+edit_uri:
 docs_dir: pages
 use_directory_urls: true
 theme:
@@ -23,18 +24,18 @@ extra_javascript:
 nav:
   - Home: index.md
   - Topics:
-    - Installation: topics/installation.md
-    - Getting Started: topics/getting-started.md
-    - Configuration: topics/configuration.md
-    - Core Concepts: topics/core-concepts.md
-    - Components: topics/components.md
-    - Entities: topics/entities.md
-    - Systems: topics/systems.md
-    - Scenes: topics/scenes.md
-    - Input: topics/input.md
-    - Camera: topics/camera.md
-    - Rendering: topics/rendering.md
-    - UI: topics/user-interface.md
-    - Audio: topics/audio.md
-    - CLI: topics/command-line-interface.md
+      - Installation: topics/installation.md
+      - Getting Started: topics/getting-started.md
+      - Configuration: topics/configuration.md
+      - Core Concepts: topics/core-concepts.md
+      - Components: topics/components.md
+      - Entities: topics/entities.md
+      - Systems: topics/systems.md
+      - Scenes: topics/scenes.md
+      - Input: topics/input.md
+      - Camera: topics/camera.md
+      - Rendering: topics/rendering.md
+      - UI: topics/user-interface.md
+      - Audio: topics/audio.md
+      - CLI: topics/command-line-interface.md
 #    - HMR: guide/hmr.md
