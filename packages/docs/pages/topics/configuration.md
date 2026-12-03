@@ -63,8 +63,8 @@ on. [Read more](https://vite.dev/config/server-options#server-port){:target=_bla
 - Name: `development.base`
 - Type: `string?`
 
-The base URL path the dev server runs on. Defaults to
-`"/"`. [Read more](https://vite.dev/config/shared-options#base){:target=_blank}.
+The base URL path the dev server runs on.
+[Read more](https://vite.dev/config/shared-options#base){:target=_blank}.
 
 ## Build Config
 
@@ -75,8 +75,8 @@ Configuration options for production builds.
 - Name: `build.base`
 - Type: `string?`
 
-The base URL path built assets reference. Defaults to
-`"/"`. [Read more](https://vite.dev/config/shared-options#base){:target=_blank}.
+The base URL path built assets reference.
+[Read more](https://vite.dev/config/shared-options#base){:target=_blank}.
 
 ## Next Steps
 
