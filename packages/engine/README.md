@@ -1,4 +1,4 @@
-<div style="width:100%;height:360px;overflow:hidden">
+<div style="width:100%;height:192px;overflow:hidden">
   <img src="https://docs.gamekit.opare.dev/assets/gamekit-logo.png" style="width:100%;height:100%;object-fit:contain;object-position:center">
 </div>
 
