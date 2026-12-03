@@ -1,5 +1,5 @@
 import fs from "fs-extra";
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
 import { execSync } from "node:child_process";
 import { writeFileTree, packageManagers } from "@/cli/utils";
 import { FileTree, PackageManagerName } from "@/cli/types";
@@ -50,6 +50,10 @@ function generateNewProjectFileTree(args: {
   packageManagerName: string;
   packageManagerVersion: string;
 }): FileTree {
+  const packageInfo = JSON.parse(
+    fs.readFileSync(resolve(__dirname, "../package.json"), { encoding: "utf-8" }),
+  );
+
   return {
     ".env": {
       content: "",
@@ -75,7 +79,7 @@ function generateNewProjectFileTree(args: {
           "@tailwindcss/vite": "^4.3.0",
           "@types/node": "^24.13.2",
           "eslint": "^10.7.0",
-          "gamekit-engine": "^0.1.0",
+          "gamekit-engine": "${packageInfo.version}",
           "fs-extra": "^11.3.6",
           "globals": "^17.7.0",
           "prettier": "3.9.4",
@@ -227,12 +231,12 @@ function generateNewProjectFileTree(args: {
       export default async function() {
         await init({
           initialScene: createScene({
-            id: "first-scene",
+            name: "first-scene",
             assets: [{ src: "sample.svg", type: "image" }],
             entities: {},
             systems: [
               createSystem({
-                id: "first-system",
+                name: "first-system",
                 update() {
                   // Detects if the space bar has been pressed, held and released
                   if (keyDown(KEY_SPACE)) info("Spacebar down");

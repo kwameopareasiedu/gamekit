@@ -37,12 +37,18 @@ export interface GameKitConfig {
     host?: string;
     /** The port number to start the Vite dev server on */
     port?: number;
-    /** The absolute base URL path. Defaults to '/' */
+    /**
+     * The absolute base URL path. Defaults to '/'
+     * @see [Vite base option docs](https://vite.dev/config/shared-options#base)
+     */
     base?: string;
   };
   /** Configuration for production environment */
   build?: {
-    /** The absolute base URL path. Defaults to '/' */
+    /**
+     * The absolute base URL path. Defaults to '/'
+     * @see [Vite base option docs](https://vite.dev/config/shared-options#base)
+     */
     base?: string;
   };
 }
