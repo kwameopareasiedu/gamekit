@@ -4,7 +4,7 @@ site_description: A lightweight, WebGL, 2D game engine for the web written in Ty
 site_author: Kwame Opare Asiedu
 repo_url: https://github.com/kwameopareasiedu/gamekit
 site_dir: dist
-edit_uri:
+edit_uri: ""
 docs_dir: pages
 use_directory_urls: true
 theme:
