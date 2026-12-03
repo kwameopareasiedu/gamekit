@@ -10,15 +10,15 @@
   },
   "files": [
     "bin/index.cjs",
-    "dist/*",
+    "lib/*",
     "package.json",
     "README.md",
     "yarn.lock"
   ],
   "exports": {
     "./*": {
-      "types": "./dist/*.d.ts",
-      "import": "./dist/*.js"
+      "types": "./lib/*.d.ts",
+      "import": "./lib/*.js"
     }
   },
   "scripts": {

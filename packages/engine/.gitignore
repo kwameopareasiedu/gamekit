@@ -1,4 +1,5 @@
 .turbo
 bin
 dist
+lib
 temp

@@ -30,13 +30,13 @@ const engineSourcesMap = fs
 export default defineConfig([
   {
     input: engineSourcesMap,
-    output: { dir: "dist", format: "esm" },
+    output: { dir: "lib", format: "esm" },
     plugins: [nodeResolve(), commonjs(), typescript(), typescriptPaths()],
     treeshake: { moduleSideEffects: false },
   },
   {
     input: engineSourcesMap,
-    output: { dir: "dist" },
+    output: { dir: "lib" },
     plugins: [typescript(), dts()],
     treeshake: { moduleSideEffects: false },
   },
