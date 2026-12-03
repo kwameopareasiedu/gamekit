@@ -1,6 +1,4 @@
-<div style="width:100%;height:192px;overflow:hidden">
-  <img src="https://docs.gamekit.opare.dev/assets/gamekit-logo.png" style="width:100%;height:100%;object-fit:contain;object-position:center">
-</div>
+<img src="https://docs.gamekit.opare.dev/assets/gamekit-logo.png" style="width:100%;height:100%;object-fit:contain;object-position:center">
 
 GameKit is a lightweight, WebGL, 2D game engine for the web written in TypeScript for creating
 simple games fast.
