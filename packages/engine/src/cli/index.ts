@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 
 import { basename, isAbsolute, relative, resolve } from "node:path";
-import { PackageManagerName, packageManagers } from "shared/package-manager";
-import { error, getGameKitAsciiArt, info, parseErrorMessage } from "@/cli/utils";
+import { error, getGameKitAsciiArt, info, packageManagers, parseErrorMessage } from "@/cli/utils";
 import { input, select } from "@inquirer/prompts";
 import { Command } from "commander";
 import fs from "fs-extra";
@@ -10,6 +9,7 @@ import { init } from "@/cli/init";
 import { compile } from "@/cli/compile";
 import { run } from "@/cli/run";
 import build from "@/cli/build";
+import { PackageManagerName } from "@/cli/types";
 
 const packageInfo = JSON.parse(
   fs.readFileSync(resolve(__dirname, "../package.json"), { encoding: "utf-8" }),

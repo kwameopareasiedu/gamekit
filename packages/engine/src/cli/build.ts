@@ -1,6 +1,5 @@
-import { assertGameKitRootDir, getProjectPaths, info } from "@/cli/utils";
+import { assertGameKitRootDir, getProjectPaths, info, packageManagers } from "@/cli/utils";
 import { compile } from "@/cli/compile";
-import { packageManagers } from "shared/package-manager";
 import { spawn } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { lstatSync, readdirSync, rmSync } from "fs-extra";

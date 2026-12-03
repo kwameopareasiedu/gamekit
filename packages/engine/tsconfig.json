@@ -11,12 +11,10 @@
     "stripInternal": true,
     "jsx": "react-jsx",
     "jsxImportSource": "../utils",
-    "rootDir": "../",
     "paths": {
-      "@/*": ["./src/*"],
-      "shared/*": ["../shared/*"]
+      "@/*": ["./src/*"]
     },
     "types": ["./global"]
   },
-  "include": ["./src", "../shared"]
+  "include": ["./src"]
 }

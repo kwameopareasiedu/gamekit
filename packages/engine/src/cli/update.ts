@@ -1,8 +1,7 @@
-import { FileTree, ProjectInfo, ProjectUpdate } from "@/cli/types";
+import { FileTree, GameKitConfig, ProjectInfo, ProjectUpdate } from "@/cli/types";
 import { assertGameKitRootDir, getProjectPaths, writeFileTree } from "@/cli/utils";
 import fs from "fs-extra";
 import { relative } from "node:path";
-import { GameKitConfig } from "shared/gamekit-config";
 
 /**
  * Compares a current {@link ProjectInfo} to previous one, and modifies the project to match the

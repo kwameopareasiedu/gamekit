@@ -2,7 +2,21 @@ import { format, Options } from "prettier";
 import { extname, resolve } from "node:path";
 import fs from "fs-extra";
 import chalk from "chalk";
-import { FileTree } from "@/cli/types";
+import { FileTree, PackageManager, PackageManagerName } from "@/cli/types";
+
+/** Supported package manager list */
+export const packageManagers: Record<`${PackageManagerName}`, PackageManager> = {
+  [PackageManagerName.YARN]: {
+    name: PackageManagerName.YARN,
+    commands: { run: "yarn", version: "yarn -v" },
+    postInitSteps: ["yarn install", "yarn dev"],
+  },
+  [PackageManagerName.NPM]: {
+    name: PackageManagerName.NPM,
+    commands: { run: "npm run", version: "npm -v" },
+    postInitSteps: ["npm install", "npm run dev"],
+  },
+};
 
 /** Ensures that the given `dir` is a GameKit project else throws an error */
 export function assertGameKitRootDir(dir: string) {
@@ -64,8 +78,6 @@ export async function writeFileTree(rootDir: string, tree: FileTree) {
 
     fs.ensureFileSync(absPath);
     fs.writeFileSync(absPath, Buffer.from(formattedContent, "utf-8"));
-
-    if (output.temp) fs.rmSync(absPath);
   }
 }
 

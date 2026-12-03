@@ -4,9 +4,8 @@ import nodeResolve from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
 import typescript from "@rollup/plugin-typescript";
 import { rollup } from "rollup";
-import { GameKitConfig } from "shared/gamekit-config";
 import { assertGameKitRootDir, getProjectPaths } from "@/cli/utils";
-import { ProjectInfo } from "@/cli/types";
+import { ProjectInfo, GameKitConfig } from "@/cli/types";
 
 /** Analyzes the current gamekit project and returns a {@link ProjectInfo} representation */
 export async function analyze(rootDir: string) {

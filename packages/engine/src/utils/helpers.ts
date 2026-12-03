@@ -1,4 +1,4 @@
-import { GameKitConfig } from "shared/gamekit-config";
+import { GameKitConfig } from "@/cli/types";
 
 let timeDelta = 0;
 

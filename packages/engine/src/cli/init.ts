@@ -1,9 +1,8 @@
 import fs from "fs-extra";
 import { relative } from "node:path";
 import { execSync } from "node:child_process";
-import { PackageManagerName, packageManagers } from "shared/package-manager";
-import { writeFileTree } from "@/cli/utils";
-import { FileTree } from "@/cli/types";
+import { writeFileTree, packageManagers } from "@/cli/utils";
+import { FileTree, PackageManagerName } from "@/cli/types";
 
 /** Initializes a new GameKit project */
 export async function init(

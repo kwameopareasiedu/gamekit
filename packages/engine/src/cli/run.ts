@@ -1,5 +1,4 @@
-import { packageManagers } from "shared/package-manager";
-import { assertGameKitRootDir, error, getProjectPaths, info } from "@/cli/utils";
+import { assertGameKitRootDir, error, getProjectPaths, info, packageManagers } from "@/cli/utils";
 import { spawn } from "node:child_process";
 import { relative } from "node:path";
 import { compile } from "@/cli/compile";
