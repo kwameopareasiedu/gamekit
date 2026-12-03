@@ -38,4 +38,6 @@ nav:
       - UI: topics/user-interface.md
       - Audio: topics/audio.md
       - CLI: topics/command-line-interface.md
-#    - HMR: guide/hmr.md
+    #    - HMR: guide/hmr.md
+  - Releases:
+      - 0.3.3 (Latest): releases/0.3.3.md

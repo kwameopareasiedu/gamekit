@@ -1,6 +1,9 @@
 import { Entity } from "@/core/entity";
 import { ComponentFactory, computeComponentArchetype } from "@/core/component";
 
+/** Represent modes for the `update` system lifecycle function */
+export type SystemUpdateMode = "pausable" | "always";
+
 /** Represents a system event instance */
 export interface SystemEvent<D> {
   /** Unique event type name */
@@ -21,6 +24,8 @@ export interface System<S extends object> {
   readonly __name: string;
   /** @internal Wait time between update calls in seconds */
   readonly updateInterval: number;
+  /** @internal The mode in which update is executed */
+  readonly updateMode: `${SystemUpdateMode}`;
   /** @internal The system's component archetype */
   readonly componentArchetype: string;
   /** @internal Called to create the initial state for this system */
@@ -59,6 +64,8 @@ export function createSystem<S extends object>(args: {
   readonly deps?: ComponentFactory<never, object, boolean>[];
   /** Number of milliseconds to wait between update calls */
   readonly updateIntervalMs?: number;
+  /** The mode in which update is executed */
+  readonly updateMode?: SystemUpdateMode;
   /** Called to create the initial state for this system */
   readonly createState?: () => S;
   /** Called **once** to initialize the system */
@@ -96,6 +103,7 @@ export function createSystem<S extends object>(args: {
   const system: System<S> = {
     __name: args.name,
     updateInterval: updateInterval,
+    updateMode: args?.updateMode ?? "pausable",
     componentArchetype: computeComponentArchetype(args.deps),
     updateCountdown: updateInterval,
     createState: args.createState,

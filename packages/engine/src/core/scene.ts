@@ -27,30 +27,31 @@ export interface AssetInfo {
 
 /** Scenes represents a logical part of your game (E.g. main menu, level) */
 export interface Scene {
-  /** Debug name for the scene */
+  /** @internal Debug name for the scene */
   readonly name: string;
-  /** List of entities managed by the scene */
+  /** @internal List of entities managed by the scene */
   readonly entities: Entity[];
-  /** Map of unique systems operating in the scene */
+  /** @internal Map of unique systems operating in the scene */
   readonly systems: Record<string, System<object>>;
-  /** The scene's user interface object */
+  /** @internal The scene's user interface object */
   readonly ui?: UserInterface<Any>;
-  /** List of assets fetched over the network at scene start */
+  /** @internal List of assets fetched over the network at scene start */
   readonly assets?: AssetInfo[];
-  /** List of timeouts generated during a frame */
+  /** @internal List of timeouts generated during a frame */
   readonly timeouts: Timeout[];
-  /** List of managed transition objects */
+  /** @internal List of managed transition objects */
   readonly transitions: Transition[];
-  /** System generated events during the current frame */
+  /** @internal System generated events during the current frame */
   events: Record<string, SystemEvent<Any>[]>;
   /**
-   * Map of entities grouped by component archetype,
-   * which prevents looping over entities per frame,
-   * thus boosting performance
+   * @internal Map of entities grouped by component archetype,
+   * which prevents looping over entities per frame, thus boosting performance
    */
   entitiesByArchetype: Record<string, Entity[]>;
-  /** Atlas object created from the scene image assets, to be uploaded to the GPU at scene start */
+  /** @internal Atlas object created from the scene image assets, to be uploaded to the GPU at scene start */
   imageAtlas: ImageAtlas;
+  /** @internal Pause state */
+  paused: boolean;
 }
 
 const uiRoot = document.querySelector("#__ui")! as HTMLDivElement;
@@ -104,6 +105,7 @@ export function createScene(args: {
     timeouts: [],
     transitions: [],
     ui: args.ui,
+    paused: false,
   };
 
   updateSceneEntitiesByArchetype(scene);
@@ -244,6 +246,27 @@ export function beginTransition(
   return transition;
 }
 
+/** Pauses the current scene */
+export function pauseScene() {
+  if (!currentScene) throw new Error("no current scene");
+  if (currentScene.ui) currentScene.ui.dirty = true;
+  currentScene.paused = true;
+}
+
+/** Resumes the current scene */
+export function resumeScene() {
+  if (!currentScene) throw new Error("no current scene");
+  if (currentScene.ui) currentScene.ui.dirty = true;
+  currentScene.paused = false;
+}
+
+/** Checks if the current scene is paused
+ * @returns {boolean} The pause state of the current scene */
+export function sceneIsPaused(): boolean {
+  if (!currentScene) throw new Error("no current scene");
+  return currentScene.paused;
+}
+
 /**
  * @internal Called by the app module to set the current scene
  * @param {Scene} scene Non-null scene object
@@ -310,23 +333,26 @@ export async function startScene(scene: Scene) {
  */
 export function updateScene(scene: Scene) {
   // Process events leftover from previous frame
-  dispatchSceneEvents(scene);
+  if (!scene.paused) dispatchSceneEvents(scene);
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
+    const systemCanUpdate = !scene.paused || (scene.paused && system.updateMode === "always");
 
-    if (system.updateCountdown <= 0) {
-      if (system.update) {
-        const entities = getSystemSceneEntities(scene, system);
-        system.update({ state: system.state, entities });
-      }
+    if (systemCanUpdate) {
+      if (system.updateCountdown <= 0) {
+        if (system.update) {
+          const entities = getSystemSceneEntities(scene, system);
+          system.update({ state: system.state, entities });
+        }
 
-      system.updateCountdown = system.updateInterval;
-    } else system.updateCountdown -= getTimeDelta();
+        system.updateCountdown = system.updateInterval;
+      } else system.updateCountdown -= getTimeDelta();
+    }
   }
 
   // Process events generated in current frame
-  dispatchSceneEvents(scene);
+  if (!scene.paused) dispatchSceneEvents(scene);
 }
 
 /**

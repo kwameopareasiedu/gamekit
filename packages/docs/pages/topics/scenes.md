@@ -140,7 +140,6 @@ Create a transition using the `beginTransition` function as shown below:
 
 ```typescript
 import { beginTransition } from "gamekit-engine/core/scene";
-import { beginTransition } from "gamekit-engine/utils/transition";
 
 const transition = beginTransition(2000, {
   onvalue: (val) => { /* Perform action */ }
@@ -163,6 +162,18 @@ Below is a table of all `beginTransition` options:
 | `onstop`             | Called when the transition is stopped | No |
 | `onrestart`             | Called when the transition restarts | No |
 | `onreverse`             | Called when the transition is reversed | No |
+
+## Pausing The Scene
+
+Pause/Resume the current scene using the `pauseScene` and `resumeScene` functions respectively as shown below:
+
+```typescript
+import { pauseScene, resumeScene, sceneIsPaused } from "gamekit-engine/core/scene";
+
+pauseScene(); // Pauses an active scene
+resumeScene(); // Resumes a paused scene
+sceneIsPaused(); // Returns true if the scene paused, else false
+```
 
 ## Next Steps
 

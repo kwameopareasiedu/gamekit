@@ -45,6 +45,7 @@ export const playerMovement = createSystem({
   name: "player-movement",
   deps: [$transform, $playerMarker],
   updateIntervalMs: 1000,
+  updateMode: "pausable",
   createState() {
     return { foo: "bar" };
   },
@@ -77,6 +78,7 @@ Below is a table of all `createSystem` options:
 | `name`             | Name of the system                                                             |   Yes    |
 | `deps`             | Component factories which the system depends on                                |    No    |
 | `updateIntervalMs` | Time (in milliseconds) between each `update` call. Omit to execute every frame |    No    |
+| `updateMode` | Indicates how the system update behaves depending on whether the scene is paused |    No    |
 | `createState`      | Function to create the initial state of the system                             |    No    |
 | `start`             | Defines the system's initialization logic                                             |    No    |
 | `update`            | Defines the system's update logic                                           |    No    |
@@ -102,6 +104,15 @@ By default, the `update` function of systems is called every frame.
 
 If you need your system's update to execute in regular intervals, provide the interval as the
 `updateIntervalMs`. For a 10s interval between update calls, `updateIntervalMs = 10000`
+
+## Update Mode
+
+By default, the `update` function of systems are paused when the scene is paused.
+
+If you need your system's update to execute regardless of the scene pause state, set
+`updateMode = always`.
+
+This is useful for implementing a system which can pause and resume your game scene.
 
 ## System Events
 
