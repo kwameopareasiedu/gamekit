@@ -7,6 +7,8 @@
   "private": true,
   "scripts": {
     "dev": "properdocs serve",
-    "build": "properdocs build"
+    "build": "properdocs build",
+    "test": "echo \"no tests for docs\"",
+    "publish": "firebase deploy --only hosting"
   }
 }
