@@ -1,7 +1,10 @@
-site_name: GameKit Docs
+site_name: GameKit - 2D Typescript, WebGL Engine Framework
+site_url: https://gamekit.opare.dev
+site_description: A lightweight, WebGL, 2D game engine for the web written in TypeScript for creating simple games fast.
+site_author: Kwame Opare Asiedu
+repo_url: https://github.com/kwameopareasiedu/gamekit
 site_dir: dist
 docs_dir: pages
-site_url: https://gamekit.opare.dev
 use_directory_urls: true
 theme:
   name: mkdocs
