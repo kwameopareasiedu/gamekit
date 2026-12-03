@@ -39,3 +39,4 @@ jobs:
 
       - name: Publish To NPM
         run: npm publish --provenance --access public
+        working-directory: packages/engine
