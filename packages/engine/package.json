@@ -9,7 +9,7 @@
     "gamekit": "bin/index.cjs"
   },
   "files": [
-    "bin/*",
+    "bin/index.cjs",
     "dist/*",
     "package.json",
     "README.md",
