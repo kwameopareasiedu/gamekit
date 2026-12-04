@@ -3,6 +3,6 @@
 </p>
 
 GameKit is a lightweight, WebGL, 2D game engine for the web written in TypeScript for creating
-simple games fast.
+games fast.
 
 [Visit the docs to get started](https://gamekit.opare.dev).

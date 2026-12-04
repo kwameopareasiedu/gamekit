@@ -2,7 +2,7 @@
   "name": "gamekit-engine",
   "version": "0.3.3",
   "type": "module",
-  "description": "A compact webgl-powered game engine for creating simple games fast",
+  "description": "A compact webgl-powered game engine for creating games fast",
   "author": "Kwame Opare Asiedu",
   "license": "MIT",
   "bin": {
