@@ -352,7 +352,7 @@ function instanceMatchesWidget(instance: Instance, widget: Widget): boolean {
  */
 function reconcileInstance(host: Node, instance?: Instance, widget?: Widget): Instance | null {
   if (!widget) {
-    if (instance) notifyInstanceUnmount(instance);
+    if (instance) removeInstance(host, instance);
     return null;
   }
 
@@ -360,7 +360,7 @@ function reconcileInstance(host: Node, instance?: Instance, widget?: Widget): In
     return updateInstance(host, instance, widget);
   }
 
-  if (instance) notifyInstanceUnmount(instance);
+  if (instance) removeInstance(host, instance);
 
   if (((widget as HTMLWidget).tag as string) === "svg") {
     const prevElementNamespace = elementNamespace;
@@ -437,7 +437,7 @@ function createInstance(host: Node, widget: Widget): Instance {
       const children = reconcileInstances(element, [], widget.children);
 
       for (const child of children) {
-        const childElements = getInstanceElements(child);
+        const childElements = getDirectInstanceElements(child);
 
         for (const childElement of childElements) {
           element.appendChild(childElement);
@@ -454,7 +454,7 @@ function createInstance(host: Node, widget: Widget): Instance {
       const children = reconcileInstances(host, [], [widgetChild]);
 
       for (const child of children) {
-        const childElements = getInstanceElements(child);
+        const childElements = getDirectInstanceElements(child);
 
         for (const childElement of childElements) {
           host.appendChild(childElement);
@@ -467,7 +467,7 @@ function createInstance(host: Node, widget: Widget): Instance {
       const children = reconcileInstances(host, [], widget.children);
 
       for (const child of children) {
-        const childElements = getInstanceElements(child);
+        const childElements = getDirectInstanceElements(child);
 
         for (const childElement of childElements) {
           host.appendChild(childElement);
@@ -516,6 +516,18 @@ function updateInstance(host: Node, instance: Instance, widget: Widget): Instanc
       return Object.assign(instance, { ...widget, children });
     }
   }
+}
+
+/**
+ * @internal Removes an instance from a host and notifies it
+ * @param {Node} host The DOM node mount point
+ * @param {Instance} instance The instance to update
+ */
+function removeInstance(host: Node, instance: Instance) {
+  notifyInstanceUnmount(instance);
+  getDirectInstanceElements(instance).forEach((element) => {
+    if (host.contains(element)) host.removeChild(element);
+  });
 }
 
 /**
@@ -654,7 +666,7 @@ function updateElementNodes(element: HTMLElement, instances: Instance[]) {
   if (element.classList.contains("gamekit__svg")) return;
 
   const instanceElements = instances.reduce((elements, instance) => {
-    return [...elements, ...getInstanceElements(instance)];
+    return [...elements, ...getDirectInstanceElements(instance)];
   }, [] as Node[]);
 
   let currentChildElement: Node | null = element.firstChild;
@@ -689,7 +701,7 @@ function updateElementNodes(element: HTMLElement, instances: Instance[]) {
  * @param {Instance} instance The target instance
  * @returns {Node[]} A list of direct DOM nodes associated with the instance
  */
-function getInstanceElements(instance: Instance): Node[] {
+function getDirectInstanceElements(instance: Instance): Node[] {
   switch (instance.type) {
     case "text":
     case "html":
@@ -697,7 +709,7 @@ function getInstanceElements(instance: Instance): Node[] {
     case "function":
     case "fragment": {
       return instance.children.reduce((elements, child) => {
-        return [...elements, ...getInstanceElements(child)];
+        return [...elements, ...getDirectInstanceElements(child)];
       }, [] as Node[]);
     }
   }
