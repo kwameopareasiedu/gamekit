@@ -1,16 +1,19 @@
 site_name: GameKit
-site_url: https://gamekit.opare.dev
-site_description: A lightweight, WebGL, 2D game engine for the web written in TypeScript for creating simple games fast.
+site_url: https://gamekit.opare.dev/
+site_description: A lightweight, WebGL, 2D game engine for the web written in TypeScript for creating simple games fast
 site_author: Kwame Opare Asiedu
 repo_url: https://github.com/kwameopareasiedu/gamekit
 site_dir: dist
 edit_uri: ""
 docs_dir: pages
 use_directory_urls: true
+extra:
+  site_preview_url: https://gamekit.opare.dev/assets/images/gamekit-logo.png
 theme:
   name: mkdocs
   color_mode: auto
   user_color_mode_toggle: true
+  custom_dir: theme/overrides
 markdown_extensions:
   - attr_list
   - toc:
@@ -22,22 +25,24 @@ extra_css:
 extra_javascript:
   - assets/js/page-config.js
 nav:
-  - Home: index.md
-  - Topics:
-      - Installation: topics/installation.md
-      - Getting Started: topics/getting-started.md
-      - Configuration: topics/configuration.md
-      - Core Concepts: topics/core-concepts.md
-      - Components: topics/components.md
-      - Entities: topics/entities.md
-      - Systems: topics/systems.md
-      - Scenes: topics/scenes.md
-      - Input: topics/input.md
-      - Camera: topics/camera.md
-      - Rendering: topics/rendering.md
-      - UI: topics/user-interface.md
-      - Audio: topics/audio.md
-      - CLI: topics/command-line-interface.md
+  - Guides:
+      - Installation: guides/installation.md
+      - Getting Started: guides/getting-started.md
+      - Configuration: guides/configuration.md
+      - Core Concepts: guides/core-concepts.md
+      - Components: guides/components.md
+      - Entities: guides/entities.md
+      - Systems: guides/systems.md
+      - Scenes: guides/scenes.md
+      - Input: guides/input.md
+      - Camera: guides/camera.md
+      - Rendering: guides/rendering.md
+      - UI: guides/user-interface.md
+      - Audio: guides/audio.md
+      - CLI: guides/command-line-interface.md
     #    - HMR: guide/hmr.md
   - Releases:
       - 0.3.3 (Latest): releases/0.3.3.md
+not_in_nav: |
+  index.md
+  hmr.md

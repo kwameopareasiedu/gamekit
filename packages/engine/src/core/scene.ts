@@ -248,16 +248,20 @@ export function beginTransition(
 
 /** Pauses the current scene */
 export function pauseScene() {
-  if (!currentScene) throw new Error("no current scene");
-  if (currentScene.ui) currentScene.ui.dirty = true;
-  currentScene.paused = true;
+  scheduleTask(() => {
+    if (!currentScene) throw new Error("no current scene");
+    if (currentScene.ui) currentScene.ui.dirty = true;
+    currentScene.paused = true;
+  });
 }
 
 /** Resumes the current scene */
 export function resumeScene() {
-  if (!currentScene) throw new Error("no current scene");
-  if (currentScene.ui) currentScene.ui.dirty = true;
-  currentScene.paused = false;
+  scheduleTask(() => {
+    if (!currentScene) throw new Error("no current scene");
+    if (currentScene.ui) currentScene.ui.dirty = true;
+    currentScene.paused = false;
+  });
 }
 
 /** Checks if the current scene is paused
@@ -333,7 +337,7 @@ export async function startScene(scene: Scene) {
  */
 export function updateScene(scene: Scene) {
   // Process events leftover from previous frame
-  if (!scene.paused) dispatchSceneEvents(scene);
+  dispatchSceneEvents(scene);
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
@@ -352,7 +356,7 @@ export function updateScene(scene: Scene) {
   }
 
   // Process events generated in current frame
-  if (!scene.paused) dispatchSceneEvents(scene);
+  dispatchSceneEvents(scene);
 }
 
 /**
@@ -603,7 +607,7 @@ function getSystemSceneEntities(scene: Scene, system: System<object>) {
 }
 
 /**
- * Dispatches a scene's events to its systems and user interface
+ * @internal Dispatches a scene's events to its systems and user interface
  * @param {Scene} scene Non-null scene object
  */
 function dispatchSceneEvents(scene: Scene) {
@@ -613,8 +617,9 @@ function dispatchSceneEvents(scene: Scene) {
 
   for (const systemId in scene.systems) {
     const system = scene.systems[systemId];
+    const systemCanUpdate = !scene.paused || (scene.paused && system.updateMode === "always");
 
-    if (system.react) {
+    if (systemCanUpdate && system.react) {
       const entities = getSystemSceneEntities(scene, system);
       system.react({ state: system.state, entities, events: sceneEvents });
     }
