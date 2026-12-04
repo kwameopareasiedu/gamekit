@@ -1,5 +1,5 @@
 ---
-title: A 2D Typescript WebGL game engine
+title: A 2D Typescript WebGL Game Engine
 ---
 
 ![](assets/images/gamekit-logo.png){:style="display:block;width:75%"}
