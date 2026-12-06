@@ -42,7 +42,9 @@ nav:
       - CLI: guides/command-line-interface.md
     #    - HMR: guide/hmr.md
   - Releases:
-      - 0.3.3 (Latest): releases/0.3.3.md
+      - 0.3.4 (Latest): releases/0.3.4.md
+      - 0.3.3: releases/0.3.3.md
 not_in_nav: |
   index.md
   hmr.md
+  releases/0.0.0.md

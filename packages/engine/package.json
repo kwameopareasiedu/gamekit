@@ -1,8 +1,16 @@
 {
   "name": "gamekit-engine",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "type": "module",
   "description": "A compact webgl-powered game engine for creating games fast",
+  "homepage": "https://github.com/kwameopareasiedu/gamekit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwameopareasiedu/gamekit"
+  },
+  "bugs": {
+    "url": "https://github.com/kwameopareasiedu/gamekit/issues"
+  },
   "author": "Kwame Opare Asiedu",
   "license": "MIT",
   "bin": {
