@@ -96,11 +96,9 @@ setScreenShaderUniform("vec2vparam", "vec2v", new Float32Array([1, 2, 3, 4]));
 
 > Activate your screen shader before configuring a uniform value.
 
-## Screen Shader Base
+### Creating a Custom Screen Shader
 
-> Learning how to write custom WebGL is beyond the scope of this guide.
-
-Below is the code of the base screen shader in GameKit. Customize it according to your
+Below is the base code of a custom screen shader in GameKit. Customize it according to your
 postprocessing needs.
 
 ```glsl
@@ -117,6 +115,8 @@ void main() {
   color = texture(u_tex, f_uv);
 }
 ```
+
+> Learning how to write custom WebGL shaders is beyond the scope of this guide.
 
 ## Next Steps
 
