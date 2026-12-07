@@ -81,7 +81,7 @@ interface Drawable {
 }
 
 const MAX_TEXTURE_SIZE = 2048;
-const MAX_SPRITE_PER_BATCH = 1024;
+const INSTANCE_BATCH_SIZE = 1024;
 const FLOAT_SIZE = Float32Array.BYTES_PER_ELEMENT;
 const QUAD_ATTRS = 4; // x, y, u, v
 const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
@@ -177,11 +177,11 @@ const UP = [0, 0, 1];
 
 const viewport: Viewport = [0, 0, 0, 0];
 const drawables: Drawable[][] = [];
-const objectInstanceData = new Float32Array(INSTANCE_ATTRS * MAX_SPRITE_PER_BATCH);
+const objectInstanceData = new Float32Array(INSTANCE_ATTRS * INSTANCE_BATCH_SIZE);
 const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
 const textures: WebGLTexture[] = [];
-const shaders: Record<string, WebGLProgram> = {};
+const screenShaders: Record<string, WebGLProgram> = {};
 
 let gl: WebGL2RenderingContext | null = null;
 let objectVao: WebGLVertexArrayObject | null = null;
@@ -222,24 +222,24 @@ export function setClearColor(color: string) {
 }
 
 /**
- * Loads a screen fragment shader
+ * Loads a custom screen fragment shader
  * @param {string} id Unique shader id
  * @param {string} src Fragment shader source string
  */
-export function loadShader(id: string, src: string) {
+export function loadScreenShader(id: string, src: string) {
   const gl = ensureGlContext();
   const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
 
-  if (shaders[id]) delete shaders[id];
-  shaders[id] = shaderProgram;
+  if (screenShaders[id]) delete screenShaders[id];
+  screenShaders[id] = shaderProgram;
   debug(`loaded "${id}" shader`);
 }
 
 /**
- * Activates the screen shader with the given `id`. Passing `null` deactivates all shaders
- * @param {string} id Shader id (or null for default shader)
+ * Activates a custom screen shader with the given `id`. Passing `null` resets to the default shader
+ * @param {string|null} id The shader id to activate or `null`
  */
-export function setActiveShader(id: string | null) {
+export function setScreenShader(id: string | null) {
   const gl = ensureGlContext();
 
   if (id === null) {
@@ -247,23 +247,23 @@ export function setActiveShader(id: string | null) {
     gl.useProgram(screenShaderProgram);
     screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
     debug("using default screen shader");
-  } else if (!shaders[id]) {
-    warn(`shader: "${id}" not found`);
+  } else if (!screenShaders[id]) {
+    warn(`"${id}" screen shader not found`);
   } else {
-    screenShaderProgram = shaders[id];
+    screenShaderProgram = screenShaders[id];
     gl.useProgram(screenShaderProgram);
     screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
-    debug(`using "${id}" screen shader`);
+    debug(`activated "${id}" screen shader`);
   }
 }
 
 /**
- * Sets the value of a uniform field within the active shader
+ * Sets the value of a uniform within the current screen shader
  * @param {string} name Uniform variable name within the shader source
  * @param {ShaderUniformType} type Uniform variable type within the shader source
  * @param args Uniform variable value (based on the type)
  */
-export function setShaderUniform<S extends ShaderUniformType>(
+export function setScreenShaderUniform<S extends ShaderUniformType>(
   name: string,
   type: S,
   ...args: ShaderUniformArgs[S]
@@ -273,37 +273,7 @@ export function setShaderUniform<S extends ShaderUniformType>(
   const loc = gl.getUniformLocation(screenShaderProgram!, name);
   if (!loc) return warn(`"${name}" (${type}) not found in active shader`);
 
-  // prettier-ignore
-  if (type === "float") gl.uniform1f(loc, ...(args as ShaderUniformArgs["float"]));
-  else if (type === "vec2") gl.uniform2f(loc, ...(args as ShaderUniformArgs["vec2"]));
-  else if (type === "vec2v") gl.uniform2fv(loc, ...(args as ShaderUniformArgs["vec2v"]));
-  else if (type === "vec3") gl.uniform3f(loc, ...(args as ShaderUniformArgs["vec3"]));
-  else if (type === "vec3v") gl.uniform3fv(loc, ...(args as ShaderUniformArgs["vec3v"]));
-  else if (type === "vec4") gl.uniform4f(loc, ...(args as ShaderUniformArgs["vec4"]));
-  else if (type === "vec4v") gl.uniform4fv(loc, ...(args as ShaderUniformArgs["vec4v"]));
-  else if (type === "int" || type === "bool" || type === "sampler") gl.uniform1i(loc, ...(args as ShaderUniformArgs["int"]));
-  else if (type === "ivec2" || type === "bvec2") gl.uniform2i(loc, ...(args as ShaderUniformArgs["ivec2"]));
-  else if (type === "ivec2v" || type === "bvec2v") gl.uniform2iv(loc, ...(args as ShaderUniformArgs["ivec2v"]));
-  else if (type === "ivec3" || type === "bvec3") gl.uniform3i(loc, ...(args as ShaderUniformArgs["ivec3"]));
-  else if (type === "ivec3v" || type === "bvec3v") gl.uniform3iv(loc, ...(args as ShaderUniformArgs["ivec3v"]));
-  else if (type === "ivec4" || type === "bvec4") gl.uniform4i(loc, ...(args as ShaderUniformArgs["ivec4"]));
-  else if (type === "ivec4v" || type === "bvec4v") gl.uniform4iv(loc, ...(args as ShaderUniformArgs["ivec4v"]));
-  else if (type === "uint") gl.uniform1ui(loc, ...(args as ShaderUniformArgs["uint"]));
-  else if (type === "uivec2") gl.uniform2ui(loc, ...(args as ShaderUniformArgs["uivec2"]));
-  else if (type === "uivec2v") gl.uniform2uiv(loc, ...(args as ShaderUniformArgs["uivec2v"]));
-  else if (type === "uivec3") gl.uniform3ui(loc, ...(args as ShaderUniformArgs["uivec3"]));
-  else if (type === "uivec3v") gl.uniform3uiv(loc, ...(args as ShaderUniformArgs["uivec3v"]));
-  else if (type === "uivec4") gl.uniform4ui(loc, ...(args as ShaderUniformArgs["uivec4"]));
-  else if (type === "uivec4v") gl.uniform4uiv(loc, ...(args as ShaderUniformArgs["uivec4v"]));
-  else if (type === "mat2x2") gl.uniformMatrix2fv(loc, ...(args as ShaderUniformArgs["mat2x2"]));
-  else if (type === "mat2x3") gl.uniformMatrix2x3fv(loc, ...(args as ShaderUniformArgs["mat2x3"]));
-  else if (type === "mat2x4") gl.uniformMatrix2x4fv(loc, ...(args as ShaderUniformArgs["mat2x4"]));
-  else if (type === "mat3x2") gl.uniformMatrix3x2fv(loc, ...(args as ShaderUniformArgs["mat3x2"]));
-  else if (type === "mat3x3") gl.uniformMatrix3fv(loc, ...(args as ShaderUniformArgs["mat3x3"]));
-  else if (type === "mat3x4") gl.uniformMatrix3x4fv(loc, ...(args as ShaderUniformArgs["mat3x4"]));
-  else if (type === "mat4x2") gl.uniformMatrix4x2fv(loc, ...(args as ShaderUniformArgs["mat4x2"]));
-  else if (type === "mat4x3") gl.uniformMatrix4x3fv(loc, ...(args as ShaderUniformArgs["mat4x3"]));
-  else if (type === "mat4x4") gl.uniformMatrix4fv(loc, ...(args as ShaderUniformArgs["mat4x4"]));
+  setShaderUniform(loc, type, ...args);
 }
 
 /**
@@ -413,7 +383,7 @@ export function flushRenderer() {
 
       // Flush if there's a change in atlas layer or max sprite per batch is reached
       const shouldFlush =
-        atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === MAX_SPRITE_PER_BATCH;
+        atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === INSTANCE_BATCH_SIZE;
 
       if (shouldFlush) {
         drawToBuffer(gl, lastAtlasTextureIndex, drawableCount);
@@ -477,8 +447,8 @@ export function disposeRenderer() {
 
   textures.length = 0;
 
-  for (const shaderId in shaders) {
-    gl.deleteProgram(shaders[shaderId]);
+  for (const shaderId in screenShaders) {
+    gl.deleteProgram(screenShaders[shaderId]);
   }
 
   gl.deleteProgram(baseObjectShaderProgram);
@@ -881,4 +851,50 @@ function transformColor(color: string): RGBA {
   const a = (16 * HEX_DEC_MAP[hexA[0]] + HEX_DEC_MAP[hexA[1]]) / 255.0;
 
   return [r, g, b, a] as RGBA;
+}
+
+/**
+ * @internal Sets the value of a uniform field within an object or screen shader
+ * @param {string} loc Location in memory of the shader uniform
+ * @param {ShaderUniformType} type Uniform variable type within the shader source
+ * @param args Uniform variable value (based on the type)
+ */
+function setShaderUniform<S extends ShaderUniformType>(
+  loc: WebGLUniformLocation,
+  type: S,
+  ...args: ShaderUniformArgs[S]
+) {
+  const gl = ensureGlContext();
+
+  // prettier-ignore
+  if (type === "float") gl.uniform1f(loc, ...(args as ShaderUniformArgs["float"]));
+  else if (type === "vec2") gl.uniform2f(loc, ...(args as ShaderUniformArgs["vec2"]));
+  else if (type === "vec2v") gl.uniform2fv(loc, ...(args as ShaderUniformArgs["vec2v"]));
+  else if (type === "vec3") gl.uniform3f(loc, ...(args as ShaderUniformArgs["vec3"]));
+  else if (type === "vec3v") gl.uniform3fv(loc, ...(args as ShaderUniformArgs["vec3v"]));
+  else if (type === "vec4") gl.uniform4f(loc, ...(args as ShaderUniformArgs["vec4"]));
+  else if (type === "vec4v") gl.uniform4fv(loc, ...(args as ShaderUniformArgs["vec4v"]));
+  else if (type === "int" || type === "bool" || type === "sampler") gl.uniform1i(loc, ...(args as ShaderUniformArgs["int"]));
+  else if (type === "ivec2" || type === "bvec2") gl.uniform2i(loc, ...(args as ShaderUniformArgs["ivec2"]));
+  else if (type === "ivec2v" || type === "bvec2v") gl.uniform2iv(loc, ...(args as ShaderUniformArgs["ivec2v"]));
+  else if (type === "ivec3" || type === "bvec3") gl.uniform3i(loc, ...(args as ShaderUniformArgs["ivec3"]));
+  else if (type === "ivec3v" || type === "bvec3v") gl.uniform3iv(loc, ...(args as ShaderUniformArgs["ivec3v"]));
+  else if (type === "ivec4" || type === "bvec4") gl.uniform4i(loc, ...(args as ShaderUniformArgs["ivec4"]));
+  else if (type === "ivec4v" || type === "bvec4v") gl.uniform4iv(loc, ...(args as ShaderUniformArgs["ivec4v"]));
+  else if (type === "uint") gl.uniform1ui(loc, ...(args as ShaderUniformArgs["uint"]));
+  else if (type === "uivec2") gl.uniform2ui(loc, ...(args as ShaderUniformArgs["uivec2"]));
+  else if (type === "uivec2v") gl.uniform2uiv(loc, ...(args as ShaderUniformArgs["uivec2v"]));
+  else if (type === "uivec3") gl.uniform3ui(loc, ...(args as ShaderUniformArgs["uivec3"]));
+  else if (type === "uivec3v") gl.uniform3uiv(loc, ...(args as ShaderUniformArgs["uivec3v"]));
+  else if (type === "uivec4") gl.uniform4ui(loc, ...(args as ShaderUniformArgs["uivec4"]));
+  else if (type === "uivec4v") gl.uniform4uiv(loc, ...(args as ShaderUniformArgs["uivec4v"]));
+  else if (type === "mat2x2") gl.uniformMatrix2fv(loc, ...(args as ShaderUniformArgs["mat2x2"]));
+  else if (type === "mat2x3") gl.uniformMatrix2x3fv(loc, ...(args as ShaderUniformArgs["mat2x3"]));
+  else if (type === "mat2x4") gl.uniformMatrix2x4fv(loc, ...(args as ShaderUniformArgs["mat2x4"]));
+  else if (type === "mat3x2") gl.uniformMatrix3x2fv(loc, ...(args as ShaderUniformArgs["mat3x2"]));
+  else if (type === "mat3x3") gl.uniformMatrix3fv(loc, ...(args as ShaderUniformArgs["mat3x3"]));
+  else if (type === "mat3x4") gl.uniformMatrix3x4fv(loc, ...(args as ShaderUniformArgs["mat3x4"]));
+  else if (type === "mat4x2") gl.uniformMatrix4x2fv(loc, ...(args as ShaderUniformArgs["mat4x2"]));
+  else if (type === "mat4x3") gl.uniformMatrix4x3fv(loc, ...(args as ShaderUniformArgs["mat4x3"]));
+  else if (type === "mat4x4") gl.uniformMatrix4fv(loc, ...(args as ShaderUniformArgs["mat4x4"]));
 }

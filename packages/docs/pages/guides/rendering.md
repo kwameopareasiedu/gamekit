@@ -17,22 +17,20 @@ setClearColor("#ff0000"); // Red background at full opacity
 setClearColor("#00ff0080"); // Green background at half opacity
 ```
 
-## Post Processing Shaders
+## Object Shaders
 
-[//]: # (@formatter:off)
+## Screen Shaders
 
-GameKit supports post-processing **fragment shaders** written in GLSL (Open**GL** **S**hader **L**anguage).
+Screen shaders allow for postprocessing on a finished frame.
 
-[//]: # (@formatter:on)
+### Loading a Screen Shader
 
-### Loading a Shader
-
-Load a post-processing fragment shader using the `loadShader` function as shown below:
+Load a screen fragment shader using the `loadScreenShader` function as shown below:
 
 ```typescript
-import { loadShader } from "gamekit-engine/core/renderer";
+import { loadScreenShader } from "gamekit-engine/core/renderer";
 
-const vignetteShader = `#version 300 es
+const vignetteScreenShader = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
@@ -52,49 +50,73 @@ void main() {
   color = texture(u_tex, f_uv) * vec4(1, 1, 1, q * alpha);
 }`;
 
-loadShader("vignette", vignetteShader);
+loadScreenShader("vignette", vignetteScreenShader);
 ```
 
-In the above example, we've written a fragment shader which applies a vignette effect on the screen
-and loaded it with an id of "vignette".
+In the above example, we've done the following:
 
-### Activating a Shader
+1. Written a fragment shader which applies a vignette effect on the frame texture
+2. Loaded the shader with an id of "vignette"
 
-Activate a **loaded** post-processing shader using the `setActivateShader` function as shown below:
+### Activating a Screen Shader
+
+Activate a screen shader using the `setScreenShader` function as shown below:
 
 ```ts
-import { setActiveShader } from "gamekit-engine/core/renderer";
+import { setScreenShader } from "gamekit-engine/core/renderer";
 
-setActiveShader("vignette"); // Sets the vignette shader as the active post-processing shader
-setActiveShader(null); // Deactive the currently activated shader
+setScreenShader("vignette"); // Activates the vignette shader
+setScreenShader(null); // Deactivate custom screen shader
 ```
 
-> NB: Only one post-processing shader is active at a time
+> NB: Only one screen shader is active at a time.
 
 <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
 <img src="/assets/images/screen-shader-default.png" alt="No screen shader" style="width: 50%">
 <img src="/assets/images/screen-shader-vignette.png" alt="Vignette screen shader" style="width: 50%">
 </div>
 
-### Configuring Shaders
+### Configuring Screen Shaders
 
 In GLSL, the `uniform` keyword allows you to pass values to your shader.
 
-As an example, in our earlier vignette shader, there is an additional float uniform called`alpha`,
+As an example, in our earlier vignette shader, there is an additional float uniform called `alpha`,
 which controls the strength of the mask.
 
-To set the value of a shader uniform, use the `setShaderUniform` function as show below:
+To set the value of a shader uniform, use the `setScreenShaderUniform` function as show below:
 
 ```typescript
-import { setShaderUniform } from "gamekit-engine/core/renderer";
+import { setScreenShaderUniform } from "gamekit-engine/core/renderer";
 
-setShaderUniform("alpha", "float", 1.0);
-setShaderUniform("vec2param", "vec2", 1.0, 2.0);
-setShaderUniform("vec2vparam", "vec2v", new Float32Array([1, 2, 3, 4]));
+setScreenShaderUniform("alpha", "float", 1.0);
+setScreenShaderUniform("vec2param", "vec2", 1.0, 2.0);
+setScreenShaderUniform("vec2vparam", "vec2v", new Float32Array([1, 2, 3, 4]));
 ...
 ```
 
-> Activate your desired shader before configuring a uniform value.
+> Activate your screen shader before configuring a uniform value.
+
+## Screen Shader Base
+
+> Learning how to write custom WebGL is beyond the scope of this guide.
+
+Below is the code of the base screen shader in GameKit. Customize it according to your
+postprocessing needs.
+
+```glsl
+#version 300 es
+precision highp float;
+
+in vec2 f_uv; // Texture coordinates of the current fragment (Required)
+
+out vec4 color; // Output color of the current fragment (Required)
+
+uniform sampler2D u_tex; // Reference to texture unit data (Required)
+
+void main() {
+  color = texture(u_tex, f_uv);
+}
+```
 
 ## Next Steps
 
