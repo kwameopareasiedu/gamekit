@@ -1,6 +1,6 @@
 {
   "name": "gamekit-engine",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "type": "module",
   "description": "A compact webgl-powered game engine for creating games fast",
   "homepage": "https://gamekit.opare.dev",

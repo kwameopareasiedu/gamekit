@@ -15,7 +15,7 @@ import {
   updateTransition,
 } from "@/utils/transition";
 import { Component } from "@/core/component";
-import { $animatedSpriteRenderer, $audioPlayer, $spriteRenderer } from "@/core/prefabs";
+import { $animatedSpriteRenderer, $audioSourcePlayer, $spriteRenderer } from "@/core/prefabs";
 
 /** Represents metadata about a scene asset */
 export interface AssetInfo {
@@ -74,7 +74,7 @@ export function createScene(args: {
   const systemMap: Record<string, System<Any>> = {
     [$spriteRenderer.__name]: $spriteRenderer,
     [$animatedSpriteRenderer.__name]: $animatedSpriteRenderer,
-    [$audioPlayer.__name]: $audioPlayer,
+    [$audioSourcePlayer.__name]: $audioSourcePlayer,
   };
 
   for (const system of args.systems) {

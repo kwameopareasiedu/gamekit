@@ -1,8 +1,8 @@
-import { debug, error, warn } from "@/utils/helpers";
+import { debug, error } from "@/utils/helpers";
 import { Resolution } from "@/core/settings";
 import { ImageAtlas } from "@/utils/atlas";
 import { Camera } from "@/core/camera";
-import { Bounds } from "@/utils/math";
+import { Bounds, randString } from "@/utils/math";
 import { Flip } from "@/utils/types";
 import { mat4 } from "wgpu-matrix";
 
@@ -14,7 +14,7 @@ type RGBA = [number, number, number, number];
 
 // prettier-ignore
 /** Represents supported webgl shader uniform types */
-type ShaderUniformType =
+type UniformType =
   | "float" | "vec2" | "vec2v" | "vec3" | "vec3v" | "vec4" | "vec4v"
   | "int" | "ivec2" | "ivec2v" | "ivec3" | "ivec3v" | "ivec4" | "ivec4v"
   | "uint" | "uivec2" | "uivec2v" | "uivec3" | "uivec3v" | "uivec4" | "uivec4v"
@@ -24,8 +24,8 @@ type ShaderUniformType =
   | "mat3x2" | "mat3x3" | "mat3x4"
   | "mat4x2" | "mat4x3" | "mat4x4";
 
-/** Represents a map of webgl shader types to a typed argument list */
-interface ShaderUniformArgs {
+/** Represents a map of webgl shader uniform types to their parameter types */
+interface UniformParams {
   float: [v: number];
   vec2: [x: number, y: number];
   vec2v: [v: Float32Array, offset?: number, length?: number];
@@ -66,6 +66,40 @@ interface ShaderUniformArgs {
   mat4x4: [transpose: boolean, v: Float32Array, offset?: number, length?: number];
 }
 
+/** Represents a shader uniform */
+interface Uniform<T extends UniformType> {
+  /** The shader uniform name in the source code */
+  name: string;
+  /** The shader uniform type */
+  type: T;
+  /** The current parameters of the uniform */
+  value?: UniformParams[T];
+  /** The uniform location within the shader */
+  location: WebGLUniformLocation | null;
+}
+
+/** Represents a shader */
+export interface Shader<U extends Record<string, UniformType>> {
+  /** The screen shader id */
+  readonly id: string;
+  /** The screen shader type */
+  readonly type: "screen" | "object";
+  /** The fragment source string */
+  readonly fragSrc: string;
+  /** @internal The associated webgl program */
+  readonly program: WebGLProgram | null;
+  /** @internal Uniform location of the projection matrix texture in the shader */
+  readonly projectionUniform: Uniform<"mat4x4">;
+  /** @internal Uniform location of the view matrix texture in the shader */
+  readonly viewUniform: Uniform<"mat4x4">;
+  /** @internal Uniform location of the sampler texture in the shader */
+  readonly textureUniform: Uniform<"sampler">;
+  /** @internal A map of custom uniform names to their uniform objects */
+  readonly uniforms: { [K in keyof U]: Uniform<U[K]> };
+  /** @internal Indicates that custom uniforms have changed and need to be updated */
+  dirty: boolean;
+}
+
 /** Represents data that can be drawn to the screen */
 interface Drawable {
   readonly image: HTMLImageElement;
@@ -78,6 +112,7 @@ interface Drawable {
   readonly flip: Flip;
   readonly crop: Bounds;
   readonly opacity: number;
+  readonly shader: Shader<Any> | null;
 }
 
 const MAX_TEXTURE_SIZE = 2048;
@@ -87,7 +122,7 @@ const QUAD_ATTRS = 4; // x, y, u, v
 const QUAD_ATTRS_STRIDE = QUAD_ATTRS * FLOAT_SIZE;
 const INSTANCE_ATTRS = 10; // u0, v0, u1, v1, tx, ty, r, sx, sy, op
 const INSTANCE_ATTRS_STRIDE = INSTANCE_ATTRS * FLOAT_SIZE;
-const BASE_OBJECT_VERT_SRC = `#version 300 es
+const DEFAULT_OBJECT_VERT_SRC = `#version 300 es
 layout(location=0) in vec2  a_position;
 layout(location=1) in vec2  a_uv;
 
@@ -119,7 +154,7 @@ void main() {
   f_uv = mix(uv0, uv1, a_uv);
   f_opacity = a_opacity;
 }`;
-const BASE_OBJECT_FRAG_SRC = `#version 300 es
+const DEFAULT_OBJECT_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
@@ -133,7 +168,7 @@ void main() {
   vec4 col = texture(u_tex, f_uv);
   color = vec4(col.rgb, col.a * f_opacity);
 }`;
-const BASE_SCREEN_VERT_SRC = `#version 300 es
+const DEFAULT_SCREEN_VERT_SRC = `#version 300 es
 layout(location=0) in vec2 a_position;
 layout(location=1) in vec2 a_uv;
 
@@ -143,7 +178,7 @@ void main() {
   gl_Position = vec4(a_position, 0, 1);
   f_uv = a_uv;
 }`;
-const BASE_SCREEN_FRAG_SRC = `#version 300 es
+const DEFAULT_SCREEN_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 f_uv;
@@ -155,23 +190,10 @@ uniform sampler2D u_tex;
 void main() {
   color = texture(u_tex, f_uv);
 }`;
+// prettier-ignore
 const HEX_DEC_MAP: Record<string, number> = {
-  "0": 0,
-  "1": 1,
-  "2": 2,
-  "3": 3,
-  "4": 4,
-  "5": 5,
-  "6": 6,
-  "7": 7,
-  "8": 8,
-  "9": 9,
-  a: 10,
-  b: 11,
-  c: 12,
-  d: 13,
-  e: 14,
-  f: 15,
+  "0":  0, "1":  1, "2":  2, "3":  3, "4":  4, "5":  5, "6": 6, "7": 7, "8": 8, "9": 9,
+  "a": 10, "b": 11, "c": 12, "d": 13, "e": 14, "f": 15
 };
 const UP = [0, 0, 1];
 
@@ -181,25 +203,20 @@ const objectInstanceData = new Float32Array(INSTANCE_ATTRS * INSTANCE_BATCH_SIZE
 const projectionMatrix = mat4.identity();
 const viewMatrix = mat4.identity();
 const textures: WebGLTexture[] = [];
-const screenShaders: Record<string, WebGLProgram> = {};
+const screenShaders: Record<string, Shader<Any>> = {};
+const objectShaders: Record<string, Shader<Any>> = {};
 
 let gl: WebGL2RenderingContext | null = null;
 let objectVao: WebGLVertexArrayObject | null = null;
-let objectQuadBuffer: WebGLBuffer | null = null;
 let objectInstanceDataBuffer: WebGLBuffer | null = null;
-let baseObjectShaderProgram: WebGLProgram | null = null;
-let objectShaderProgram: WebGLProgram | null = null;
-let objectProjectionMatUniformLoc: WebGLUniformLocation | null = null;
-let objectViewMatUniformLoc: WebGLUniformLocation | null = null;
-let objectTextureUniformLoc: WebGLUniformLocation | null = null;
+let defaultObjectShader: Shader<Any> | null = null;
+let objectShader: Shader<Any> | null = null;
 let screenBufferTextureIndex: number = -1;
 let screenBuffer: WebGLFramebuffer | null = null;
 let screenTexture: WebGLTexture | null = null;
 let screenVao: WebGLBuffer | null = null;
-let screenQuadBuffer: WebGLBuffer | null = null;
-let screenShaderProgram: WebGLProgram | null = null;
-let screenTextureUniformLoc: WebGLUniformLocation | null = null;
-let baseScreenShaderProgram: WebGLProgram | null = null;
+let defaultScreenShader: Shader<Any> | null = null;
+let screenShader: Shader<Any> | null = null;
 let resolutionViewport: Viewport = [0, 0, 0, 0];
 let screenViewport: Viewport = [0, 0, 0, 0];
 let clearColor: RGBA = [0, 0, 0, 1];
@@ -207,7 +224,7 @@ let atlas: ImageAtlas | null = null;
 
 /**
  * Returns the viewport bounds
- * @return {Bounds} The viewport bounds
+ * @returns {Bounds} The viewport bounds
  */
 export function getViewport(): Bounds {
   return viewport;
@@ -222,58 +239,105 @@ export function setClearColor(color: string) {
 }
 
 /**
- * Loads a custom screen fragment shader
- * @param {string} id Unique shader id
- * @param {string} src Fragment shader source string
+ * Creates a screen shader with the provided fragment source
+ * @param {string} fragSrc Fragment source string
+ * @param {Record<string, Uniform>} uniformTypes Map of custom uniforms associated with the shader
+ * @returns {Shader} The created screen shader
  */
-export function loadScreenShader(id: string, src: string) {
-  const gl = ensureGlContext();
-  const shaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, src);
+export function createScreenShader<U extends Record<string, UniformType>>(
+  fragSrc: string,
+  uniformTypes?: U,
+): Shader<U> {
+  uniformTypes ??= {} as U;
 
-  if (screenShaders[id]) delete screenShaders[id];
-  screenShaders[id] = shaderProgram;
-  debug(`loaded "${id}" shader`);
-}
+  const uniforms = {} as Shader<U>["uniforms"];
 
-/**
- * Activates a custom screen shader with the given `id`. Passing `null` resets to the default shader
- * @param {string|null} id The shader id to activate or `null`
- */
-export function setScreenShader(id: string | null) {
-  const gl = ensureGlContext();
-
-  if (id === null) {
-    screenShaderProgram = baseScreenShaderProgram;
-    gl.useProgram(screenShaderProgram);
-    screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
-    debug("using default screen shader");
-  } else if (!screenShaders[id]) {
-    warn(`"${id}" screen shader not found`);
-  } else {
-    screenShaderProgram = screenShaders[id];
-    gl.useProgram(screenShaderProgram);
-    screenTextureUniformLoc = gl.getUniformLocation(screenShaderProgram!, "u_tex");
-    debug(`activated "${id}" screen shader`);
+  for (const name in uniformTypes) {
+    const type = uniformTypes[name];
+    uniforms[name] = { name, type, location: null };
   }
+
+  const shader: Shader<U> = {
+    id: randString(48),
+    type: "screen",
+    fragSrc: fragSrc,
+    program: null,
+    projectionUniform: { name: "u_projection", type: "mat4x4", location: null },
+    viewUniform: { name: "u_view", type: "mat4x4", location: null },
+    textureUniform: { name: "u_tex", type: "sampler", location: null },
+    uniforms: uniforms,
+    dirty: false,
+  };
+
+  if (gl) initShader(gl, shader);
+
+  screenShaders[shader.id] = shader;
+  return shader;
 }
 
 /**
- * Sets the value of a uniform within the current screen shader
- * @param {string} name Uniform variable name within the shader source
- * @param {ShaderUniformType} type Uniform variable type within the shader source
- * @param args Uniform variable value (based on the type)
+ * Sets the given shader as the active screen shader. Passing `null` resets to the default shader
+ * @param {Shader|null} shader The shader to set (or `null` for default shader)
  */
-export function setScreenShaderUniform<S extends ShaderUniformType>(
-  name: string,
-  type: S,
-  ...args: ShaderUniformArgs[S]
-) {
+export function setScreenShader(shader: Shader<Any> | null) {
   const gl = ensureGlContext();
+  screenShader = shader ?? defaultScreenShader;
+  gl.useProgram(screenShader?.program ?? null);
+  debug(`using "${screenShader?.id ?? "default"}" screen shader`);
+}
 
-  const loc = gl.getUniformLocation(screenShaderProgram!, name);
-  if (!loc) return warn(`"${name}" (${type}) not found in active shader`);
+/**
+ * Creates a object shader with the provided fragment source
+ * @param {string} fragSrc Fragment source string
+ * @param {Record<string, Uniform>} uniformTypes Map of custom uniforms associated with the shader
+ * @returns {Shader} The created object shader
+ */
+export function createObjectShader<U extends Record<string, UniformType>>(
+  fragSrc: string,
+  uniformTypes?: U,
+): Shader<U> {
+  uniformTypes ??= {} as U;
 
-  setShaderUniform(loc, type, ...args);
+  const uniforms = {} as Shader<U>["uniforms"];
+
+  for (const name in uniformTypes) {
+    const type = uniformTypes[name];
+    uniforms[name] = { name, type, location: null };
+  }
+
+  const shader: Shader<U> = {
+    id: randString(48),
+    type: "object",
+    fragSrc: fragSrc,
+    program: null,
+    projectionUniform: { name: "u_projection", type: "mat4x4", location: null },
+    viewUniform: { name: "u_view", type: "mat4x4", location: null },
+    textureUniform: { name: "u_tex", type: "sampler", location: null },
+    uniforms: uniforms,
+    dirty: false,
+  };
+
+  if (gl) initShader(gl, shader);
+
+  objectShaders[shader.id] = shader;
+  return shader;
+}
+
+/**
+ * Sets the value of a uniform within an object shader
+ * @param {Shader} shader The object shader to update
+ * @param {string} name Uniform variable name within the shader source
+ * @param params Uniform params (based on the type)
+ */
+export function setShaderUniform<U extends Record<string, UniformType>, N extends keyof U>(
+  shader: Shader<U>,
+  name: N,
+  ...params: UniformParams[U[N]]
+) {
+  if (!shader.uniforms[name])
+    throw new Error(`"${String(name)}" not found in ${shader.type} shader`);
+  shader.uniforms[name].value = params;
+  shader.dirty = true;
 }
 
 /**
@@ -347,7 +411,7 @@ export function initRenderer(args: {
  * @param args Update renderer arguments
  */
 export function updateRenderer(args: {
-  /** WebGL clear color */
+  /** Webgl clear color */
   clearColor?: string;
   /** Desired viewport resolution */
   resolution?: Resolution;
@@ -375,19 +439,28 @@ export function flushRenderer() {
     if (!layer) continue;
 
     let drawableCount = 0;
-    let lastAtlasTextureIndex = atlas.info[layer[0].image.src].l;
+    let atlasTextureIndex = atlas.info[layer[0].image.src].l;
+    let shader = layer[0].shader;
 
     for (const drawable of layer) {
       const rect = atlas.info[drawable.image.src];
-      const atlasTextureIndex = rect.l;
 
-      // Flush if there's a change in atlas layer or max sprite per batch is reached
+      /*
+       * Flush the current batch if:
+       * 1. The atlas layer of the current drawable differs from the last
+       * 2. Shader id of the current drawable differs from the last
+       * 3. Current instance batch has reached maximum capacity
+       */
       const shouldFlush =
-        atlasTextureIndex !== lastAtlasTextureIndex || drawableCount === INSTANCE_BATCH_SIZE;
+        atlasTextureIndex !== rect.l ||
+        shader !== drawable.shader ||
+        drawableCount === INSTANCE_BATCH_SIZE;
 
       if (shouldFlush) {
-        drawToBuffer(gl, lastAtlasTextureIndex, drawableCount);
-        lastAtlasTextureIndex = atlasTextureIndex;
+        setObjectShader(gl, shader);
+        drawToBuffer(gl, atlasTextureIndex, drawableCount);
+        atlasTextureIndex = rect.l;
+        shader = drawable.shader;
         drawableCount = 0;
       }
 
@@ -420,7 +493,8 @@ export function flushRenderer() {
     }
 
     if (drawableCount > 0) {
-      drawToBuffer(gl, lastAtlasTextureIndex, drawableCount);
+      setObjectShader(gl, shader);
+      drawToBuffer(gl, atlasTextureIndex, drawableCount);
     }
   }
 
@@ -448,11 +522,15 @@ export function disposeRenderer() {
   textures.length = 0;
 
   for (const shaderId in screenShaders) {
-    gl.deleteProgram(screenShaders[shaderId]);
+    gl.deleteProgram(screenShaders[shaderId].program);
   }
 
-  gl.deleteProgram(baseObjectShaderProgram);
-  gl.deleteProgram(baseScreenShaderProgram);
+  for (const shaderId in objectShaders) {
+    gl.deleteProgram(objectShaders[shaderId].program);
+  }
+
+  gl.deleteProgram(defaultObjectShader!.program);
+  gl.deleteProgram(defaultScreenShader!.program);
 
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -474,6 +552,7 @@ export function disposeRenderer() {
  * @param {Flip} flip Indicates the flip status of the image (horizontal, vertical or both)
  * @param {Bounds} crop The region of the image to draw
  * @param {number} opacity The transparency value of the image (0 to 1)
+ * @param {Shader|null} shader The shader to use for rendering
  */
 export function bufferImage(
   image: HTMLImageElement,
@@ -486,9 +565,23 @@ export function bufferImage(
   flip: Flip,
   crop: Bounds,
   opacity: number,
+  shader: Shader<Any> | null,
 ) {
   if (!drawables[layer]) drawables[layer] = [];
-  drawables[layer].push({ image, pos, rot, scale, size, offset, layer, flip, crop, opacity });
+
+  drawables[layer].push({
+    image: image,
+    pos: pos,
+    rot: rot,
+    scale: scale,
+    size: size,
+    offset: offset,
+    layer: layer,
+    flip: flip,
+    crop: crop,
+    opacity: opacity,
+    shader: shader,
+  });
 }
 
 /**
@@ -512,6 +605,11 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
   if (!gl) throw new Error("webgl2 not supported");
 
+  // Initialize shaders created before initWebgl was called
+  Object.values({ ...screenShaders, ...objectShaders }).forEach((shader) => {
+    initShader(gl!, shader);
+  });
+
   screenBufferTextureIndex = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - 1;
   if (screenBufferTextureIndex === -1) throw new Error("invalid screen buffer texture index");
 
@@ -522,14 +620,11 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   objectVao = gl.createVertexArray();
-  objectQuadBuffer = gl.createBuffer();
   objectInstanceDataBuffer = gl.createBuffer();
-  baseObjectShaderProgram = createProgram(gl, BASE_OBJECT_VERT_SRC, BASE_OBJECT_FRAG_SRC);
-  objectProjectionMatUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_projection");
-  objectViewMatUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_view");
-  objectTextureUniformLoc = gl.getUniformLocation(baseObjectShaderProgram, "u_tex");
-  objectShaderProgram = baseObjectShaderProgram;
+  defaultObjectShader = createObjectShader(DEFAULT_OBJECT_FRAG_SRC);
+  objectShader = defaultObjectShader;
 
+  const objectQuadBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, objectQuadBuffer);
   gl.bufferData(
     gl.ARRAY_BUFFER,
@@ -579,11 +674,10 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   screenBuffer = createFrameBuffer(gl);
   screenTexture = gl.createTexture();
   screenVao = gl.createVertexArray();
-  screenQuadBuffer = gl.createBuffer();
-  baseScreenShaderProgram = createProgram(gl, BASE_SCREEN_VERT_SRC, BASE_SCREEN_FRAG_SRC);
-  screenTextureUniformLoc = gl.getUniformLocation(baseScreenShaderProgram, "u_tex");
-  screenShaderProgram = baseScreenShaderProgram;
+  defaultScreenShader = createScreenShader(DEFAULT_SCREEN_FRAG_SRC);
+  screenShader = defaultScreenShader;
 
+  const screenQuadBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, screenQuadBuffer);
   gl.bufferData(
     gl.ARRAY_BUFFER,
@@ -628,7 +722,7 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
 
 /**
  * @internal Updates the webgl parameters
- * @param args Update WebGL arguments
+ * @param args Update webgl arguments
  */
 function updateWebgl(args: {
   /** WebGL clear color */
@@ -706,7 +800,7 @@ function updateWebgl(args: {
   }
 }
 
-/** @internal Asserts that the `WebGL2RenderingContext` object is not null */
+/** @internal Asserts that the {@link WebGL2RenderingContext} object is not null */
 function ensureGlContext() {
   if (!gl) throw new Error("unable to acquire canvas webgl context");
   return gl;
@@ -724,6 +818,16 @@ function clearViewport(gl: WebGL2RenderingContext, viewport: Viewport) {
 }
 
 /**
+ * @internal Sets `shader` as the current object shader. If `shader` is `null`, the default object shader is set
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {Shader|null} shader The object shader to activate (or `null` for default shader)
+ */
+function setObjectShader(gl: WebGL2RenderingContext, shader: Shader<Any> | null) {
+  objectShader = shader ?? defaultObjectShader;
+  gl.useProgram(objectShader?.program ?? null);
+}
+
+/**
  * @internal Executes an instanced draw call to the current frame buffer
  * @param {WebGL2RenderingContext} gl The webgl rendering context
  * @param {number} atlasTextureIndex The index of the texture the fragment shader samples from
@@ -733,10 +837,20 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
   gl.bindBuffer(gl.ARRAY_BUFFER, objectInstanceDataBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, objectInstanceData);
 
-  gl.useProgram(objectShaderProgram);
-  gl.uniformMatrix4fv(objectProjectionMatUniformLoc, false, projectionMatrix);
-  gl.uniformMatrix4fv(objectViewMatUniformLoc, false, viewMatrix);
-  gl.uniform1i(objectTextureUniformLoc, atlasTextureIndex);
+  gl.useProgram(objectShader!.program);
+
+  if (objectShader!.dirty) {
+    for (const customUniformName in objectShader!.uniforms) {
+      const { type, location, value } = objectShader!.uniforms[customUniformName];
+      if (location && value) applyShaderUniform(gl, location, type, ...value);
+    }
+
+    objectShader!.dirty = false;
+  }
+
+  gl.uniformMatrix4fv(objectShader!.projectionUniform.location, false, projectionMatrix);
+  gl.uniformMatrix4fv(objectShader!.viewUniform.location, false, viewMatrix);
+  gl.uniform1i(objectShader!.textureUniform.location, atlasTextureIndex);
 
   gl.bindVertexArray(objectVao);
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instances);
@@ -748,11 +862,52 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
  * @param {WebGL2RenderingContext} gl The webgl rendering context
  */
 function drawToCanvas(gl: WebGL2RenderingContext) {
-  gl.useProgram(screenShaderProgram);
-  gl.uniform1i(screenTextureUniformLoc, screenBufferTextureIndex);
+  gl.useProgram(screenShader!.program);
+
+  if (screenShader!.dirty) {
+    for (const customUniformName in screenShader!.uniforms) {
+      const { type, location, value } = screenShader!.uniforms[customUniformName];
+      if (location && value) applyShaderUniform(gl, location, type, ...value);
+    }
+
+    screenShader!.dirty = false;
+  }
+
+  gl.uniform1i(screenShader!.textureUniform.location, screenBufferTextureIndex);
 
   gl.bindVertexArray(screenVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+/**
+ * @internal Initializes the internal webgl components of a shader object
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {Shader} shader The shader to initialize
+ */
+function initShader(gl: WebGL2RenderingContext, shader: Shader<Any>) {
+  switch (shader.type) {
+    case "screen": {
+      const program = createShaderProgram(gl, DEFAULT_SCREEN_VERT_SRC, shader.fragSrc);
+      shader.textureUniform.location = gl.getUniformLocation(program, shader.textureUniform.name);
+      (shader as Writable<Shader<Any>>).program = program;
+      break;
+    }
+    case "object": {
+      const program = createShaderProgram(gl, DEFAULT_OBJECT_VERT_SRC, shader.fragSrc);
+      shader.projectionUniform.location = gl.getUniformLocation(
+        program,
+        shader.projectionUniform.name,
+      );
+      shader.viewUniform.location = gl.getUniformLocation(program, shader.viewUniform.name);
+      shader.textureUniform.location = gl.getUniformLocation(program, shader.textureUniform.name);
+      (shader as Writable<Shader<Any>>).program = program;
+      break;
+    }
+  }
+
+  for (const uniformName in shader.uniforms) {
+    shader.uniforms[uniformName].location = gl.getUniformLocation(shader.program!, uniformName);
+  }
 }
 
 /**
@@ -760,9 +915,9 @@ function drawToCanvas(gl: WebGL2RenderingContext) {
  * @param {WebGL2RenderingContext} gl The webgl rendering context
  * @param {string} vertexSource The vertex shader source code
  * @param {string} fragmentSource The fragment shader source code
- * @returns {WebGLProgram} The compiled WebGL shader program
+ * @returns {WebGLProgram} The compiled webgl shader program
  */
-function createProgram(
+function createShaderProgram(
   gl: WebGL2RenderingContext,
   vertexSource: string,
   fragmentSource: string,
@@ -828,6 +983,52 @@ function createFrameBuffer(gl: WebGL2RenderingContext): WebGLFramebuffer {
 }
 
 /**
+ * @internal Applies the value of a uniform field to the active shader
+ * @param {WebGL2RenderingContext} gl The webgl rendering context
+ * @param {WebGLUniformLocation} loc Memory location of the shader uniform
+ * @param {UniformType} type Uniform variable type within the shader source
+ * @param params Uniform variable value (based on the type)
+ */
+function applyShaderUniform<S extends UniformType>(
+  gl: WebGL2RenderingContext,
+  loc: WebGLUniformLocation,
+  type: S,
+  ...params: UniformParams[S]
+) {
+  // prettier-ignore
+  if (type === "float") gl.uniform1f(loc, ...(params as UniformParams["float"]));
+  else if (type === "vec2") gl.uniform2f(loc, ...(params as UniformParams["vec2"]));
+  else if (type === "vec2v") gl.uniform2fv(loc, ...(params as UniformParams["vec2v"]));
+  else if (type === "vec3") gl.uniform3f(loc, ...(params as UniformParams["vec3"]));
+  else if (type === "vec3v") gl.uniform3fv(loc, ...(params as UniformParams["vec3v"]));
+  else if (type === "vec4") gl.uniform4f(loc, ...(params as UniformParams["vec4"]));
+  else if (type === "vec4v") gl.uniform4fv(loc, ...(params as UniformParams["vec4v"]));
+  else if (type === "int" || type === "bool" || type === "sampler") gl.uniform1i(loc, ...(params as UniformParams["int"]));
+  else if (type === "ivec2" || type === "bvec2") gl.uniform2i(loc, ...(params as UniformParams["ivec2"]));
+  else if (type === "ivec2v" || type === "bvec2v") gl.uniform2iv(loc, ...(params as UniformParams["ivec2v"]));
+  else if (type === "ivec3" || type === "bvec3") gl.uniform3i(loc, ...(params as UniformParams["ivec3"]));
+  else if (type === "ivec3v" || type === "bvec3v") gl.uniform3iv(loc, ...(params as UniformParams["ivec3v"]));
+  else if (type === "ivec4" || type === "bvec4") gl.uniform4i(loc, ...(params as UniformParams["ivec4"]));
+  else if (type === "ivec4v" || type === "bvec4v") gl.uniform4iv(loc, ...(params as UniformParams["ivec4v"]));
+  else if (type === "uint") gl.uniform1ui(loc, ...(params as UniformParams["uint"]));
+  else if (type === "uivec2") gl.uniform2ui(loc, ...(params as UniformParams["uivec2"]));
+  else if (type === "uivec2v") gl.uniform2uiv(loc, ...(params as UniformParams["uivec2v"]));
+  else if (type === "uivec3") gl.uniform3ui(loc, ...(params as UniformParams["uivec3"]));
+  else if (type === "uivec3v") gl.uniform3uiv(loc, ...(params as UniformParams["uivec3v"]));
+  else if (type === "uivec4") gl.uniform4ui(loc, ...(params as UniformParams["uivec4"]));
+  else if (type === "uivec4v") gl.uniform4uiv(loc, ...(params as UniformParams["uivec4v"]));
+  else if (type === "mat2x2") gl.uniformMatrix2fv(loc, ...(params as UniformParams["mat2x2"]));
+  else if (type === "mat2x3") gl.uniformMatrix2x3fv(loc, ...(params as UniformParams["mat2x3"]));
+  else if (type === "mat2x4") gl.uniformMatrix2x4fv(loc, ...(params as UniformParams["mat2x4"]));
+  else if (type === "mat3x2") gl.uniformMatrix3x2fv(loc, ...(params as UniformParams["mat3x2"]));
+  else if (type === "mat3x3") gl.uniformMatrix3fv(loc, ...(params as UniformParams["mat3x3"]));
+  else if (type === "mat3x4") gl.uniformMatrix3x4fv(loc, ...(params as UniformParams["mat3x4"]));
+  else if (type === "mat4x2") gl.uniformMatrix4x2fv(loc, ...(params as UniformParams["mat4x2"]));
+  else if (type === "mat4x3") gl.uniformMatrix4x3fv(loc, ...(params as UniformParams["mat4x3"]));
+  else if (type === "mat4x4") gl.uniformMatrix4fv(loc, ...(params as UniformParams["mat4x4"]));
+}
+
+/**
  * @internal Transforms a hex color string into an RGBA tuple ranging from 0 to 1
  * @param {string} color The Hex color string
  * @returns {RGBA} The RGBA tuple
@@ -851,50 +1052,4 @@ function transformColor(color: string): RGBA {
   const a = (16 * HEX_DEC_MAP[hexA[0]] + HEX_DEC_MAP[hexA[1]]) / 255.0;
 
   return [r, g, b, a] as RGBA;
-}
-
-/**
- * @internal Sets the value of a uniform field within an object or screen shader
- * @param {string} loc Location in memory of the shader uniform
- * @param {ShaderUniformType} type Uniform variable type within the shader source
- * @param args Uniform variable value (based on the type)
- */
-function setShaderUniform<S extends ShaderUniformType>(
-  loc: WebGLUniformLocation,
-  type: S,
-  ...args: ShaderUniformArgs[S]
-) {
-  const gl = ensureGlContext();
-
-  // prettier-ignore
-  if (type === "float") gl.uniform1f(loc, ...(args as ShaderUniformArgs["float"]));
-  else if (type === "vec2") gl.uniform2f(loc, ...(args as ShaderUniformArgs["vec2"]));
-  else if (type === "vec2v") gl.uniform2fv(loc, ...(args as ShaderUniformArgs["vec2v"]));
-  else if (type === "vec3") gl.uniform3f(loc, ...(args as ShaderUniformArgs["vec3"]));
-  else if (type === "vec3v") gl.uniform3fv(loc, ...(args as ShaderUniformArgs["vec3v"]));
-  else if (type === "vec4") gl.uniform4f(loc, ...(args as ShaderUniformArgs["vec4"]));
-  else if (type === "vec4v") gl.uniform4fv(loc, ...(args as ShaderUniformArgs["vec4v"]));
-  else if (type === "int" || type === "bool" || type === "sampler") gl.uniform1i(loc, ...(args as ShaderUniformArgs["int"]));
-  else if (type === "ivec2" || type === "bvec2") gl.uniform2i(loc, ...(args as ShaderUniformArgs["ivec2"]));
-  else if (type === "ivec2v" || type === "bvec2v") gl.uniform2iv(loc, ...(args as ShaderUniformArgs["ivec2v"]));
-  else if (type === "ivec3" || type === "bvec3") gl.uniform3i(loc, ...(args as ShaderUniformArgs["ivec3"]));
-  else if (type === "ivec3v" || type === "bvec3v") gl.uniform3iv(loc, ...(args as ShaderUniformArgs["ivec3v"]));
-  else if (type === "ivec4" || type === "bvec4") gl.uniform4i(loc, ...(args as ShaderUniformArgs["ivec4"]));
-  else if (type === "ivec4v" || type === "bvec4v") gl.uniform4iv(loc, ...(args as ShaderUniformArgs["ivec4v"]));
-  else if (type === "uint") gl.uniform1ui(loc, ...(args as ShaderUniformArgs["uint"]));
-  else if (type === "uivec2") gl.uniform2ui(loc, ...(args as ShaderUniformArgs["uivec2"]));
-  else if (type === "uivec2v") gl.uniform2uiv(loc, ...(args as ShaderUniformArgs["uivec2v"]));
-  else if (type === "uivec3") gl.uniform3ui(loc, ...(args as ShaderUniformArgs["uivec3"]));
-  else if (type === "uivec3v") gl.uniform3uiv(loc, ...(args as ShaderUniformArgs["uivec3v"]));
-  else if (type === "uivec4") gl.uniform4ui(loc, ...(args as ShaderUniformArgs["uivec4"]));
-  else if (type === "uivec4v") gl.uniform4uiv(loc, ...(args as ShaderUniformArgs["uivec4v"]));
-  else if (type === "mat2x2") gl.uniformMatrix2fv(loc, ...(args as ShaderUniformArgs["mat2x2"]));
-  else if (type === "mat2x3") gl.uniformMatrix2x3fv(loc, ...(args as ShaderUniformArgs["mat2x3"]));
-  else if (type === "mat2x4") gl.uniformMatrix2x4fv(loc, ...(args as ShaderUniformArgs["mat2x4"]));
-  else if (type === "mat3x2") gl.uniformMatrix3x2fv(loc, ...(args as ShaderUniformArgs["mat3x2"]));
-  else if (type === "mat3x3") gl.uniformMatrix3fv(loc, ...(args as ShaderUniformArgs["mat3x3"]));
-  else if (type === "mat3x4") gl.uniformMatrix3x4fv(loc, ...(args as ShaderUniformArgs["mat3x4"]));
-  else if (type === "mat4x2") gl.uniformMatrix4x2fv(loc, ...(args as ShaderUniformArgs["mat4x2"]));
-  else if (type === "mat4x3") gl.uniformMatrix4x3fv(loc, ...(args as ShaderUniformArgs["mat4x3"]));
-  else if (type === "mat4x4") gl.uniformMatrix4fv(loc, ...(args as ShaderUniformArgs["mat4x4"]));
 }

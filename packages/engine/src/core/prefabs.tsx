@@ -21,7 +21,7 @@ import { Entity, getEntityComponent } from "@/core/entity";
 import { getCamera } from "@/core/camera";
 import { getAssetUrl, getImageAsset } from "@/core/assets";
 import { cn, getTimeDelta } from "@/utils/helpers";
-import { bufferImage } from "@/core/renderer";
+import { bufferImage, Shader } from "@/core/renderer";
 import { JSX } from "@/utils/jsx-runtime";
 import { onmount, onunmount, ref } from "@/core/ui";
 
@@ -81,6 +81,8 @@ export const $sprite = createComponentFactory({
     crop?: Bounds;
     /** The opacity of the sprite */
     opacity?: number;
+    /** Custom object shader for rendering  */
+    shader?: Shader<Any>;
   }) => {
     return {
       src: data.src,
@@ -90,6 +92,7 @@ export const $sprite = createComponentFactory({
       flip: data.flip ?? false,
       crop: data.crop ?? [0, 0, 0, 0],
       opacity: data.opacity ?? 1,
+      shader: data.shader ?? null,
     };
   },
   deps: [$transform],
@@ -116,6 +119,8 @@ export const $animatedSprite = createComponentFactory({
     layer?: number;
     /** The opacity of the sprite */
     opacity?: number;
+    /** Custom object shader for rendering  */
+    shader?: Shader<Any>;
   }) => {
     return {
       src: data.src,
@@ -129,6 +134,7 @@ export const $animatedSprite = createComponentFactory({
       loop: data.loop ?? false,
       spriteIndex: 0,
       spriteDuration: 0,
+      shader: data.shader ?? null,
     };
   },
   deps: [$transform],
@@ -188,7 +194,7 @@ export const $audioSource = createComponentFactory({
   deps: [$transform],
 });
 
-/** @internal A system responsible for rendering sprite components in entities */
+/** @internal A system responsible for rendering `$sprite` components in entities */
 export const $spriteRenderer = createSystem({
   name: "gamekit::sprite-renderer",
   deps: [$sprite, $transform],
@@ -198,15 +204,15 @@ export const $spriteRenderer = createSystem({
       const sprites = getEntityComponent(entity, $sprite)!;
 
       for (const sprite of sprites) {
-        const { src, size, offset, layer, flip, crop, opacity } = sprite;
+        const { src, size, offset, layer, flip, crop, opacity, shader } = sprite;
         const img = getImageAsset(src);
-        bufferImage(img, pos, rot, scale, size, offset, layer, flip, crop, opacity);
+        bufferImage(img, pos, rot, scale, size, offset, layer, flip, crop, opacity, shader);
       }
     }
   },
 });
 
-/** @internal A system responsible for rendering animated sprite components in entities */
+/** @internal A system responsible for rendering `$animatedSprite` components in entities */
 export const $animatedSpriteRenderer = createSystem({
   name: "gamekit::animated-sprite-renderer",
   deps: [$animatedSprite, $transform],
@@ -253,7 +259,7 @@ export const $animatedSpriteRenderer = createSystem({
       const animatedSprites = getEntityComponent(entity, $animatedSprite)!;
 
       for (const animatedSprite of animatedSprites) {
-        const { src, size, cell, offset, layer, opacity, spriteIndex, spriteBounds } =
+        const { src, size, cell, offset, layer, opacity, spriteIndex, spriteBounds, shader } =
           animatedSprite;
         const newScale = [scale[0] * (size[0] / cell[0]), scale[1] * (size[1] / cell[1])] as [
           number,
@@ -261,7 +267,7 @@ export const $animatedSpriteRenderer = createSystem({
         ];
         const bounds = spriteBounds[spriteIndex];
         const img = getImageAsset(src);
-        bufferImage(img, pos, rot, newScale, size, offset, layer, false, bounds, opacity);
+        bufferImage(img, pos, rot, newScale, size, offset, layer, false, bounds, opacity, shader);
       }
     }
   },
@@ -287,8 +293,8 @@ export const $animatedSpriteRenderer = createSystem({
   },
 });
 
-/** @internal A system responsible for processing audio source components in entities */
-export const $audioPlayer = createSystem({
+/** @internal A system responsible for processing `$audioSource` components in entities */
+export const $audioSourcePlayer = createSystem({
   name: "gamekit::audio-source-player",
   deps: [$audioSource],
   createState() {

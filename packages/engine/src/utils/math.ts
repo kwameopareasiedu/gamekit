@@ -7,6 +7,8 @@ export type Vector2 = [x: number, y: number];
 /** Represents the engine's smallest number, below which is practically 0 */
 export const EPSILON = 1e-9;
 
+const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+
 /**
  * Checks if the given value is practically zero
  * @param {number} value The value to check
@@ -45,7 +47,7 @@ export function clamp(value: number, min: number, max: number): number {
  * @returns {number} The cycled value
  */
 export function cycle(value: number, min: number, max: number): number {
-  if(max < min) throw new Error("max must be greater than or equal to min")
+  if (max < min) throw new Error("max must be greater than or equal to min");
   const dir = value < min ? 1 : value > max ? -1 : 0;
 
   if (dir !== 0) {
@@ -116,6 +118,21 @@ export function randFloat(min: number, max: number): number {
  */
 export function randInt(min: number, max: number): number {
   return Math.floor(randFloat(min, max));
+}
+
+/**
+ * Generates a random string with the given length
+ * @param {number} len Length of generated string
+ * @returns {string} The generated random string
+ */
+export function randString(len: number = 8): string {
+  let gen = "";
+
+  for (let i = 0; i < len; i++) {
+    gen += CHARS[randInt(0, CHARS.length)];
+  }
+
+  return gen;
 }
 
 /**
