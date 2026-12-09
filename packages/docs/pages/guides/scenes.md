@@ -165,7 +165,8 @@ Below is a table of all `beginTransition` options:
 
 ## Pausing The Scene
 
-Pause/Resume the current scene using the `pauseScene` and `resumeScene` functions respectively as shown below:
+Pause/Resume the current scene using the `pauseScene` and `resumeScene` functions respectively as
+shown below:
 
 ```typescript
 import { pauseScene, resumeScene, sceneIsPaused } from "gamekit-engine/core/scene";

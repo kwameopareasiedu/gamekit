@@ -152,6 +152,7 @@ const transform = $transform({
 Creates a sprite component for an entity. This contains data used to render an image.
 
 ```typescript
+import { Shader } from "gamekit-engine/core/rendering";
 import { $sprite } from "gamekit-engine/core/prefabs";
 
 const sprite = $sprite({
@@ -162,6 +163,7 @@ const sprite = $sprite({
   flip: false | "x" | "y" | true,         // How to flip the image (Optional)
   crop: [number, number, number, number], // Crop bounds (x, y, w, h) (Optional)
   opacity: number,                        // Opacity of the image (Optional)
+  shader: Shader,                         // The object shader of the sprite (Optional)
 });
 ```
 
@@ -182,6 +184,7 @@ const animatedSprite = $animatedSprite({
   offset: [number, number],     // Offset of animation from center (Optional)
   layer: number,                // Index of layer on which to draw image (Optional)
   opacity: number,              // Opacity of the animation (Optional)
+  shader: Shader,               // The object shader of individual sprites (Optional)
 });
 ```
 
