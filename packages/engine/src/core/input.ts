@@ -1,4 +1,4 @@
-import { debug } from "@/utils/helpers";
+import { debug, getResolution } from "@/utils/helpers";
 import { clamp, Vector2 } from "@/utils/math";
 import { getViewport } from "@/core/renderer";
 
@@ -189,49 +189,59 @@ export function buttonReleased(button: number): boolean {
 
 /**
  * Returns the mouse position relative to the viewport
- * @param {"canvas"|"canvas_norm"|"gl"|"gl_norm"} mode The coordinate mode (Default is `canvas`)
+ * @param {"viewport"|"viewport_norm"|"webgl"|"webgl_norm"} mode The coordinate mode (Default is `viewport`)
  * <p>
- * In `canvas` mode, (0, 0) is top-left of the viewport, `+x` is right and `+y` is down.
+ * In `viewport` mode, (0, 0) is top-left of the viewport, `+x` is right and `+y` is down.
  * <p>
- * `canvas_norm` is the same as `canvas`, except position is normalized to a 0-1 range.
+ * `viewport_norm` is the same as `viewport`, except position is normalized to a 0-1 range.
  * <p>
- * In `gl` mode, (0, 0) is at the center of the viewport, `+x` is right and `+y` is up.
+ * In `webgl` mode, (0, 0) is at the center of the viewport, `+x` is right and `+y` is up.
  * <p>
- * `gl_norm` is the same as `gl`, except position is normalized to a 0-1 range.
+ * `webgl_norm` is the same as `webgl`, except position is normalized to a 0-1 range.
  * @returns {Vector2} The mouse position tuple
  */
-export function getMousePosition(mode?: "canvas" | "canvas_norm" | "gl" | "gl_norm"): Vector2 {
-  mode ??= "canvas";
+export function getMousePosition(
+  mode?: "viewport" | "viewport_norm" | "webgl" | "webgl_norm",
+): Vector2 {
+  mode ??= "viewport";
 
   const [vx, vy, vw, vh] = getViewport();
   mousePos[0] = mousePos[1] = 0;
 
   switch (mode) {
-    case "canvas":
-    case "canvas_norm": {
+    case "viewport":
+    case "viewport_norm": {
       mousePos[0] = clamp(mouseWindowPos[0] - vx, 0, vw);
       mousePos[1] = clamp(mouseWindowPos[1] - vy, 0, vh);
 
-      if (mode === "canvas_norm") {
+      if (mode === "viewport_norm") {
         mousePos[0] /= vw;
         mousePos[1] /= vh;
       }
 
       break;
     }
-    case "gl":
-    case "gl_norm": {
+    case "webgl":
+    case "webgl_norm": {
       const hvw = 0.5 * vw;
       const hvh = 0.5 * vh;
       mousePos[0] = clamp(mouseWindowPos[0] - vx - hvw, -hvw, hvw);
       mousePos[1] = clamp(-(mouseWindowPos[1] - vy - hvh), -hvh, hvh);
 
-      if (mode === "gl_norm") {
+      if (mode === "webgl_norm") {
         mousePos[0] /= hvw;
         mousePos[1] /= hvh;
       }
       break;
     }
+  }
+
+  if (mode === "viewport" || mode === "webgl") {
+    const [rw, rh] = getResolution();
+    const sx = rw / vw;
+    const sy = rh / vh;
+    mousePos[0] *= sx;
+    mousePos[1] *= sy;
   }
 
   return mousePos;

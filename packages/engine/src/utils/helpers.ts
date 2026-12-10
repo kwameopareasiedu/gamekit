@@ -1,6 +1,8 @@
 import { GameKitConfig } from "@/cli/types";
+import { Resolution, resolutions } from "@/core/settings";
 
 let timeDelta = 0;
+let resolution: Resolution = resolutions.hd;
 
 /**
  * @internal Called by the app module to update the time delta
@@ -16,6 +18,22 @@ export function setTimeDelta(dt: number) {
  */
 export function getTimeDelta(): number {
   return timeDelta;
+}
+
+/**
+ * @internal Called by the app module to update the resolution
+ * @param {Resolution} res Screen resolution
+ */
+export function setResolution(res: Resolution) {
+  resolution = res;
+}
+
+/**
+ * Returns the set screen resolution
+ * @returns {Resolution} The set resolution
+ */
+export function getResolution(): Resolution {
+  return resolution;
 }
 
 /**

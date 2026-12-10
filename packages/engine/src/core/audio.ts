@@ -447,7 +447,7 @@ export function configureChannel(
 }
 
 /**
- * Sets the listener orientation
+ * Sets the clockwise listener orientation
  * @param {number} rot Rotation in radian
  */
 export function orientListener(rot: number) {

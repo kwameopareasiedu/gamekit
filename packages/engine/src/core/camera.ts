@@ -1,4 +1,4 @@
-import { EPSILON } from "@/utils/math";
+import { EPSILON, Vector2 } from "@/utils/math";
 
 /** Represents camera view properties */
 export interface Camera {
@@ -13,6 +13,7 @@ export interface Camera {
 }
 
 const camera: Camera = { pos: [0, 0], rot: 0, zoom: 1, dirty: false };
+const pointBuf: Vector2 = [0, 0];
 
 /** Moves the camera center to the given position
  * @param {number} x X-coordinate of the position
@@ -43,7 +44,7 @@ export function zoomCamera(zoom: number) {
  * Sets the clockwise camera rotation
  * @param {number} rot Rotation in radian
  */
-export function orientCamera(rot: number) {
+export function rotateCamera(rot: number) {
   if (camera.rot !== rot) {
     camera.rot = rot;
     camera.dirty = true;
@@ -56,4 +57,21 @@ export function orientCamera(rot: number) {
  */
 export function getCamera(): Camera {
   return camera;
+}
+
+/**
+ * Projects a `webgl` screen point into the world and returns the corresponding world position
+ * @param {Vector2} webglScreenPoint The screen point in `webgl` mode
+ * @returns {Vector2} The world position corresponding to the screen point
+ */
+export function screenPointToWorld(webglScreenPoint: Vector2): Vector2 {
+  const px = webglScreenPoint[0] / camera.zoom;
+  const py = webglScreenPoint[1] / camera.zoom;
+  const sin = Math.sin(camera.rot);
+  const cos = Math.cos(camera.rot);
+
+  pointBuf[0] = cos * px - sin * py + camera.pos[0];
+  pointBuf[1] = sin * px + cos * py + camera.pos[1];
+
+  return pointBuf;
 }

@@ -7,7 +7,7 @@ import {
   startScene,
   updateScene,
 } from "@/core/scene";
-import { debug, error, setTimeDelta } from "@/utils/helpers";
+import { debug, error, setResolution, setTimeDelta } from "@/utils/helpers";
 import { disposeInput, freezeInputState, initInput, resetInputState } from "@/core/input";
 import { disposeRenderer, initRenderer, updateRenderer } from "@/core/renderer";
 import { Resolution, resolutions } from "@/core/settings";
@@ -16,7 +16,6 @@ import { disposeAudio, initAudio } from "@/core/audio";
 
 const camera = getCamera();
 let appIsRunning = false;
-let resolution: Resolution = resolutions.hd;
 let currentScene: Scene | null = null;
 let stagedScene: Scene | null = null;
 let hmrAvailable = false;
@@ -32,10 +31,11 @@ export async function init(args: {
   /** Viewport resolution which determines the scaling aspect ratio */
   resolution?: Resolution;
 }) {
+  const resolution = args.resolution ?? resolutions.hd;
+
   if (appIsRunning) {
     debug("updating application");
-    resolution = args.resolution ?? resolutions.hd;
-
+    setResolution(resolution);
     updateRenderer({ resolution });
     __hideLauncher();
 
@@ -44,7 +44,7 @@ export async function init(args: {
   }
 
   debug("creating application");
-  resolution = args.resolution ?? resolutions.hd;
+  setResolution(resolution);
   __hideLauncher();
 
   initInput();
@@ -84,14 +84,6 @@ export function loadScene(scene: Scene) {
 /** Quits the current application after the current frame */
 export function quit() {
   appIsRunning = false;
-}
-
-/**
- * Returns the current resolution
- * @returns {Resolution} The current resolution
- */
-export function getResolution(): Resolution {
-  return resolution;
 }
 
 /** Hides the launcher overlay div (Called in _start.ts) */
