@@ -13,7 +13,6 @@ export interface Camera {
 }
 
 const camera: Camera = { pos: [0, 0], rot: 0, zoom: 1, dirty: false };
-const pointBuf: Vector2 = [0, 0];
 
 /** Moves the camera center to the given position
  * @param {number} x X-coordinate of the position
@@ -60,7 +59,7 @@ export function getCamera(): Camera {
 }
 
 /**
- * Projects a `webgl` screen point into the world and returns the corresponding world position
+ * Computes the world position of a `webgl` screen point
  * @param {Vector2} webglScreenPoint The screen point in `webgl` mode
  * @returns {Vector2} The world position corresponding to the screen point
  */
@@ -70,8 +69,19 @@ export function screenPointToWorld(webglScreenPoint: Vector2): Vector2 {
   const sin = Math.sin(camera.rot);
   const cos = Math.cos(camera.rot);
 
-  pointBuf[0] = cos * px - sin * py + camera.pos[0];
-  pointBuf[1] = sin * px + cos * py + camera.pos[1];
+  return [cos * px - sin * py + camera.pos[0], sin * px + cos * py + camera.pos[1]];
+}
 
-  return pointBuf;
+/**
+ * Computes the `webgl` screen position of a world point
+ * @param {Vector2} worldPoint The world position
+ * @returns {Vector2} The `webgl` screen position corresponding to the world point
+ */
+export function worldPointToScreen(worldPoint: Vector2): Vector2 {
+  const sin = Math.sin(camera.rot);
+  const cos = Math.cos(camera.rot);
+  const px = worldPoint[0] - camera.pos[0];
+  const py = worldPoint[1] - camera.pos[1];
+
+  return [camera.zoom * (px * cos + py * sin), camera.zoom * (-px * sin + py * cos)];
 }
