@@ -4,14 +4,16 @@ GameKit's input system enables you to check the action states of keyboard keys a
 
 The API exposes the following functions:
 
-| Function         | Description                                     |
-|------------------|-------------------------------------------------|
-| `keyDown`        | Checks if a keyboard key has just been pressed  |
-| `keyHeld`        | Checks if a keyboard key is being held down     |
-| `keyReleased`    | Checks if a keyboard key has just been released |
-| `buttonDown`     | Checks if a mouse button has just been pressed  |
-| `buttonHeld`     | Checks if a mouse button is being held down     |
-| `buttonReleased` | Checks if a mouse button has just been released |
+| Function           | Description                                         |
+|--------------------|-----------------------------------------------------|
+| `keyDown`          | Checks if a keyboard key has just been pressed      |
+| `keyHeld`          | Checks if a keyboard key is being held down         |
+| `keyReleased`      | Checks if a keyboard key has just been released     |
+| `buttonDown`       | Checks if a mouse button has just been pressed      |
+| `buttonHeld`       | Checks if a mouse button is being held down         |
+| `buttonReleased`   | Checks if a mouse button has just been released     |
+| `getMousePosition` | Returns the mouse position relative to the viewport |
+| `mouseMoved`       | Checks if the mouse has just been moved             |
 
 The API also exposes constants for each keyboard and mouse button with the respective prefixes,
 `KEY_` and `BUTTON_`. For example: `KEY_A`, `KEY_ENTER` and `BUTTON_LMB`.
@@ -37,6 +39,20 @@ const keyAJustReleased = keyReleased(KEY_A); // Returns true in current frame wh
 const leftMouseButtonJustPressed = buttonDown(BUTTON_LMB); // Returns true in current frame when left mouse button was pressed, false in subsequent frames
 const leftMouseButtonBeingHeldDown = buttonHeld(BUTTON_LMB); // Returns true in every frame left mouse button is held down
 const leftMouseButtonJustReleased = buttonReleased(BUTTON_LMB); // Returns true in current frame when left mouse button was released, false in subsequent frames
+```
+
+## Mouse Position
+
+Use the `getMousePosition` function to get the current position of the mouse cursor, relative to the
+viewport. Set the mode to either `canvas` or `gl` depending on the coordinate system you need.
+
+![](../assets/images/coordinates.png)
+
+```ts
+import { getMousePosition } from "gamekit-engine/core/input";
+
+getMousePosition("canvas"); // Returns mouse position in canvas mode
+getMousePosition("gl"); // Returns mouse position in webgl mode
 ```
 
 ## Next Steps

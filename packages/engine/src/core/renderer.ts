@@ -433,7 +433,7 @@ export function flushRenderer() {
   clearViewport(gl, resolutionViewport);
   gl.viewport(...resolutionViewport);
 
-  if (drawables.length === 0 || !atlas) return;
+  if (!atlas) return;
 
   for (const layer of drawables) {
     if (!layer) continue;

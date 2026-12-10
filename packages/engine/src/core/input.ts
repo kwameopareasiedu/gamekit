@@ -1,4 +1,6 @@
 import { debug } from "@/utils/helpers";
+import { clamp, Vector2 } from "@/utils/math";
+import { getViewport } from "@/core/renderer";
 
 export const KEY_ENTER = "ENTER";
 export const KEY_TAB = "TAB";
@@ -126,6 +128,9 @@ interface InputState {
 
 const keyStates: Record<string, InputState> = {};
 const buttonStates: Record<number, InputState> = {};
+const mouseWindowPos: Vector2 = [0, 0];
+const mousePos: Vector2 = [0, 0];
+let mousePosChanged = false;
 let frozen = false;
 
 /**
@@ -182,6 +187,44 @@ export function buttonReleased(button: number): boolean {
   return buttonStates[button]?.up;
 }
 
+/**
+ * Returns the mouse position relative to the viewport
+ * @param {"canvas" | "gl"} mode The coordinate mode.
+ * In `canvas` mode, (0, 0) is top-left, `+x` is to the right and `+y` is down.
+ * In `gl` mode, (0, 0) is center, `+x` is to the right and `+y` is up. Default is `canvas`.
+ * @returns {Vector2} The mouse position tuple
+ */
+export function getMousePosition(mode?: "canvas" | "gl"): Vector2 {
+  mode ??= "canvas";
+
+  const [vx, vy, vw, vh] = getViewport();
+  mousePos[0] = mousePos[1] = 0;
+
+  switch (mode) {
+    case "canvas":
+      mousePos[0] = clamp(mouseWindowPos[0] - vx, 0, vw);
+      mousePos[1] = clamp(mouseWindowPos[1] - vy, 0, vh);
+      break;
+    case "gl": {
+      const hvw = 0.5 * vw;
+      const hvh = 0.5 * vh;
+      mousePos[0] = clamp(mouseWindowPos[0] - vx - hvw, -hvw, hvw);
+      mousePos[1] = clamp(-(mouseWindowPos[1] - vy - hvh), -hvh, hvh);
+      break;
+    }
+  }
+
+  return mousePos;
+}
+
+/**
+ * Checks if the mouse has just been moved
+ * @returns {boolean} `true` if the mouse has just been moved, else `false`
+ */
+export function mouseMoved(): boolean {
+  return mousePosChanged;
+}
+
 /** @internal Prevents window input events from affecting the current input state */
 export function freezeInputState() {
   frozen = true;
@@ -199,6 +242,7 @@ export function resetInputState() {
     state.down = state.up = false;
   }
 
+  mousePosChanged = false;
   frozen = false;
 }
 
@@ -210,6 +254,7 @@ export function initInput() {
   window.addEventListener("keyup", handleKeyEvent, true);
   window.addEventListener("pointerdown", handlePointerEvent, true);
   window.addEventListener("pointerup", handlePointerEvent, true);
+  window.addEventListener("pointermove", handlePointerMoved, true);
 
   debug("initialized input module");
 }
@@ -222,6 +267,7 @@ export function disposeInput() {
   window.removeEventListener("keyup", handleKeyEvent, true);
   window.removeEventListener("pointerdown", handlePointerEvent, true);
   window.removeEventListener("pointerup", handlePointerEvent, true);
+  window.removeEventListener("pointermove", handlePointerMoved, true);
 
   debug("disposed input module");
 }
@@ -270,6 +316,18 @@ function handlePointerEvent(e: MouseEvent) {
       updateInputState(buttonStates[button], false);
       break;
   }
+}
+
+/**
+ * @internal Window listener to handle pointermove events
+ * @param {MouseEvent} e The mouse event
+ */
+function handlePointerMoved(e: MouseEvent) {
+  if (frozen) return;
+
+  mouseWindowPos[0] = e.pageX;
+  mouseWindowPos[1] = e.pageY;
+  mousePosChanged = true;
 }
 
 /**
