@@ -44,18 +44,19 @@ const leftMouseButtonJustReleased = buttonReleased(BUTTON_LMB); // Returns true 
 ## Mouse Position
 
 Use the `getMousePosition` function to get the current position of the mouse cursor, relative to the
-viewport. Set the mode to either `canvas` or `gl` depending on the coordinate system you need.
+viewport. Set the mode to either `viewport` or `webgl` depending on the coordinate system you need.
 
-![](../assets/images/coordinates.png)
+<img src="/assets/images/viewport-coordinates.png" style="width:49%">
+<img src="/assets/images/webgl-coordinates.png" style="width:49%">
 
 ```ts
 import { getMousePosition } from "gamekit-engine/core/input";
 
-getMousePosition("canvas"); // Returns mouse position in canvas mode
-getMousePosition("canvas_norm"); // Returns mouse position in canvas mode, normalized to a 0-1 range
+getMousePosition("viewport"); // Returns mouse position in viewport mode
+getMousePosition("viewport_norm"); // Returns mouse position in viewport mode, normalized to a 0-1 range
 
-getMousePosition("gl"); // Returns mouse position in webgl mode
-getMousePosition("gl_norm"); // Returns mouse position in webgl mode, normalized to a 0-1 range
+getMousePosition("webgl"); // Returns mouse position in webgl mode
+getMousePosition("webgl_norm"); // Returns mouse position in webgl mode, normalized to a 0-1 range
 ```
 
 ## Next Steps
