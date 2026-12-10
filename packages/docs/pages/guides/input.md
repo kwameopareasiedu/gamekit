@@ -52,7 +52,10 @@ viewport. Set the mode to either `canvas` or `gl` depending on the coordinate sy
 import { getMousePosition } from "gamekit-engine/core/input";
 
 getMousePosition("canvas"); // Returns mouse position in canvas mode
+getMousePosition("canvas_norm"); // Returns mouse position in canvas mode, normalized to a 0-1 range
+
 getMousePosition("gl"); // Returns mouse position in webgl mode
+getMousePosition("gl_norm"); // Returns mouse position in webgl mode, normalized to a 0-1 range
 ```
 
 ## Next Steps

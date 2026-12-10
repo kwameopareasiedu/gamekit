@@ -189,12 +189,18 @@ export function buttonReleased(button: number): boolean {
 
 /**
  * Returns the mouse position relative to the viewport
- * @param {"canvas" | "gl"} mode The coordinate mode.
- * In `canvas` mode, (0, 0) is top-left, `+x` is to the right and `+y` is down.
- * In `gl` mode, (0, 0) is center, `+x` is to the right and `+y` is up. Default is `canvas`.
+ * @param {"canvas"|"canvas_norm"|"gl"|"gl_norm"} mode The coordinate mode (Default is `canvas`)
+ * <p>
+ * In `canvas` mode, (0, 0) is top-left of the viewport, `+x` is right and `+y` is down.
+ * <p>
+ * `canvas_norm` is the same as `canvas`, except position is normalized to a 0-1 range.
+ * <p>
+ * In `gl` mode, (0, 0) is at the center of the viewport, `+x` is right and `+y` is up.
+ * <p>
+ * `gl_norm` is the same as `gl`, except position is normalized to a 0-1 range.
  * @returns {Vector2} The mouse position tuple
  */
-export function getMousePosition(mode?: "canvas" | "gl"): Vector2 {
+export function getMousePosition(mode?: "canvas" | "canvas_norm" | "gl" | "gl_norm"): Vector2 {
   mode ??= "canvas";
 
   const [vx, vy, vw, vh] = getViewport();
@@ -202,14 +208,28 @@ export function getMousePosition(mode?: "canvas" | "gl"): Vector2 {
 
   switch (mode) {
     case "canvas":
+    case "canvas_norm": {
       mousePos[0] = clamp(mouseWindowPos[0] - vx, 0, vw);
       mousePos[1] = clamp(mouseWindowPos[1] - vy, 0, vh);
+
+      if (mode === "canvas_norm") {
+        mousePos[0] /= vw;
+        mousePos[1] /= vh;
+      }
+
       break;
-    case "gl": {
+    }
+    case "gl":
+    case "gl_norm": {
       const hvw = 0.5 * vw;
       const hvh = 0.5 * vh;
       mousePos[0] = clamp(mouseWindowPos[0] - vx - hvw, -hvw, hvw);
       mousePos[1] = clamp(-(mouseWindowPos[1] - vy - hvh), -hvh, hvh);
+
+      if (mode === "gl_norm") {
+        mousePos[0] /= hvw;
+        mousePos[1] /= hvh;
+      }
       break;
     }
   }
