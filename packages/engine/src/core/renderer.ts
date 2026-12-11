@@ -1,4 +1,4 @@
-import { debug, error } from "@/utils/helpers";
+import { debug, error, getResolution } from "@/utils/helpers";
 import { Resolution } from "@/core/settings";
 import { ImageAtlas } from "@/utils/atlas";
 import { Camera } from "@/core/camera";
@@ -95,7 +95,7 @@ export interface Shader<U extends Record<string, UniformType>> {
   /** @internal Uniform location of the sampler texture in the shader */
   readonly textureUniform: Uniform<"sampler">;
   /** @internal A map of custom uniform names to their uniform objects */
-  readonly uniforms: { [K in keyof U]: Uniform<U[K]> };
+  readonly customUniforms: { [K in keyof U]: Uniform<U[K]> };
   /** @internal Indicates that custom uniforms have changed and need to be updated */
   dirty: boolean;
 }
@@ -217,9 +217,6 @@ let screenTexture: WebGLTexture | null = null;
 let screenVao: WebGLBuffer | null = null;
 let defaultScreenShader: Shader<Any> | null = null;
 let screenShader: Shader<Any> | null = null;
-let resolutionViewport: Viewport = [0, 0, 0, 0];
-let screenViewport: Viewport = [0, 0, 0, 0];
-let clearColor: RGBA = [0, 0, 0, 1];
 let atlas: ImageAtlas | null = null;
 
 /**
@@ -250,7 +247,7 @@ export function createScreenShader<U extends Record<string, UniformType>>(
 ): Shader<U> {
   uniformTypes ??= {} as U;
 
-  const uniforms = {} as Shader<U>["uniforms"];
+  const uniforms = {} as Shader<U>["customUniforms"];
 
   for (const name in uniformTypes) {
     const type = uniformTypes[name];
@@ -265,7 +262,7 @@ export function createScreenShader<U extends Record<string, UniformType>>(
     projectionUniform: { name: "u_projection", type: "mat4x4", location: null },
     viewUniform: { name: "u_view", type: "mat4x4", location: null },
     textureUniform: { name: "u_tex", type: "sampler", location: null },
-    uniforms: uniforms,
+    customUniforms: uniforms,
     dirty: false,
   };
 
@@ -298,7 +295,7 @@ export function createObjectShader<U extends Record<string, UniformType>>(
 ): Shader<U> {
   uniformTypes ??= {} as U;
 
-  const uniforms = {} as Shader<U>["uniforms"];
+  const uniforms = {} as Shader<U>["customUniforms"];
 
   for (const name in uniformTypes) {
     const type = uniformTypes[name];
@@ -313,7 +310,7 @@ export function createObjectShader<U extends Record<string, UniformType>>(
     projectionUniform: { name: "u_projection", type: "mat4x4", location: null },
     viewUniform: { name: "u_view", type: "mat4x4", location: null },
     textureUniform: { name: "u_tex", type: "sampler", location: null },
-    uniforms: uniforms,
+    customUniforms: uniforms,
     dirty: false,
   };
 
@@ -334,9 +331,9 @@ export function setShaderUniform<U extends Record<string, UniformType>, N extend
   name: N,
   ...params: UniformParams[U[N]]
 ) {
-  if (!shader.uniforms[name])
+  if (!shader.customUniforms[name])
     throw new Error(`"${String(name)}" not found in ${shader.type} shader`);
-  shader.uniforms[name].value = params;
+  shader.customUniforms[name].value = params;
   shader.dirty = true;
 }
 
@@ -354,8 +351,8 @@ export function initRenderer(args: {
   const canvas = document.getElementById("__canvas")! as HTMLCanvasElement;
   const aspect = args.resolution[0] / args.resolution[1];
 
-  /** Computes the viewport letterbox, making sure it fits inside the window dimensions */
-  function updateViewport() {
+  function handleWindowResize() {
+    // Computes the letterbox viewport
     if (window.innerWidth >= window.innerHeight) {
       viewport[3] = window.innerHeight;
       viewport[2] = viewport[3] * aspect;
@@ -376,33 +373,30 @@ export function initRenderer(args: {
 
     viewport[0] = 0.5 * (window.innerWidth - viewport[2]);
     viewport[1] = 0.5 * (window.innerHeight - viewport[3]);
-    return viewport;
-  }
 
-  function handleWindowResize() {
-    const viewport = updateViewport();
-    ui.style.left = `${Math.ceil(viewport[0])}px`;
-    ui.style.top = `${Math.ceil(viewport[1])}px`;
-    ui.style.width = `${Math.ceil(viewport[2])}px`;
-    ui.style.height = `${Math.ceil(viewport[3])}px`;
+    const [vx, vy, vw, vh] = viewport;
+    const [rw, rh] = getResolution();
+    const s = Math.min(vw / rw, vh / rh);
 
-    canvas.width = Math.ceil(window.innerWidth);
-    canvas.height = Math.ceil(window.innerHeight);
-    updateWebgl({ viewport });
+    ui.style.left = `${Math.floor(vx)}px`;
+    ui.style.top = `${Math.floor(vy)}px`;
+    ui.style.width = `${Math.ceil(rw)}px`;
+    ui.style.height = `${Math.ceil(rh)}px`;
+    ui.style.transform = `scale(${s})`;
+    ui.style.transformOrigin = "left top";
+
+    canvas.style.left = `${Math.floor(vx)}px`;
+    canvas.style.top = `${Math.floor(vy)}px`;
+    canvas.style.width = `${Math.ceil(vw)}px`;
+    canvas.style.height = `${Math.ceil(vh)}px`;
+    canvas.width = Math.ceil(vw);
+    canvas.height = Math.ceil(vh);
   }
 
   window.addEventListener("resize", handleWindowResize);
 
-  const _viewport = updateViewport();
-  ui.style.left = `${Math.ceil(_viewport[0])}px`;
-  ui.style.top = `${Math.ceil(_viewport[1])}px`;
-  ui.style.width = `${Math.ceil(_viewport[2])}px`;
-  ui.style.height = `${Math.ceil(_viewport[3])}px`;
-
-  canvas.width = Math.ceil(window.innerWidth);
-  canvas.height = Math.ceil(window.innerHeight);
-  initWebgl(canvas, args.resolution, viewport);
-
+  handleWindowResize();
+  initWebgl(canvas, args.resolution);
   debug("initialized renderer module");
 }
 
@@ -428,10 +422,11 @@ export function updateRenderer(args: {
 /** @internal Draws accumulated drawables to the canvas */
 export function flushRenderer() {
   const gl = ensureGlContext();
+  const [rw, rh] = getResolution();
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, screenBuffer);
-  clearViewport(gl, resolutionViewport);
-  gl.viewport(...resolutionViewport);
+  gl.viewport(0, 0, rw, rh);
+  gl.clear(gl.COLOR_BUFFER_BIT);
 
   if (!atlas) return;
 
@@ -499,8 +494,8 @@ export function flushRenderer() {
   }
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  clearViewport(gl, screenViewport);
-  gl.viewport(...screenViewport);
+  gl.viewport(0, 0, viewport[2], viewport[3]);
+  gl.clear(gl.COLOR_BUFFER_BIT);
   drawToCanvas(gl);
 
   drawables.length = 0;
@@ -597,9 +592,8 @@ export function getMaxTextureSize(): number {
  * @internal Creates the webgl context and initializes related parameters
  * @param {HTMLCanvasElement} canvas The HTML canvas to render to
  * @param {Resolution} resolution The desired viewport resolution
- * @param {Viewport} viewport The letterbox viewport bounds
  */
-function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: Viewport): void {
+function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution): void {
   debug("initializing webgl backend");
 
   if (!gl) gl = canvas.getContext("webgl2", { antialias: false });
@@ -613,9 +607,8 @@ function initWebgl(canvas: HTMLCanvasElement, resolution: Resolution, viewport: 
   screenBufferTextureIndex = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - 1;
   if (screenBufferTextureIndex === -1) throw new Error("invalid screen buffer texture index");
 
-  updateWebgl({ viewport, resolution });
+  updateWebgl({ resolution });
 
-  gl.enable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -729,8 +722,6 @@ function updateWebgl(args: {
   clearColor?: string;
   /** Desired viewport resolution */
   resolution?: Resolution;
-  /** Letterbox viewport bounds */
-  viewport?: Viewport;
   /** Atlas object to load into GPU texture memory */
   atlas?: ImageAtlas;
   /** Camera properties for updating the view matrix */
@@ -739,7 +730,7 @@ function updateWebgl(args: {
   if (!gl) return;
 
   if (args.clearColor) {
-    clearColor = transformColor(args.clearColor);
+    gl.clearColor(...transformColor(args.clearColor));
     debug("updated webgl clear color");
   }
 
@@ -752,13 +743,7 @@ function updateWebgl(args: {
     gl.activeTexture(gl.TEXTURE0 + screenBufferTextureIndex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res[0], res[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 
-    resolutionViewport = [0, 0, ...res];
     debug("updated webgl resolution");
-  }
-
-  if (args.viewport) {
-    screenViewport = [...args.viewport];
-    debug("updated webgl viewport");
   }
 
   if (args.atlas) {
@@ -807,17 +792,6 @@ function ensureGlContext() {
 }
 
 /**
- * @internal Clears the viewport of the current frame buffer
- * @param {WebGL2RenderingContext} gl The webgl rendering context
- * @param {Viewport} viewport The viewport dimensions to clear
- */
-function clearViewport(gl: WebGL2RenderingContext, viewport: Viewport) {
-  gl.scissor(...viewport);
-  gl.clearColor(...clearColor);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-}
-
-/**
  * @internal Sets `shader` as the current object shader. If `shader` is `null`, the default object shader is set
  * @param {WebGL2RenderingContext} gl The webgl rendering context
  * @param {Shader|null} shader The object shader to activate (or `null` for default shader)
@@ -840,8 +814,8 @@ function drawToBuffer(gl: WebGL2RenderingContext, atlasTextureIndex: number, ins
   gl.useProgram(objectShader!.program);
 
   if (objectShader!.dirty) {
-    for (const customUniformName in objectShader!.uniforms) {
-      const { type, location, value } = objectShader!.uniforms[customUniformName];
+    for (const customUniformName in objectShader!.customUniforms) {
+      const { type, location, value } = objectShader!.customUniforms[customUniformName];
       if (location && value) applyShaderUniform(gl, location, type, ...value);
     }
 
@@ -865,8 +839,8 @@ function drawToCanvas(gl: WebGL2RenderingContext) {
   gl.useProgram(screenShader!.program);
 
   if (screenShader!.dirty) {
-    for (const customUniformName in screenShader!.uniforms) {
-      const { type, location, value } = screenShader!.uniforms[customUniformName];
+    for (const customUniformName in screenShader!.customUniforms) {
+      const { type, location, value } = screenShader!.customUniforms[customUniformName];
       if (location && value) applyShaderUniform(gl, location, type, ...value);
     }
 
@@ -905,8 +879,11 @@ function initShader(gl: WebGL2RenderingContext, shader: Shader<Any>) {
     }
   }
 
-  for (const uniformName in shader.uniforms) {
-    shader.uniforms[uniformName].location = gl.getUniformLocation(shader.program!, uniformName);
+  for (const uniformName in shader.customUniforms) {
+    shader.customUniforms[uniformName].location = gl.getUniformLocation(
+      shader.program!,
+      uniformName,
+    );
   }
 }
 
