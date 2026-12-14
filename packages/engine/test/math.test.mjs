@@ -3,17 +3,18 @@ import {
   boundsContains,
   boundsIntersect,
   boundsIntersection,
+  cycle,
   randFloat,
   randInt,
+  vectorAngle,
   vectorDistance,
   vectorDot,
-  cycle,
   vectorFromRotation,
   vectorMag,
   vectorNorm,
   vectorSqrDistance,
-  worldPointToLocal,
   vectorSqrMag,
+  worldPointToLocal,
 } from "../lib/utils/math.js";
 import test from "ava";
 
@@ -74,6 +75,15 @@ test("vector-utils", (t) => {
   t.deepEqual(worldPointToLocal([0, 0], [1, 0], [5, 5]), [-5, 5]);
   t.deepEqual(worldPointToLocal([0, 0], [0, -1], [5, 5]), [-5, -5]);
   t.deepEqual(worldPointToLocal([0, 0], [-1, 0], [5, 5]), [5, -5]);
+
+  t.is(vectorAngle([0, 1], [0, 1]), 0);
+  t.is(vectorAngle([0, 1], [1, 0]), 0.5 * Math.PI);
+  t.is(vectorAngle([0, 1], [0, -1]), Math.PI);
+  t.is(vectorAngle([0, 1], [-1, 0]), 1.5 * Math.PI);
+  t.is(vectorAngle([1, 0], [0, 1]), 1.5 * Math.PI);
+  t.is(vectorAngle([1, 0], [1, 0]), 0);
+  t.is(vectorAngle([1, 0], [0, -1]), 0.5 * Math.PI);
+  t.is(vectorAngle([1, 0], [-1, 0]), Math.PI);
 });
 
 test("math-utils", (t) => {

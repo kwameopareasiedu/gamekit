@@ -192,6 +192,20 @@ export function lerp(start: number, end: number, scale: number): number {
 }
 
 /**
+ * Linearly interpolates between two angles (in radian), wrapping the angle
+ * around {@code 2π} in the negative direction if it's a shorter path to reach the desired angle
+ * @param {number} start The start value
+ * @param {number} end The end value
+ * @param {number} scale The 0 to 1 scale of the interpolation
+ * @returns {number} The interpolated angle (in radian)
+ */
+export function lerpAngle(start: number, end: number, scale: number) {
+  const cos = (1.0 - scale) * Math.cos(start) + scale * Math.cos(end);
+  const sin = (1.0 - scale) * Math.sin(start) + scale * Math.sin(end);
+  return Math.atan2(sin, cos);
+}
+
+/**
  * Computes the magnitude of the vector
  * @param {Vector2} v The target vector
  * @returns {number} The magnitude of the vector */
@@ -247,6 +261,21 @@ export function vectorDot(v1: Vector2, v2: Vector2): number {
   const [v1x, v1y] = vectorNorm(v1);
   const [v2x, v2y] = vectorNorm(v2);
   return v1x * v2x + v1y * v2y;
+}
+
+/**
+ * Computes the clockwise angle (in radian) between vectors
+ * @param {Vector2} v1 The first vector
+ * @param {Vector2} v2 The second vector
+ * @returns {number} The angle between the vectors
+ */
+export function vectorAngle(v1: Vector2, v2: Vector2): number {
+  const [v1x, v1y] = vectorNorm(v1);
+  const [v2x, v2y] = vectorNorm(v2);
+  const cross = v1y * v2x - v1x * v2y;
+  const dot = v1x * v2x + v1y * v2y;
+  const angle = Math.atan2(cross, dot);
+  return angle < 0 ? angle + 2 * Math.PI : angle;
 }
 
 /**
