@@ -13,7 +13,7 @@ export function setTimeDelta(dt: number) {
 }
 
 /**
- * Returns the time since the last frame
+ * Returns the time since the last frame (in seconds)
  * @returns {number} The time delta in seconds
  */
 export function getTimeDelta(): number {
