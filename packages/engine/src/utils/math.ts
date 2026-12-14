@@ -151,13 +151,15 @@ export function boundsIntersection(b1: Bounds, b2: Bounds): Bounds {
 }
 
 /**
- * Checks if the first bounds `a` fully contains the second `b`
+ * Checks if one bounds fully contains another bounds or point
  * @param {Bounds} a The containing bounds
- * @param {Bounds} b The contained bounds
+ * @param {Bounds|Vector2} b The contained bounds or point
  * @returns {boolean} `true` if bounds `a` fully contains bounds `b`, else `false`
  */
-export function boundsContains(a: Bounds, b: Bounds): boolean {
-  return a[0] <= b[0] && a[1] <= b[1] && a[0] + a[2] >= b[0] + b[2] && a[1] + a[3] >= b[1] + b[3];
+export function boundsContains(a: Bounds, b: Bounds | Vector2): boolean {
+  return b.length === 4
+    ? a[0] <= b[0] && a[1] <= b[1] && a[0] + a[2] >= b[0] + b[2] && a[1] + a[3] >= b[1] + b[3]
+    : a[0] <= b[0] && b[0] <= a[0] + a[2] && a[1] <= b[1] && b[1] <= a[1] + a[3];
 }
 
 /**

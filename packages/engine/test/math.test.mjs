@@ -34,6 +34,18 @@ test("bounds-utils", (t) => {
   t.is(boundsArea(boundsIntersection(b1, b2)), 8100);
   t.false(boundsIntersect(b1, b2));
   t.false(boundsContains(b2, b1));
+  t.true(boundsContains(b1, [0, 0]));
+  t.true(boundsContains(b1, [0, 5]));
+  t.true(boundsContains(b1, [0, 10]));
+  t.true(boundsContains(b1, [5, 0]));
+  t.true(boundsContains(b1, [5, 5]));
+  t.true(boundsContains(b1, [5, 10]));
+  t.true(boundsContains(b1, [10, 0]));
+  t.true(boundsContains(b1, [10, 5]));
+  t.true(boundsContains(b1, [10, 10]));
+  t.false(boundsContains(b1, [-1, -1]));
+  t.false(boundsContains(b1, [5, -1]));
+  t.false(boundsContains(b1, [11, -1]));
 });
 
 test("randomization", (t) => {
